@@ -1,0 +1,92 @@
+/* =============================================================================
+   THEME · Minimal / flat
+   High-contrast, near-borderless, minimal shadows, tighter density, crisp
+   hairline dividers. Dense data-dashboard feel.
+   Selected from app/assets/css/main.css.
+   ========================================================================== */
+@layer components {
+  /* ---------- Surfaces ---------- */
+  .card {
+    @apply rounded-md p-4 bg-white border border-gray-200 shadow-none
+      dark:bg-gray-900 dark:border-gray-700;
+  }
+  .dashboard-card {
+    @apply rounded-md bg-white border border-gray-200
+      dark:bg-gray-900 dark:border-gray-700;
+  }
+  .dashboard-container {
+    @apply pt-0 mt-0 rounded-none border border-gray-200 divide-y divide-gray-200
+      bg-white dark:bg-gray-900 dark:border-gray-700 dark:divide-gray-700;
+  }
+
+  /* ---------- Inputs ---------- */
+  .input-field,
+  .ui-input {
+    @apply w-full px-3 py-2 rounded-md border border-gray-300 bg-white text-gray-900
+      placeholder:text-gray-400 transition-colors
+      focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary
+      dark:bg-gray-800 dark:border-gray-600 dark:text-white;
+  }
+  .ui-input--error {
+    @apply border-red-400 focus:border-red-500 focus:ring-red-500;
+  }
+  .ui-input--disabled {
+    @apply bg-gray-50 cursor-not-allowed opacity-70 dark:bg-gray-700;
+  }
+
+  /* ---------- Buttons ---------- */
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium rounded-md
+      transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .ui-btn--primary   { @apply bg-primary text-white hover:bg-primary-dark; }
+  .ui-btn--secondary { @apply bg-white text-gray-700 border border-gray-300 hover:bg-gray-50
+      dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700; }
+  .ui-btn--danger    { @apply bg-red-600 text-white hover:bg-red-700; }
+  .ui-btn--success   { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
+
+  /* ---------- Badges ---------- */
+  .ui-badge {
+    @apply inline-flex items-center font-medium rounded-md;
+  }
+  .ui-badge--primary   { @apply bg-primary/10 text-primary; }
+  .ui-badge--secondary { @apply bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200; }
+  .ui-badge--success   { @apply bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300; }
+  .ui-badge--warning   { @apply bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300; }
+  .ui-badge--danger    { @apply bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300; }
+  .ui-badge--info      { @apply bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300; }
+
+  /* ---------- Tables ---------- */
+  .ui-table-shell {
+    @apply rounded-md bg-white border border-gray-200 overflow-hidden
+      dark:bg-gray-900 dark:border-gray-700;
+  }
+  .table-header {
+    @apply bg-transparent px-4 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b-2 border-gray-200
+      dark:text-gray-400 dark:border-gray-700;
+  }
+  .table-cell {
+    @apply px-4 py-2.5 whitespace-nowrap text-sm text-gray-700 dark:text-gray-200;
+  }
+  .ui-table-row {
+    @apply transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60;
+  }
+
+  /* ---------- Form shell ---------- */
+  .ui-form-shell {
+    /* overflow-visible so an open select dropdown renders OVER the card edge
+       instead of being clipped (vue-multiselect lifts its active box to z-50). */
+    @apply space-y-6 mx-5 mt-5 rounded-md bg-white border border-gray-200 overflow-visible
+      dark:bg-gray-900 dark:border-gray-700 rounded-2xl;
+  }
+  .ui-form-title {
+    @apply px-4 py-3 text-base font-semibold text-gray-900 border-b border-gray-200
+      dark:text-white dark:border-gray-700 rounded-t-2xl;
+  }
+
+  /* ---------- Page title ---------- */
+  .ui-page-title {
+    @apply text-2xl font-bold tracking-tight text-gray-900 dark:text-white;
+  }
+}

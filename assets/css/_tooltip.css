@@ -1,0 +1,60 @@
+/* app/assets/css/tooltip.css */
+
+.custom-tooltip {
+    position: absolute;
+    z-index: 9999;
+    padding: 8px 12px;
+    background-color: #333;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.4;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 300px;
+    word-wrap: break-word;
+    transition: opacity 0.2s ease-in-out;
+    display: none;
+}
+
+.custom-tooltip::before {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-style: solid;
+}
+
+/* Arrow positioning for different sides */
+.custom-tooltip[data-position='top']::before {
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px 5px 0 5px;
+    border-color: #333 transparent transparent transparent;
+}
+
+.custom-tooltip[data-position='bottom']::before {
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 0 5px 5px 5px;
+    border-color: transparent transparent #333 transparent;
+}
+
+.custom-tooltip[data-position='left']::before {
+    right: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-width: 5px 0 5px 5px;
+    border-color: transparent transparent transparent #333;
+}
+
+.custom-tooltip[data-position='right']::before {
+    left: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-width: 5px 5px 5px 0;
+    border-color: transparent #333 transparent transparent;
+}

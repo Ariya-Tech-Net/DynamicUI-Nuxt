@@ -1,0 +1,50 @@
+{
+  "name": "@ariyatech/dynamic-ui",
+  "version": "1.0.0",
+  "description": "Schema-driven forms, server-driven tables and show pages, plus the Nuxt panel shell (sidebar, language dropdown, dark-mode toggle).",
+  "type": "module",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git"
+  },
+  "main": "./nuxt.config.ts",
+  "exports": {
+    ".": "./core/index.ts",
+    "./nuxt": "./nuxt.config.ts",
+    "./core/*": "./core/*",
+    "./assets/*": "./assets/*",
+    "./tailwind.config": "./tailwind.config.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "app",
+    "core",
+    "assets",
+    "module.ts",
+    "nuxt.config.ts",
+    "tailwind.config.ts",
+    "README.md",
+    "HOW_IT_WORKS.md",
+    "NUXT_INTEGRATION.md"
+  ],
+  "dependencies": {
+    "vue3-toastify": "^0.2.8"
+  },
+  "peerDependencies": {
+    "@jd1378/tailwindcss-rtl": "^0.10.0",
+    "@nuxtjs/i18n": "^10.0.0",
+    "@nuxtjs/tailwindcss": "^6.0.0",
+    "lucide-vue-next": "^0.400.0",
+    "nuxt": "^4.0.0",
+    "vue": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxtjs/i18n": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nuxt/kit": "^4.2.0"
+  }
+}

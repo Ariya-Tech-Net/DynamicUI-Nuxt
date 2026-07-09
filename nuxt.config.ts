@@ -1,0 +1,69 @@
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+// ============================================================================
+// @ariyatech/dynamic-ui — Nuxt layer entry point.
+//
+// Consumers install the package, then extend it by name:
+//
+//   pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#v1.0.0"
+//
+//   export default defineNuxtConfig({
+//     extends: ["@ariyatech/dynamic-ui"],   // or "./dynamic-ui" when vendored locally
+//   })
+//
+// Everything below is additive: Nuxt deep-merges each layer's config into the
+// host's, and the host always wins on conflicts. See README.md § "Using it in
+// another project".
+//
+// Two tiers live in this package:
+//   core/  — pure Vue. No `#app`, no useRuntimeConfig, no NuxtLink. Reached
+//            through the `@ariyatech/dynamic-ui` alias declared below.
+//   app/   — the Nuxt bindings (plugins, layouts, and the Dui* components).
+//            Nuxt auto-scans a layer's app/plugins + app/layouts; components and
+//            composables are registered explicitly in ./module.ts, because a host
+//            that sets its own `components.dirs` would otherwise shadow them.
+// ============================================================================
+
+// POSIX separators: these strings are handed straight to Vite's alias resolver and
+// to @nuxtjs/tailwindcss, both of which treat `\` as an escape rather than a path
+// separator. `join` would hand back backslashes on Windows.
+const currentDir = dirname(fileURLToPath(import.meta.url)).replace(/\\/g, "/");
+const layerPath = (segment: string) => join(currentDir, segment).replace(/\\/g, "/");
+
+export default defineNuxtConfig({
+  // Absolute paths throughout: these strings are merged into the HOST's config,
+  // where a relative path would resolve against the host's rootDir, not ours.
+  modules: ["@nuxtjs/tailwindcss", layerPath("./module.ts")],
+
+  alias: {
+    // Deep imports resolve too — Vite alias does prefix matching, so
+    // `@ariyatech/dynamic-ui/composables/useDynamicForm` → `<layer>/core/composables/…`,
+    // and the bare specifier lands on `core/index.ts`.
+    "@ariyatech/dynamic-ui": layerPath("./core"),
+  },
+
+  tailwindcss: {
+    // This sheet owns the `@tailwind` directives AND the library's component
+    // classes (.ui-input, .ui-btn--*, .card, .table-*, …). Declaring it as
+    // `cssPath` stops @nuxtjs/tailwindcss injecting a second, bare tailwind.css.
+    // A host that needs its own entry sheet should @import this one from it.
+    cssPath: layerPath("./assets/css/main.css"),
+  },
+
+  runtimeConfig: {
+    public: {
+      // The layer's own config namespace, so it never collides with a host key.
+      // Read by app/plugins/dynamic-ui.ts and handed to core through the injected
+      // `config` service. A host can override any of these in its own nuxt.config.
+      dynamicUi: {
+        /** Base URL prepended to relative request paths by the fallback $fetch adapter. */
+        apiBase: process.env.NUXT_PUBLIC_DYNAMIC_UI_API_BASE || "",
+        /** Empty → MapPicker/MapView fall back to the keyless Leaflet/OSM components. */
+        googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+        /** Default map centre, "lat,lng". */
+        mapQuery: process.env.NUXT_PUBLIC_MAP_QUERY || "",
+      },
+    },
+  },
+});

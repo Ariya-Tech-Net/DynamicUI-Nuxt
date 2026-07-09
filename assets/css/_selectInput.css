@@ -1,0 +1,136 @@
+@import "vue-multiselect/dist/vue-multiselect.css";
+
+/* =============================================================================
+   vue-multiselect — themed to match the admin .ui-input style
+   (rounded-xl, 2px border, primary focus ring, themed options & tags).
+   ========================================================================== */
+
+.multiselect {
+  @apply min-h-[2.75rem] text-sm;
+}
+
+/* The visible control box */
+.multiselect__tags {
+  @apply flex min-h-[2.75rem] flex-wrap items-center gap-1 rounded-xl border-2 border-gray-200/70
+    bg-white/70 py-1.5 ps-3 pe-10 backdrop-blur transition-all duration-200
+    dark:border-gray-600/70 dark:bg-gray-800/70;
+}
+
+/* Focused / open state — primary ring like .ui-input */
+.multiselect--active .multiselect__tags {
+  @apply border-primary ring-4 ring-primary/20;
+}
+
+/* Raise the OPEN select above the fields that follow it. Every `.multiselect` is
+   position:relative, so without this the dropdown (absolutely positioned) is
+   painted behind the next control in the grid and appears to go "under" it. */
+.multiselect--active {
+  @apply z-20;
+}
+
+.has-error .multiselect__tags {
+  @apply border-red-300 dark:border-red-500/50;
+}
+
+.multiselect__single,
+.multiselect__input {
+  @apply m-0 bg-transparent p-0 text-sm leading-6 text-gray-900 dark:text-white;
+}
+
+.multiselect__single:hover,
+.multiselect__input:hover {
+  @apply bg-transparent;
+}
+
+.multiselect__placeholder {
+  @apply m-0 p-0 text-sm text-gray-400;
+}
+
+/* Selected chips (multiple mode) */
+.multiselect__tag {
+  @apply mb-0 mt-0 inline-flex items-center rounded-full bg-primary py-1 ps-3 pe-7 text-xs font-semibold text-white;
+}
+
+.multiselect__tag-icon::after {
+  @apply text-white/80;
+}
+
+.multiselect__tag-icon:hover {
+  @apply rounded-full bg-black/10;
+}
+
+.multiselect__tag-icon:hover::after {
+  @apply text-white;
+}
+
+/* Caret */
+.multiselect__select::before {
+  border-color: theme("colors.gray.400") transparent transparent;
+}
+
+/* Dropdown panel — scrolls vertically when the option list is taller than its
+   max-height. (overflow-y-auto, not overflow-hidden, or long lists get clipped
+   with no way to scroll to the rest.) */
+.multiselect__content-wrapper {
+  @apply z-20 mt-1 max-h-60 overflow-y-auto overflow-x-hidden rounded-xl border border-gray-200 shadow-xl
+    dark:border-gray-700 dark:bg-gray-800;
+}
+
+.multiselect__option {
+  @apply text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200;
+}
+
+.multiselect__option--highlight,
+.multiselect__option--highlight::after {
+  @apply bg-primary text-white;
+}
+
+.multiselect__option--selected {
+  @apply bg-primary/10 font-semibold text-primary dark:bg-primary/20 dark:text-primary-light;
+}
+
+.multiselect__option--selected.multiselect__option--highlight,
+.multiselect__option--selected.multiselect__option--highlight::after {
+  @apply bg-red-500 text-white;
+}
+
+.multiselect--disabled {
+  @apply cursor-not-allowed opacity-60;
+}
+
+.multiselect--disabled .multiselect__tags {
+  @apply bg-gray-100 dark:bg-gray-700;
+}
+
+/* =============================================================================
+   Dark mode — hardened. The `dark:` utilities above are applied via @apply inside
+   this @imported stylesheet, and in this Vite/PostCSS setup that variant isn't
+   reliably emitted here — so vue-multiselect's hard-coded white leaked through in
+   dark mode. Re-pin every inner surface with explicit `.dark` selectors + plain
+   utilities (which always compile), so the control box, the selected value/search
+   field and the dropdown panel are solid dark.
+   ========================================================================== */
+.dark .multiselect__tags {
+  @apply border-gray-600/70 bg-gray-800;
+}
+
+.dark .multiselect__single,
+.dark .multiselect__input {
+  @apply bg-transparent text-gray-100;
+}
+
+.dark .multiselect__content-wrapper {
+  @apply border-gray-700 bg-gray-800;
+}
+
+.dark .multiselect__option {
+  @apply bg-gray-800 text-gray-200;
+}
+
+.dark .multiselect__option--selected {
+  @apply bg-primary/20 text-primary-light;
+}
+
+.dark .multiselect--disabled .multiselect__tags {
+  @apply bg-gray-700;
+}

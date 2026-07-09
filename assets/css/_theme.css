@@ -1,0 +1,26 @@
+@layer base {
+  :root {
+    /* Panel `primary` scale as RGB channels (so Tailwind's `/opacity` works).
+       LIGHT mode = a darker, readable gold-brown: the bright brand gold (#E5B84A)
+       is nearly invisible as text/among white panel surfaces. The marketing site
+       + client portal use `primary-gold` (not this scale), so they are unaffected. */
+    --c-primary: 149 112 36;        /* #957024 — readable on white */
+    --c-primary-light: 190 145 48;  /* #BE9130 */
+    --c-primary-dark: 117 88 28;    /* #75581C */
+
+    /* Brand gold for non-scale contexts (NuxtLoadingIndicator, inline SVG) —
+       always the bright gold so the marketing site keeps its look. */
+    --svg-primary: #e5b84a;
+    --color-primary: #e5b84a;
+    --color-primary-light: #f3d485;
+  }
+
+  .dark {
+    /* Panel dark mode: the luminous brand gold reads well on dark surfaces. */
+    --c-primary: 229 184 74;        /* #E5B84A */
+    --c-primary-light: 243 212 133; /* #F3D485 */
+    --c-primary-dark: 190 145 48;   /* #BE9130 */
+
+    --svg-primary: #be9130;
+  }
+}

@@ -1,0 +1,100 @@
+@import "_topbar.css";
+@import "_selectInput.css";
+@import "_theme.css";
+@import "_tooltip.css";
+
+/* =============================================================================
+   UI THEME SELECTOR
+   Pick the look of the whole admin by keeping exactly ONE import below
+   uncommented. Each file redefines the shared component classes
+   (.card, .ui-input, .ui-btn--*, .table-*, .ui-form-*, .ui-badge--*, …).
+   ========================================================================== */
+/* @import "themes/_theme-soft.css";    */
+@import "themes/_theme-vibrant.css";
+/* @import "themes/_theme-minimal.css"; */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  html {
+    font-family: "Inter", system-ui, sans-serif;
+  }
+
+  /* RTL Support */
+  [dir="rtl"] {
+    direction: rtl;
+  }
+
+  [dir="rtl"] .ml-4 {
+    margin-left: 0;
+    margin-right: 1rem;
+  }
+
+  [dir="rtl"] .ml-2 {
+    margin-left: 0;
+    margin-right: 0.5rem;
+  }
+
+  [dir="rtl"] .mr-2 {
+    margin-right: 0;
+    margin-left: 0.5rem;
+  }
+
+  [dir="rtl"] .pl-6 {
+    padding-left: 0;
+    padding-right: 1.5rem;
+  }
+
+  [dir="rtl"] .pr-6 {
+    padding-right: 0;
+    padding-left: 1.5rem;
+  }
+
+  [dir="rtl"] .text-left {
+    text-align: right;
+  }
+
+  [dir="rtl"] .text-right {
+    text-align: left;
+  }
+
+  [dir="rtl"] .sm\\:ml-3 {
+    margin-left: 0;
+    margin-right: 0.75rem;
+  }
+
+  [dir="rtl"] .sm\\:mr-3 {
+    margin-right: 0;
+    margin-left: 0.75rem;
+  }
+}
+
+/* NOTE: .card, .dashboard-card, .dashboard-container, .input-field,
+   .table-header and .table-cell are defined by the active theme file
+   (see the THEME SELECTOR above). */
+
+.Toastify__toast-theme--light {
+  @apply dark:bg-gray-800 dark:text-white;
+}
+
+.text-light {
+  @apply text-white dark:text-gray-300;
+}
+.text-normal {
+  @apply text-gray-300 dark:text-gray-200;
+}
+
+.text-dark {
+  @apply text-gray-900 dark:text-gray-100 hover:text-gray-300;
+}
+.border-light {
+  @apply border-white dark:border-gray-600;
+}
+.border-normal {
+  @apply border-gray-300 dark:border-gray-200;
+}
+
+.border-dark {
+  @apply border-gray-900 dark:border-gray-100;
+}

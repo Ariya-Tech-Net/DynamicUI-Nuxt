@@ -1,0 +1,12 @@
+# Applies both here and in the extracted standalone repo (this file is carried
+# over by `git subtree split`).
+node_modules
+.nuxt
+.output
+.data
+dist
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example

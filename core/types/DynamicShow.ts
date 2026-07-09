@@ -1,0 +1,119 @@
+// Types for read-only detail pages — the `DynamicShow` contract.
+// See doc/NUXT_INTEGRATION.md §6.
+import type { BadgePair } from "./SearchableTable";
+
+export type ShowFieldType =
+	| "text"
+	| "number"
+	| "money"
+	| "boolean"
+	| "date"
+	| "datetime"
+	| "badge"
+	| "link"
+	| "image"
+	| "email"
+	| "phone"
+	| "color"
+	| "tags"
+	| "html"
+	| "map"; // read-only map pin; value is { lat, lng } (§6.3)
+
+// A single labelled value (§6.3).
+export interface ShowField {
+	label: string;
+	value?: unknown;
+	type: ShowFieldType;
+	icon?: string; // Lucide icon name
+	badge?: BadgePair; // when type = 'badge'
+	href?: string; // when type = 'link'
+	currency?: string; // when type = 'money' — appended to the formatted amount
+	colSpan?: number;
+}
+
+// A page/list/table button (§6.4): emit an event or navigate/call a link.
+export interface ShowAction {
+	label: string;
+	icon?: string;
+	emitName?: string; // present ⇒ emit; else use link
+	link?: string;
+	method?: "GET" | "POST" | "PUT" | "DELETE";
+	tailwindClasses?: string;
+}
+
+export interface ShowColumn {
+	key: string;
+	label: string;
+	type: ShowFieldType;
+	// URL template for a `link` column — ":id" is replaced with the row's `id`
+	// (like a table's `linkAddress`, §3.1). Rows must carry an `id`.
+	link?: string;
+	badge_colors?: Record<string, BadgePair>;
+	// when type = 'money' — appended to the formatted amount (a column-level string)
+	currency?: string;
+	// when present, tapping the cell emits this event with the row's raw value
+	// for `key` (§6.2), e.g. emit("priceClicked", row.total).
+	emitName?: string;
+}
+
+export interface ShowKeyValueSection {
+	type: "key_value";
+	title?: string;
+	icon?: string;
+	columns: number; // grid-width hint
+	fields: ShowField[];
+}
+
+export interface ShowListItem {
+	title?: string;
+	subtitle?: string;
+	icon?: string;
+	fields?: ShowField[];
+	actions?: ShowAction[];
+}
+
+export interface ShowListSection {
+	type: "list";
+	title?: string;
+	icon?: string;
+	emptyText?: string;
+	items: ShowListItem[];
+}
+
+export interface ShowTableSection {
+	type: "table";
+	title?: string;
+	icon?: string;
+	emptyText?: string;
+	columns: ShowColumn[];
+	rows: Array<Record<string, unknown>>;
+	actions?: ShowAction[];
+}
+
+export type ShowSection = ShowKeyValueSection | ShowListSection | ShowTableSection;
+
+export interface ShowTab {
+	key: string;
+	label: string;
+	icon?: string;
+	count?: number;
+	sections: ShowSection[];
+}
+
+export interface DynamicShow {
+	title: string;
+	subtitle?: string;
+	icon?: string;
+	actions?: ShowAction[];
+	tabs: ShowTab[];
+}
+
+// The `show` endpoint envelope.
+export interface IDynamicShowResponse {
+	show: DynamicShow;
+}
+
+export interface IDynamicShowState {
+	isLoading: boolean;
+	error: string | null;
+}

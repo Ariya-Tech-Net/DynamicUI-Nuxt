@@ -1,0 +1,114 @@
+/* =============================================================================
+   THEME · Soft & clean SaaS
+   Larger radii, soft layered shadows, airy spacing, subtle borders,
+   primary-coloured focus rings. Calm and professional.
+   Selected from app/assets/css/main.css.
+   ========================================================================== */
+@layer components {
+  /* ---------- Surfaces ---------- */
+  .card {
+    @apply rounded-2xl p-6 bg-white border border-gray-100 shadow-sm ring-1 ring-black/5
+      transition-shadow duration-200 hover:shadow-md
+      dark:bg-gray-900 dark:border-gray-700/60 dark:ring-white/5;
+  }
+  .dashboard-card {
+    @apply rounded-2xl bg-white shadow-sm ring-1 ring-black/5
+      dark:bg-gray-900 dark:ring-white/5;
+  }
+  .dashboard-container {
+    @apply pt-0 mt-0 rounded-b-2xl rounded-t-none shadow-sm ring-1 ring-black/5 divide-y divide-gray-100
+      bg-white dark:bg-gray-900 dark:divide-gray-700/60 dark:ring-white/5;
+  }
+
+  /* ---------- Inputs ---------- */
+  .input-field,
+  .ui-input {
+    @apply w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 shadow-sm
+      placeholder:text-gray-400 transition-all duration-200
+      focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30
+      dark:bg-gray-800 dark:border-gray-600 dark:text-white;
+  }
+  .ui-input--error {
+    @apply border-red-300 focus:border-red-400 focus:ring-red-500/30;
+  }
+  .ui-input--disabled {
+    @apply bg-gray-100 cursor-not-allowed opacity-60 dark:bg-gray-700;
+  }
+
+  /* ---------- Buttons ---------- */
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium rounded-xl
+      transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40
+      active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+  .ui-btn--primary {
+    @apply bg-primary text-white shadow-sm shadow-primary/30 hover:bg-primary-light hover:shadow-md
+      dark:bg-primary-dark;
+  }
+  .ui-btn--secondary {
+    @apply bg-gray-300 text-gray-700 ring-1 ring-gray-200 hover:bg-gray-200
+      dark:bg-gray-700 dark:text-gray-200 dark:ring-gray-600 dark:hover:bg-gray-600;
+  }
+  .ui-btn--danger {
+    @apply bg-red-500 text-white shadow-sm shadow-red-500/30 hover:bg-red-600;
+  }
+  .ui-btn--success {
+    @apply bg-emerald-500 text-white shadow-sm shadow-emerald-500/30 hover:bg-emerald-600;
+  }
+
+  /* ---------- Badges ---------- */
+  .ui-badge {
+    @apply inline-flex items-center font-medium rounded-full ;
+  }
+  .ui-badge--primary {
+    @apply bg-primary/10 text-primary ring-primary/20;
+  }
+  .ui-badge--secondary {
+    @apply bg-gray-100 text-gray-700 ring-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:ring-gray-600;
+  }
+  .ui-badge--success {
+    @apply bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30;
+  }
+  .ui-badge--warning {
+    @apply bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30;
+  }
+  .ui-badge--danger {
+    @apply bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30;
+  }
+  .ui-badge--info {
+    @apply bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30;
+  }
+
+  /* ---------- Tables ---------- */
+  .ui-table-shell {
+    @apply rounded-2xl bg-white ring-1 ring-black/5 shadow-sm overflow-hidden
+      dark:bg-gray-900 dark:ring-white/5;
+  }
+  .table-header {
+    @apply bg-gray-50/80 px-6 py-3.5 text-xs font-semibold text-gray-500 uppercase tracking-wider
+      dark:bg-gray-800/80 dark:text-gray-400;
+  }
+  .table-cell {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-200;
+  }
+  .ui-table-row {
+    @apply transition-colors hover:bg-primary/5 dark:hover:bg-primary/10;
+  }
+
+  /* ---------- Form shell ---------- */
+  .ui-form-shell {
+    /* overflow-visible so an open select dropdown renders OVER the card edge
+       instead of being clipped (vue-multiselect lifts its active box to z-50). */
+    @apply space-y-6 mx-5 mt-5 rounded-2xl bg-white ring-1 ring-black/5 shadow-sm overflow-visible
+      dark:bg-gray-900 dark:ring-white/5 rounded-2xl;
+  }
+  .ui-form-title {
+    @apply px-6 py-4 text-lg font-semibold text-gray-900 border-b border-gray-100
+      dark:text-white dark:border-gray-700/60 rounded-t-2xl;
+  }
+
+  /* ---------- Page title ---------- */
+  .ui-page-title {
+    @apply text-3xl font-bold tracking-tight text-gray-900 dark:text-white;
+  }
+}

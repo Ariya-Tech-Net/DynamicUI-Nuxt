@@ -1,0 +1,213 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import type { ShowField } from "../../types/DynamicShow";
+import LucideIcon from "../base/LucideIcon.vue";
+import MapTracker from "../map/MapTracker.vue";
+import { useDynamicUi } from "../../context";
+
+const props = withDefaults(
+	defineProps<{
+		field: ShowField;
+		// Render only the value (no label) — used for table cells.
+		bare?: boolean;
+	}>(),
+	{ bare: false },
+);
+
+const { formatDate, navigate, tr } = useDynamicUi();
+
+const value = computed(() => props.field.value);
+
+// A `map` field's value is a { lat, lng } point — only render the map when it's
+// a valid pair (null/invalid ⇒ hide the map, per §6.3).
+const mapPoint = computed<{ lat: number; lng: number } | null>(() => {
+	const v = value.value as any;
+	return v && Number.isFinite(v.lat) && Number.isFinite(v.lng)
+		? { lat: v.lat, lng: v.lng }
+		: null;
+});
+const isEmpty = computed(
+	() => value.value === null || value.value === undefined || value.value === "",
+);
+
+const formatMoney = (val: unknown): string => {
+	const n = typeof val === "number" ? val : Number(String(val ?? "").replace(/[^0-9.\-]/g, ""));
+	return Number.isFinite(n)
+		? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n)
+		: String(val ?? "");
+};
+
+const formatDateTime = (val: unknown): string => {
+	if (!val) {
+		return "";
+	}
+	const d = new Date(val as string);
+	return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
+};
+
+const badgeStyle = computed(() =>
+	props.field.badge
+		? { backgroundColor: props.field.badge.background_color, color: props.field.badge.text_color }
+		: {},
+);
+
+const tags = computed(() => (Array.isArray(value.value) ? (value.value as unknown[]) : []));
+
+// External = absolute http(s) URL on a different origin (open in a new tab).
+const isExternal = (href?: string) =>
+	!!href &&
+	/^https?:\/\//.test(href) &&
+	(typeof window === "undefined" || !href.startsWith(window.location.origin));
+
+const toInternal = (href: string): string => {
+	try {
+		const base = typeof window !== "undefined" ? window.location.origin : undefined;
+		const url = new URL(href, base);
+		return url.pathname + url.search + url.hash;
+	} catch {
+		return href;
+	}
+};
+
+// SPA-navigate internal links; let the browser handle external / new-tab /
+// modifier clicks normally (the real `href` is kept for those).
+const onLinkClick = (event: MouseEvent, href?: string) => {
+	if (!href || isExternal(href)) {
+		return;
+	}
+	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+		return;
+	}
+	event.preventDefault();
+	navigate(toInternal(href));
+};
+</script>
+
+<template>
+  <div :class="bare ? '' : 'space-y-1'">
+    <!-- Label -->
+    <div
+      v-if="!bare"
+      class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+      <LucideIcon
+        v-if="field.icon"
+        :name="field.icon"
+        icon-classes="text-gray-400"
+        class="h-3.5 w-3.5" />
+      <span>{{ field.label }}</span>
+    </div>
+
+    <!-- Value -->
+    <div class="text-sm text-gray-900 dark:text-gray-100">
+      <span
+        v-if="isEmpty && field.type !== 'boolean'"
+        class="text-gray-400">—</span>
+
+      <template v-else>
+        <!-- badge -->
+        <span
+          v-if="field.type === 'badge'"
+          class="ui-badge px-2.5 py-0.5 text-xs"
+          :style="badgeStyle">{{ value }}</span>
+
+        <!-- boolean -->
+        <span
+          v-else-if="field.type === 'boolean'"
+          class="inline-flex items-center gap-1 font-medium"
+          :class="value ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500'">
+          <LucideIcon
+            :name="value ? 'CircleCheck' : 'CircleX'"
+            :icon-classes="value ? 'text-emerald-500' : 'text-gray-400'"
+            class="h-4 w-4" />
+          {{ value ? tr("ui.yes", "Yes") : tr("ui.no", "No") }}
+        </span>
+
+        <!-- money — formatted amount with the column/field `currency` appended -->
+        <span
+          v-else-if="field.type === 'money'"
+          class="font-semibold tabular-nums">{{ formatMoney(value) }}<span
+            v-if="field.currency"
+            class="ms-1 text-gray-500 dark:text-gray-400">{{ field.currency }}</span></span>
+
+        <!-- number -->
+        <span
+          v-else-if="field.type === 'number'"
+          class="tabular-nums">{{ value }}</span>
+
+        <!-- date / datetime -->
+        <span v-else-if="field.type === 'date'">{{ formatDate(String(value)) }}</span>
+        <span v-else-if="field.type === 'datetime'">{{ formatDateTime(value) }}</span>
+
+        <!-- link -->
+        <a
+          v-else-if="field.type === 'link'"
+          :href="field.href"
+          :target="isExternal(field.href) ? '_blank' : undefined"
+          :rel="isExternal(field.href) ? 'noopener noreferrer' : undefined"
+          class="font-medium text-primary hover:underline"
+          @click="onLinkClick($event, field.href)">{{ value }}</a>
+
+        <!-- email -->
+        <a
+          v-else-if="field.type === 'email'"
+          :href="`mailto:${value}`"
+          class="font-medium text-primary hover:underline">{{ value }}</a>
+
+        <!-- phone -->
+        <a
+          v-else-if="field.type === 'phone'"
+          dir="ltr"
+          :href="`tel:${value}`"
+          class="font-medium text-primary hover:underline">{{ value }}</a>
+
+        <!-- image -->
+        <img
+          v-else-if="field.type === 'image'"
+          :src="String(value)"
+          :alt="field.label"
+          class="h-16 w-16 rounded-lg object-cover ring-1 ring-black/5">
+
+        <!-- color -->
+        <span
+          v-else-if="field.type === 'color'"
+          class="inline-flex items-center gap-2">
+          <span
+            class="h-4 w-4 rounded-full ring-1 ring-black/10"
+            :style="{ backgroundColor: String(value) }" />
+          <span class="tabular-nums">{{ value }}</span>
+        </span>
+
+        <!-- tags -->
+        <span
+          v-else-if="field.type === 'tags'"
+          class="flex flex-wrap gap-1">
+          <span
+            v-for="(tag, i) in tags"
+            :key="i"
+            class="ui-badge ui-badge--secondary px-2 py-0.5 text-xs">{{ tag }}</span>
+        </span>
+
+        <!-- map (read-only location pin) — Google when keyed, else free OSM.
+             Fills its grid cell so a colSpan-2 map actually spans the full row. -->
+        <MapTracker
+          v-else-if="field.type === 'map' && mapPoint"
+          :destination="mapPoint"
+          height="200px"
+          class="w-full" />
+        <span
+          v-else-if="field.type === 'map'"
+          class="text-gray-400">—</span>
+
+        <!-- html (trusted, server-rendered) -->
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <div
+          v-else-if="field.type === 'html'"
+          class="prose prose-sm max-w-none dark:prose-invert"
+          v-html="value" />
+
+        <!-- text (default) -->
+        <span v-else>{{ value }}</span>
+      </template>
+    </div>
+  </div>
+</template>

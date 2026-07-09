@@ -1,0 +1,537 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import type { IDynamicFormContainer, IDynamicFormInput } from '../../types/IDynamicForm'
+import DynamicFormInputComponent from './DynamicFormInput.vue'
+import { isContainer } from '../../types/IDynamicForm'
+
+interface Props {
+	container: IDynamicFormContainer
+	modelValue?: Record<string, any>
+	locale?: string
+	errors?: Record<string, string>
+}
+
+const props = withDefaults(defineProps<Props>(), {
+	locale: 'en',
+	modelValue: () => ({}),
+	errors: () => ({})
+})
+
+const emit = defineEmits<{
+	'update:modelValue': [value: Record<string, any>]
+}>()
+
+const isExpanded = ref(props.container.defaultExpanded ?? true)
+
+// Maintain local reactive list of item containers
+const localItemContainers = ref<IDynamicFormContainer[]>([])
+const isInitialized = ref(false)
+
+// Initialize local containers from props ONCE
+const initializeContainers = () => {
+	if (isInitialized.value || !props.container.repeatable) {
+		return
+	}
+
+	const itemContainers = props.container.inputs.filter(input => isContainer(input) && !input.repeatable) as IDynamicFormContainer[]
+
+	if (itemContainers.length > 0) {
+		localItemContainers.value = itemContainers
+		console.log("itemContainers=>",itemContainers)
+		isInitialized.value = true
+	}
+}
+
+onMounted(() => {
+	initializeContainers()
+})
+
+const toggleExpanded = () => {
+	if (props.container.collapsible) {
+		isExpanded.value = !isExpanded.value
+	}
+}
+
+const handleInputChange = (inputName: string, value: any) => {
+	const updatedValue = { ...props.modelValue, [inputName]: value }
+	emit('update:modelValue', updatedValue)
+}
+
+// A map field (§2.3) reports two scalar keys at once (latField + lngField);
+// merge them into the snapshot rather than keying by the widget's own name.
+const handleFieldsChange = (fields: Record<string, any>) => {
+	emit('update:modelValue', { ...props.modelValue, ...fields })
+}
+
+const handleContainerChange = (containerData: Record<string, any>) => {
+	const updatedValue = { ...props.modelValue, ...containerData }
+	emit('update:modelValue', updatedValue)
+}
+
+const hasErrors = computed(() => {
+	const checkForErrors = (inputs: any[]): boolean => {
+		return inputs.some(input => {
+			if (isContainer(input)) {
+				return checkForErrors(input.inputs)
+			}
+			return props.errors[input.name]
+		})
+	}
+	return checkForErrors(props.container.inputs)
+})
+
+// Get repeatable item containers from local state ONLY
+const repeatableItemContainers = computed(() => {
+	if (!props.container.repeatable) return []
+
+	// Always use local containers (initialized on mount or added dynamically)
+	return localItemContainers.value
+})
+
+// Track repeatable input groups for non-nested repeatable containers
+const repeatableGroups = ref<number[]>([0])
+
+// Get the next index for new items
+const getNextIndex = computed(() => {
+	if (hasNestedStructure.value) {
+		const containers = repeatableItemContainers.value
+		if (containers.length === 0) return 0
+
+		// Extract indices from existing container names like "values[0]", "values[1]"
+		const indices = containers.map(container => {
+			const match = container.name.match(/\[(\d+)\]/)
+			return match ? parseInt(match[1]) : 0
+		})
+		return Math.max(...indices) + 1
+	}
+	return Math.max(...repeatableGroups.value) + 1
+})
+
+// Add new group of inputs
+const addGroup = () => {
+	// For nested structure (with sub-containers)
+	if (hasNestedStructure.value) {
+		const newIndex = getNextIndex.value
+		const containers = repeatableItemContainers.value
+
+		if (containers.length === 0) return
+
+		const templateContainer = containers[0]
+
+		// Create a new container structure by cloning the first one
+		const newContainer = createNewItemContainer(templateContainer, newIndex)
+
+		// Add to local state
+		localItemContainers.value = [...localItemContainers.value, newContainer]
+
+		// Emit empty values for new inputs
+		const updatedValue = { ...props.modelValue }
+		initializeContainerValues(newContainer, updatedValue)
+		emit('update:modelValue', updatedValue)
+
+		return
+	}
+
+	// For flat structure (direct inputs)
+	const newIndex = Math.max(...repeatableGroups.value) + 1
+	repeatableGroups.value.push(newIndex)
+}
+
+// Create a new item container based on template.
+// Clone the whole node tree and swap only the *item index* (the first `[n]`
+// segment), preserving the rest of each field's name path. This is critical
+// for multi-level names like `values[0][value_translations][en]`, which must
+// become `values[1][value_translations][en]` — not `values[1][en]`.
+const createNewItemContainer = (template: IDynamicFormContainer, index: number): IDynamicFormContainer => {
+	const withIndex = (name: string) =>
+		/\[\d+\]/.test(name) ? name.replace(/\[\d+\]/, `[${index}]`) : `${name}[${index}]`
+
+	const cloneNode = (node: any): any => {
+		if (isContainer(node)) {
+			return {
+				...node,
+				name: withIndex(node.name),
+				inputs: node.inputs.map(cloneNode)
+			}
+		}
+		return {
+			...node,
+			name: withIndex(node.name),
+			value: undefined
+		}
+	}
+
+	return cloneNode(template) as IDynamicFormContainer
+}
+
+// Initialize values for a new container
+const initializeContainerValues = (container: IDynamicFormContainer, values: Record<string, any>) => {
+	container.inputs.forEach(input => {
+		if (isContainer(input)) {
+			initializeContainerValues(input, values)
+		} else {
+			// Set empty/default values based on input type
+			if (input.type === 'boolean') {
+				values[input.name] = false
+			} else if (input.type === 'number') {
+				values[input.name] = 0
+			} else {
+				values[input.name] = ''
+			}
+		}
+	})
+}
+
+// Remove a group of inputs
+const removeGroup = (indexToRemove: number) => {
+	// For nested structure (with sub-containers)
+	if (hasNestedStructure.value) {
+		if (localItemContainers.value.length <= 1) return
+
+		const containerToRemove = localItemContainers.value[indexToRemove]
+		const updatedValue = { ...props.modelValue }
+
+		// Recursively remove all inputs from this container
+		const removeInputValues = (inputs: any[]) => {
+			inputs.forEach(input => {
+				if (isContainer(input)) {
+					removeInputValues(input.inputs)
+				} else {
+					delete updatedValue[input.name]
+				}
+			})
+		}
+
+		removeInputValues(containerToRemove.inputs)
+
+		// Remove from local state
+		localItemContainers.value = localItemContainers.value.filter((_, idx) => idx !== indexToRemove)
+
+		emit('update:modelValue', updatedValue)
+		return
+	}
+
+	// For flat structure (direct inputs)
+	if (repeatableGroups.value.length <= 1) return
+
+	repeatableGroups.value = repeatableGroups.value.filter(idx => idx !== indexToRemove)
+
+	const updatedValue = { ...props.modelValue }
+	props.container.inputs.forEach(input => {
+		if (!isContainer(input)) {
+			const inputName = getInputName(input, indexToRemove)
+			delete updatedValue[inputName]
+		}
+	})
+
+	emit('update:modelValue', updatedValue)
+}
+
+// Generate input name with index for repeatable inputs (flat structure)
+const getInputName = (input: IDynamicFormInput, groupIndex: number): string => {
+	if (!props.container.repeatable) {
+		return input.name
+	}
+
+	const match = input.name.match(/^([^\[]+)(?:\[0\])?\[(.+)\]$/)
+
+	if (match) {
+		const [, baseName, nestedKey] = match
+		return `${baseName}[${groupIndex}][${nestedKey}]`
+	}
+
+	return `${input.name}[${groupIndex}]`
+}
+
+// Get input label with index
+const getInputLabel = (input: IDynamicFormInput, groupIndex: number): string => {
+	if (!props.container.repeatable || repeatableGroups.value.length === 1) {
+		return input.label
+	}
+	return `${input.label} #${groupIndex + 1}`
+}
+
+// Check if this is a repeatable container
+const isRepeatable = computed(() => props.container.repeatable ?? false)
+
+// Check if using nested structure (sub-containers for each item)
+const hasNestedStructure = computed(() => repeatableItemContainers.value.length > 0)
+</script>
+
+<template>
+  <div class="dynamic-form-container">
+    <!-- Container Header -->
+    <div
+      v-if="container.label"
+      class="container-header"
+      :class="{
+        'cursor-pointer': container.collapsible,
+        'has-error': hasErrors
+      }"
+      @click="toggleExpanded">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            {{ container.label }}
+          </h3>
+          <span
+            v-if="hasErrors"
+            class="text-xs text-red-600 dark:text-red-400">
+            (Has errors)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Add Button (only for repeatable containers) -->
+          <button
+            v-if="isRepeatable && isExpanded"
+            type="button"
+            class="add-button"
+            @click.stop="addGroup">
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+
+          <!-- Collapse/Expand Icon -->
+          <svg
+            v-if="container.collapsible"
+            class="w-5 h-5 transition-transform duration-200 text-gray-600 dark:text-gray-400"
+            :class="{ 'rotate-180': isExpanded }"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+
+      <p
+        v-if="container.description"
+        class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+        {{ container.description }}
+      </p>
+    </div>
+
+    <!-- Container Content -->
+    <transition name="expand">
+      <div
+        v-show="isExpanded"
+        class="container-content">
+        <!-- Non-repeatable: Single group of inputs/containers -->
+        <div
+          v-if="!isRepeatable"
+          class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <template
+            v-for="input in container.inputs"
+            :key="input.name">
+            <!-- Nested Container -->
+            <DynamicFormContainer
+              v-if="isContainer(input)"
+              :container="input"
+              :model-value="modelValue"
+              :locale="locale"
+              :errors="errors"
+              class="col-span-full"
+              @update:model-value="handleContainerChange" />
+
+            <!-- Regular Input (hidden fields render nothing) -->
+            <DynamicFormInputComponent
+              v-else-if="input.type !== 'hidden'"
+              :input="input"
+              :model-value="modelValue[input.name]"
+              :form-values="modelValue"
+              :locale="locale"
+              :error="errors[input.name]"
+              @update:model-value="(value) => handleInputChange(input.name, value)"
+              @update:fields="handleFieldsChange" />
+          </template>
+        </div>
+
+        <!-- Repeatable with Nested Structure: Each item is a sub-container -->
+        <div
+          v-else-if="hasNestedStructure"
+          class="space-y-4">
+          <div
+            v-for="(itemContainer, idx) in repeatableItemContainers"
+            :key="itemContainer.name"
+            class="repeatable-group">
+            <!-- Group Header with Remove Button -->
+            <div
+              v-if="repeatableItemContainers.length > 1"
+              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ container.groupLabel || 'Item' }} #{{ idx + 1 }}
+              </span>
+              <button
+                type="button"
+                class="remove-button"
+                @click="removeGroup(idx)">
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Render inputs from this item container -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <template
+                v-for="input in itemContainer.inputs"
+                :key="input.name">
+                <!-- Nested Container within repeatable item -->
+                <DynamicFormContainer
+                  v-if="isContainer(input)"
+                  :container="input"
+                  :model-value="modelValue"
+                  :locale="locale"
+                  :errors="errors"
+                  class="col-span-full"
+                  @update:model-value="handleContainerChange" />
+
+                <!-- Regular Input (hidden fields render nothing) -->
+                <DynamicFormInputComponent
+                  v-else-if="input.type !== 'hidden'"
+                  :input="input"
+                  :model-value="modelValue[input.name]"
+                  :form-values="modelValue"
+                  :locale="locale"
+                  :error="errors[input.name]"
+                  @update:model-value="(value) => handleInputChange(input.name, value)"
+                  @update:fields="handleFieldsChange" />
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- Repeatable with Flat Structure: Direct inputs repeated -->
+        <div
+          v-else
+          class="space-y-4">
+          <div
+            v-for="(groupIndex, idx) in repeatableGroups"
+            :key="groupIndex"
+            class="repeatable-group">
+            <!-- Group Header with Remove Button -->
+            <div
+              v-if="repeatableGroups.length > 1"
+              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {{ container.groupLabel || 'Item' }} #{{ idx + 1 }}
+              </span>
+              <button
+                type="button"
+                class="remove-button"
+                @click="removeGroup(groupIndex)">
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Input Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <template
+                v-for="input in container.inputs"
+                :key="getInputName(input as IDynamicFormInput, groupIndex)">
+                <DynamicFormInputComponent
+                  v-if="(input as IDynamicFormInput).type !== 'hidden'"
+                  :input="{
+                    ...(input as IDynamicFormInput),
+                    name: getInputName(input as IDynamicFormInput, groupIndex),
+                    label: getInputLabel(input as IDynamicFormInput, groupIndex)
+                  }"
+                  :model-value="modelValue[getInputName(input as IDynamicFormInput, groupIndex)]"
+                  :form-values="modelValue"
+                  :locale="locale"
+                  :error="errors[getInputName(input as IDynamicFormInput, groupIndex)]"
+                  @update:model-value="(value) => handleInputChange(getInputName(input as IDynamicFormInput, groupIndex), value)"
+                  @update:fields="handleFieldsChange" />
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </div>
+</template>
+
+<style scoped>
+.dynamic-form-container {
+	@apply border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden;
+}
+
+.container-header {
+	@apply p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700;
+}
+
+.container-header.cursor-pointer:hover {
+	@apply bg-gray-100 dark:bg-gray-700;
+}
+
+.container-header.has-error {
+	@apply border-l-4 border-l-red-500;
+}
+
+.container-content {
+	@apply p-4 bg-white dark:bg-gray-900;
+}
+
+.repeatable-group {
+	@apply p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800;
+}
+
+.add-button {
+	@apply flex items-center justify-center w-8 h-8 rounded-full bg-primary text-white hover:bg-primary-dark transition-colors;
+}
+
+.remove-button {
+	@apply flex items-center justify-center w-8 h-8 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors;
+}
+
+/* Expand/Collapse Transition */
+.expand-enter-active,
+.expand-leave-active {
+	transition: all 0.3s ease;
+	overflow: hidden;
+}
+
+.expand-enter-from,
+.expand-leave-to {
+	opacity: 0;
+	max-height: 0;
+}
+
+.expand-enter-to,
+.expand-leave-from {
+	opacity: 1;
+	max-height: 2000px;
+}
+</style>

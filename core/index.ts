@@ -1,0 +1,100 @@
+// ============================================================================
+// dynamic-ui — schema-driven forms + server-driven tables (framework-agnostic)
+//
+// Install once with the host integrations, then import components/composables:
+//   import { createDynamicUI } from '@ariyatech/dynamic-ui'
+//   app.use(createDynamicUI({ http, t, notify, navigate, ... }))
+//
+// Nothing under core/ may import from a framework (`#app`, `#imports`,
+// `useRuntimeConfig`, `NuxtLink`, …) — that is what keeps this usable from a
+// plain Vue/Vite app. Host-specific values arrive through createDynamicUI().
+// The Nuxt wiring lives one level up, in the layer's app/ directory.
+// ============================================================================
+
+// --- Plugin / dependency injection ---
+export {
+	createDynamicUI,
+	useDynamicUi,
+	DYNAMIC_UI_KEY,
+} from "./context";
+export type {
+	DynamicUiServices,
+	DynamicUiContext,
+	DynamicUiConfig,
+	DynamicUiHttp,
+	DynamicUiHttpOptions,
+	DynamicUiNotifier,
+} from "./context";
+
+// --- Form components ---
+export { default as BaseButton } from "./components/form/BaseButton.vue";
+export { default as BaseInput } from "./components/form/BaseInput.vue";
+export { default as BaseSelect } from "./components/form/BaseSelect.vue";
+export { default as BaseToggle } from "./components/form/BaseToggle.vue";
+export { default as BaseColorSelector } from "./components/form/BaseColorSelector.vue";
+export { default as BaseImageInput } from "./components/form/BaseImageInput.vue";
+export { default as BaseTextEditor } from "./components/form/BaseTextEditor.vue";
+export { default as BaseMapInput } from "./components/form/BaseMapInput.vue";
+export { default as DynamicFormInput } from "./components/form/DynamicFormInput.vue";
+export { default as DynamicFormContainer } from "./components/form/DynamicFormContainer.vue";
+export { default as DynamicFormComponent } from "./components/form/DynamicFormComponent.vue";
+export { default as DynamicTabbedFormComponent } from "./components/form/DynamicTabbedFormComponent.vue";
+export { default as GoogleSignInButton } from "./components/form/GoogleSignInButton.vue";
+export { default as FormPageTopButtons } from "./components/form/FormPageTopButtons.vue";
+export { default as LanguagesTapSelector } from "./components/form/LanguagesTapSelector.vue";
+
+// --- Table components ---
+export { default as BaseTable } from "./components/table/BaseTable.vue";
+export { default as BasePaginator } from "./components/table/BasePaginator.vue";
+export { default as BaseFilters } from "./components/table/BaseFilters.vue";
+export { default as DynamicTableRow } from "./components/table/DynamicTableRow.vue";
+export { default as TableFilterModal } from "./components/table/TableFilterModal.vue";
+export { default as DynamicDeleteModal } from "./components/table/DynamicDeleteModal.vue";
+
+// --- Show (read-only detail page) components ---
+// Only the top-level component is public; the leaf renderers (ShowField,
+// ShowKeyValueSection, …) are internal — note `ShowField` is also a TYPE name.
+export { default as DynamicShowComponent } from "./components/show/DynamicShowComponent.vue";
+
+// --- Shared base components ---
+export { default as BaseBadge } from "./components/base/BaseBadge.vue";
+export { default as BaseDivider } from "./components/base/BaseDivider.vue";
+export { default as BaseErrorMessage } from "./components/base/BaseErrorMessage.vue";
+export { default as BaseModal } from "./components/base/BaseModal.vue";
+export { default as LucideIcon } from "./components/base/LucideIcon.vue";
+
+// --- Map components ---
+// Unlike the rest of the library these read host config via the
+// useGoogleMaps/useLeaflet composables below: `MapPicker`/`MapView` use the
+// Google Maps JS API (needs a key), `MapPickerFree` is the keyless Leaflet/OSM
+// fallback. Same `{ lat, lng }` v-model contract on the two pickers.
+export { default as MapPicker } from "./components/map/MapPicker.vue";
+export { default as MapView } from "./components/map/MapView.vue";
+export { default as MapPickerFree } from "./components/map/MapPickerFree.vue";
+export { default as MapViewFree } from "./components/map/MapViewFree.vue";
+export { default as MapTracker } from "./components/map/MapTracker.vue";
+
+// --- Notification components ---
+export { default as NotificationList } from "./components/notification/NotificationList.vue";
+
+// --- Composables ---
+export { useDynamicForm } from "./composables/useDynamicForm";
+export { useFormDataConverter } from "./composables/useFormDataConverter";
+export { useTableData } from "./composables/useTableData";
+export { useDynamicShow, SHOW_ACTION } from "./composables/useDynamicShow";
+export { useTableExport } from "./composables/useTableExport";
+export { useInputValidator } from "./composables/useInputValidator";
+export { useModal } from "./composables/useModal";
+export { useGoogleMaps, parseLatLng } from "./composables/useGoogleMaps";
+export { useLeaflet } from "./composables/useLeaflet";
+
+// --- Utils ---
+export { extractLaravelErrors } from "./utils/extractLaravelErrors";
+export { formatDate } from "./utils/formatDate";
+export { notificationLink, isExternalNotificationLink } from "./utils/notificationLink";
+
+// --- Types --- (SelectInputOption comes from IDynamicForm to avoid a dup export)
+export * from "./types/IDynamicForm";
+export * from "./types/SearchableTable";
+export * from "./types/DynamicShow";
+export * from "./types/AvailableLanguage";

@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import type { IDynamicFormInput, SelectInputOption } from '../../types/IDynamicForm'
+import BaseInput from './BaseInput.vue'
+import BaseSelect from './BaseSelect.vue'
+import BaseImageInput from './BaseImageInput.vue'
+import BaseToggle from './BaseToggle.vue'
+import BaseColorSelector from './BaseColorSelector.vue'
+import BaseTextEditor from './BaseTextEditor.vue'
+import BaseMapInput from './BaseMapInput.vue'
+
+interface Props {
+	input: IDynamicFormInput
+	modelValue?: any
+	locale?: string
+	error?: string
+	// All form values (keyed by field name) — needed so cascading selects can
+	// read the value of the input(s) they depend on (NUXT_INTEGRATION.md §2.2).
+	formValues?: Record<string, any>
+}
+
+const props = withDefaults(defineProps<Props>(), {
+	locale: 'en',
+	error: '',
+	formValues: () => ({})
+})
+
+const emit = defineEmits<{
+	'update:modelValue': [value: any]
+	// A `map` field writes TWO scalar form keys (latField/lngField) rather than its
+	// own `name`, so it reports via this channel instead of update:modelValue.
+	'update:fields': [fields: Record<string, any>]
+}>()
+
+const localValue = ref(props.modelValue)
+
+watch(() => props.modelValue, (newValue) => {
+	localValue.value = newValue
+})
+
+const handleInput = (value: any) => {
+	localValue.value = value
+	emit('update:modelValue', value)
+}
+
+// Map field (type: "map", §2.3): derive the marker from the two scalar keys this
+// widget owns, falling back to its defaultCenter; on pick, write both keys back.
+const latKey = computed(() => props.input.latField ?? 'lat')
+const lngKey = computed(() => props.input.lngField ?? 'lng')
+const mapPoint = computed<{ lat: number; lng: number } | null>(() => {
+	const lat = Number(props.formValues?.[latKey.value])
+	const lng = Number(props.formValues?.[lngKey.value])
+	if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng }
+	return props.input.defaultCenter ?? null
+})
+const handleMapInput = (pt: { lat: number; lng: number }) => {
+	emit('update:fields', { [latKey.value]: pt.lat, [lngKey.value]: pt.lng })
+}
+
+const selectOptions = computed((): SelectInputOption[] => {
+	if (!props.input.allowedValues?.options) {
+		return []
+	}
+	return props.input.allowedValues.options
+})
+
+// Grid column span classes
+const colSpanClasses = computed(() => {
+	const span = props.input.colSpan || 1
+	return `col-span-${span}`
+})
+</script>
+
+<template>
+  <div :class="colSpanClasses">
+    <BaseImageInput
+      v-if="input.type === 'image' || input.type === 'file'"
+      :model-value="localValue"
+      :label="input.label"
+      :required="input.required"
+      :error="error"
+      :helper="input.helper"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      @file-selected="handleInput" />
+    <BaseToggle
+      v-else-if="input.type === 'boolean'"
+      v-model="localValue"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseSelect
+      v-else-if="input.type === 'select' || input.type === 'multi-select'"
+      :model-value="localValue"
+      :multiple="input.multiple"
+      :required="input.required"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      :label="input.label"
+      :error="error"
+      :options="selectOptions"
+      :api-url="input.allowedValues?.search_url"
+      :depends-on="input.allowedValues?.depends_on"
+      :form-values="formValues"
+      :locale="locale"
+      @update:model-value="handleInput" />
+    <BaseColorSelector
+      v-else-if="input.type === 'color'"
+      :model-value="localValue"
+      :required="input.required"
+      :disabled="input.disabled"
+      :label="input.label"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseTextEditor
+      v-else-if="input.type === 'textEditor'"
+      :model-value="localValue"
+      :label="input.label"
+      :placeholder="input.placeholder"
+      :required="input.required"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseMapInput
+      v-else-if="input.type === 'map'"
+      :model-value="mapPoint"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :zoom="input.zoom"
+      :default-center="input.defaultCenter"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleMapInput" />
+    <BaseInput
+      v-else
+      :model-value="localValue"
+      :type="input.type"
+      :placeholder="input.placeholder"
+      :required="input.required"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      :step="input.step"
+      :rows="input.rows"
+      :label="input.label"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+  </div>
+</template>

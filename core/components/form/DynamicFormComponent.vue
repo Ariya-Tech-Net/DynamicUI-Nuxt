@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
+import DynamicFormInputComponent from './DynamicFormInput.vue'
+import DynamicFormContainer from './DynamicFormContainer.vue'
+import BaseButton from './BaseButton.vue'
+import { useDynamicForm } from '../../composables/useDynamicForm'
+import BaseErrorMessage from '../base/BaseErrorMessage.vue'
+import { useDynamicUi } from '../../context'
+import { isContainer } from '../../types/IDynamicForm'
+
+// Lazily imported to break the DynamicFormComponent ↔ DynamicFormTab cycle:
+// each tab body of a TabbedForm is itself a DynamicFormComponent.
+const DynamicTabbedFormComponent = defineAsyncComponent(
+  () => import('./DynamicTabbedFormComponent.vue'),
+)
+
+const { tr: t } = useDynamicUi()
+
+// ----------------------
+// Props & emits
+// ----------------------
+interface Props {
+	dynamicForm: ReturnType<typeof useDynamicForm>
+	locale?: string
+	submitButtonText?: string
+	cancelButtonText?: string
+	showCancelButton?: boolean
+	// Navigate to the form's redirectTo on success (default). Set false when the
+	// form is shown in a modal so the host can close + refresh instead.
+	redirectOnSuccess?: boolean
+	// Hide the form's own title (e.g. when a modal header already shows it).
+	hideTitle?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+	locale: 'en',
+	submitButtonText: 'Submit',
+	cancelButtonText: 'Cancel',
+	showCancelButton: true,
+	redirectOnSuccess: true,
+	hideTitle: false,
+})
+
+const emit = defineEmits<{
+	(e: 'submit', formData: Record<string, any>): void
+	(e: 'cancel'): void
+	(e: 'input-change', fieldName: string, value: any): void
+	// Fired after a successful submit (submitForm resolved with a response).
+	(e: 'success', response: any): void
+}>()
+
+const formState = computed(() => props.dynamicForm.formState.value)
+
+const handleInputChange = (fieldName: string, value: any) => {
+	formState.value.formData[fieldName] = value
+	delete formState.value.errors[fieldName]
+	emit('input-change', fieldName, value)
+}
+
+// A map field (§2.3) reports several scalar keys at once (latField + lngField)
+// rather than a single value under its own name — merge them into the form data.
+const handleFieldsChange = (fields: Record<string, any>) => {
+	Object.assign(formState.value.formData, fields)
+	Object.keys(fields).forEach((key) => {
+		delete formState.value.errors[key]
+		emit('input-change', key, fields[key])
+	})
+}
+
+const handleContainerChange = (containerData: Record<string, any>) => {
+	// The container emits the COMPLETE form-data snapshot (with a removed row's
+	// keys dropped), so REPLACE rather than Object.assign — merging keeps the
+	// deleted row's keys, so it's still submitted in the JSON and never deleted.
+	formState.value.formData = containerData
+	// Clear errors for the keys present in the new snapshot.
+	Object.keys(containerData).forEach(key => {
+		delete formState.value.errors[key]
+	})
+}
+
+const handleSubmit = async () => {
+	try {
+		// submitForm resolves with the response on success, or undefined/null when
+		// validation fails or the form isn't loaded — only signal success on a value.
+		const response = await props.dynamicForm.submitForm({ redirect: props.redirectOnSuccess })
+		if (response) emit('success', response)
+	} catch (error) {
+		console.error('Form submission error:', error)
+	} finally {
+		formState.value.isSubmitting = false
+	}
+}
+
+const handleCancel = () => emit('cancel')
+
+
+</script>
+
+<template>
+  <!-- A `…/form` endpoint may return a TabbedForm (detected via `data.tabs`)
+       instead of a single DynamicForm — render the tabbed chrome in that case,
+       where each tab body is its own independent form (NUXT_INTEGRATION.md §7). -->
+  <DynamicTabbedFormComponent
+    v-if="dynamicForm.tabbedFormData.value"
+    :tabbed-form="dynamicForm.tabbedFormData.value"
+    :locale="locale" />
+  <main
+    v-else
+    class="ui-form-shell">
+    <p
+      v-if="!hideTitle && dynamicForm?.dynamicFormData?.value?.formTitle"
+      class="ui-form-title"
+      v-text="dynamicForm.dynamicFormData.value.formTitle" />
+
+    <BaseErrorMessage
+      v-if="Object.keys(formState.errors).length > 0"
+      class="px-5 pb-3 !mt-0"
+      :errors="formState.errors"
+      :message="formState.errors?.general ?? 'Please fix the following errors:'" />
+
+    <form
+      v-if="dynamicForm.dynamicFormData.value?.submitLink"
+      class="px-5 pb-3"
+      :action="dynamicForm.dynamicFormData.value?.submitLink"
+      :method="dynamicForm.dynamicFormData.value?.formMethod"
+      @submit.prevent="handleSubmit">
+      <div class=" grid lg:grid-cols-2 gap-5">
+        <template
+          v-for="element in dynamicForm.dynamicFormData.value.inputs"
+          :key="element.name">
+          <!-- Render Container -->
+          <DynamicFormContainer
+            v-if="isContainer(element)"
+            class="col-span-2"
+            :container="element"
+            :model-value="formState.formData"
+            :locale="locale"
+            :errors="formState.errors"
+            @update:model-value="handleContainerChange" />
+
+          <!-- Render Regular Input in Grid (hidden fields render nothing — their
+               value is still seeded into formData and submitted). Full width on
+               mobile; on lg the field's `colSpan` (1 = half, 2 = full) applies —
+               the grid is lg:grid-cols-2, so this is where colSpan takes effect. -->
+          <div
+            v-else-if="element.type !== 'hidden'"
+            class="col-span-2"
+            :class="(element.colSpan ?? 1) >= 2 ? 'lg:col-span-2' : 'lg:col-span-1'">
+            <DynamicFormInputComponent
+              :input="element"
+              :model-value="formState.formData[element.name]"
+              :form-values="formState.formData"
+              :locale="locale"
+              :error="formState.errors[element.name]"
+              @update:model-value="(value) => handleInputChange(element.name, value)"
+              @update:fields="handleFieldsChange" />
+          </div>
+        </template>
+      </div>
+
+      <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200 dark:border-gray-700">
+        <BaseButton
+          v-if="dynamicForm.dynamicFormData.value.cancelButtonTitle"
+          variant="secondary"
+          type="button"
+          :title="cancelButtonText"
+          @click="handleCancel" />
+
+        <BaseButton
+          variant="primary"
+          type="submit"
+          :title="dynamicForm.dynamicFormData.value.actionButtonTitle ?? t('ui.save')"
+          :is-loading="formState.isSubmitting"
+          :disabled="formState.isSubmitting" />
+      </div>
+    </form>
+  </main>
+</template>
