@@ -278,6 +278,12 @@ Rendering rules:
   - Field `name`s are pre-bracketed (`values[0][is_shown]`,
     `values[0][value_translations][en]`), so submitting by `name` yields a nested
     array: `values: [ { is_shown: true, value_translations: { en: "…" } }, … ]`.
+  - **Repeatable containers can nest** — a repeatable row may hold another
+    `repeatable: true` container, so render add/remove at **each** level. The
+    product **pricing tier** uses this: `pricing_tiers[i][features][<lang>]` is a
+    repeatable list whose rows each carry one `value` field, so a feature submits
+    as `pricing_tiers[i][features][<lang>][j][value]` and yields
+    `features: { en: [ { value: "…" }, … ], … }`.
 
 ### 2.5 TypeScript types (forms)
 
@@ -878,7 +884,7 @@ record for that patient):
 ```jsonc
 {
   "data": {
-    "title": "Sara Ahmed",
+    "title": "Aziz Mel",
     "subtitle": "Edit patient",       // OMITTED when null
     "icon": "User",                   // Lucide icon name, OMITTED when null
     "tabs": [
