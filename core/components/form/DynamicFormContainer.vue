@@ -23,6 +23,24 @@ const emit = defineEmits<{
 
 const isExpanded = ref(props.container.defaultExpanded ?? true)
 
+// A repeatable container's rows are named `<container.name>[i]`, and every field
+// inside a row extends that path. All index math is therefore anchored to the
+// container's OWN name rather than to the first `[n]` in a field name: once
+// repeatable containers nest (§2.4), the first `[n]` belongs to an *ancestor*
+// row — in `pricing_tiers[2][features][en][0][value]` it is the tier, not the
+// feature — so rewriting it would move the row under a different parent.
+const basePath = computed(() => props.container.name)
+
+// The row index this name sits at, relative to this container.
+const itemIndexOf = (name: string): number => {
+	if (name.startsWith(basePath.value)) {
+		const nested = name.slice(basePath.value.length).match(/^\[(\d+)\]/)
+		if (nested) return parseInt(nested[1], 10)
+	}
+	const fallback = name.match(/\[(\d+)\]/)
+	return fallback ? parseInt(fallback[1], 10) : 0
+}
+
 // Maintain local reactive list of item containers
 const localItemContainers = ref<IDynamicFormContainer[]>([])
 const isInitialized = ref(false)
@@ -37,7 +55,6 @@ const initializeContainers = () => {
 
 	if (itemContainers.length > 0) {
 		localItemContainers.value = itemContainers
-		console.log("itemContainers=>",itemContainers)
 		isInitialized.value = true
 	}
 }
@@ -97,12 +114,9 @@ const getNextIndex = computed(() => {
 		const containers = repeatableItemContainers.value
 		if (containers.length === 0) return 0
 
-		// Extract indices from existing container names like "values[0]", "values[1]"
-		const indices = containers.map(container => {
-			const match = container.name.match(/\[(\d+)\]/)
-			return match ? parseInt(match[1]) : 0
-		})
-		return Math.max(...indices) + 1
+		// Row indices relative to this container: "values[0]" → 0, and
+		// "pricing_tiers[2][features][en][1]" → 1 (the feature, not the tier).
+		return Math.max(...containers.map(container => itemIndexOf(container.name))) + 1
 	}
 	return Math.max(...repeatableGroups.value) + 1
 })
@@ -138,13 +152,25 @@ const addGroup = () => {
 }
 
 // Create a new item container based on template.
-// Clone the whole node tree and swap only the *item index* (the first `[n]`
-// segment), preserving the rest of each field's name path. This is critical
-// for multi-level names like `values[0][value_translations][en]`, which must
-// become `values[1][value_translations][en]` — not `values[1][en]`.
+// Clone the whole node tree and swap only *this container's* row index — the
+// `[n]` immediately following `container.name` — preserving the rest of each
+// field's name path. This is critical for multi-level names like
+// `values[0][value_translations][en]`, which must become
+// `values[1][value_translations][en]` — not `values[1][en]`. It equally keeps a
+// nested repeatable's own indices intact: cloning tier row `pricing_tiers[0]`
+// maps `pricing_tiers[0][features][en][1][value]` to
+// `pricing_tiers[1][features][en][1][value]`, and adding a feature to tier 2
+// rewrites only the feature index, never the tier's.
 const createNewItemContainer = (template: IDynamicFormContainer, index: number): IDynamicFormContainer => {
-	const withIndex = (name: string) =>
-		/\[\d+\]/.test(name) ? name.replace(/\[\d+\]/, `[${index}]`) : `${name}[${index}]`
+	const withIndex = (name: string) => {
+		const base = basePath.value
+		if (name.startsWith(base)) {
+			const rest = name.slice(base.length)
+			const row = rest.match(/^\[(\d+)\]/)
+			return row ? `${base}[${index}]${rest.slice(row[0].length)}` : `${base}[${index}]${rest}`
+		}
+		return /\[\d+\]/.test(name) ? name.replace(/\[\d+\]/, `[${index}]`) : `${name}[${index}]`
+	}
 
 	const cloneNode = (node: any): any => {
 		if (isContainer(node)) {
@@ -260,9 +286,11 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
 
 <template>
   <div class="dynamic-form-container">
-    <!-- Container Header -->
+    <!-- Container Header. Also rendered for an unlabelled repeatable container,
+         which would otherwise lose its "add row" button — a nested repeatable
+         (§2.4) must offer add/remove at every level. -->
     <div
-      v-if="container.label"
+      v-if="container.label || isRepeatable"
       class="container-header"
       :class="{
         'cursor-pointer': container.collapsible,
@@ -271,7 +299,9 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
       @click="toggleExpanded">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h3
+            v-if="container.label"
+            class="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {{ container.label }}
           </h3>
           <span

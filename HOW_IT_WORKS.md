@@ -111,10 +111,16 @@ keyspace is what makes deeply‑nested and repeatable structures "just work".
 ### Repeatable containers
 A container with `repeatable: true` holds a **template item** (`values[0]`).
 `DynamicFormContainer` clones that template per added item, swapping only the
-**item index** (the first `[n]`) while preserving the rest of every field's path —
-so `values[0][value_translations][en]` becomes `values[1][value_translations][en]`,
+**item index** while preserving the rest of every field's path — so
+`values[0][value_translations][en]` becomes `values[1][value_translations][en]`,
 never `values[1][en]`. Added items seed empty values into `formData`; removed
 items delete their keys.
+
+The item index is the `[n]` **immediately following the container's own `name`**,
+not the first `[n]` in the field name. That distinction matters because
+repeatable containers **nest**: in `pricing_tiers[2][features][en][0][value]` the
+first `[n]` is the tier, so the `features` container must rewrite `[0]` (the
+feature) and leave `[2]` alone. Each level therefore renders its own add/remove.
 
 ### Files
 `BaseImageInput` emits the selected `File` (via `file-selected`). Because that
