@@ -1,5 +1,10 @@
 import { watch } from "vue";
-import { defineNuxtPlugin, useLoadingIndicator } from "#app";
+import { defineNuxtPlugin } from "#app";
+// Nuxt 4 does not re-export `useLoadingIndicator` from `#app` (only `#app`'s
+// composables/index barrel omits it; it ships as an auto-import). Importing it
+// from `#app` throws at runtime: "does not provide an export named
+// 'useLoadingIndicator'". Import it from its own module instead.
+import { useLoadingIndicator } from "#app/composables/loading-indicator";
 import { apiPending } from "@ariyatech/dynamic-ui/utils/loadingBar";
 
 // Client-only bridge from the library's in-flight request counter (`apiPending`,
