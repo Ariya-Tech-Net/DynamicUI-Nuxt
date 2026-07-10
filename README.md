@@ -40,7 +40,7 @@ Add the package over SSH, then extend it by name. Pin a **tag**, so upgrades are
 deliberate:
 
 ```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#v1.0.0"
+pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
 ```
 
 ```ts
@@ -514,13 +514,16 @@ rather than a publish pipeline.
 
 ```bash
 # bump "version" in package.json, commit, then:
-git tag v1.1.0 && git push origin main --tags
+git tag 1.1.0 && git push origin main --tags
 ```
+
+Tags are **unprefixed** and match `package.json` → `version` exactly (`1.0.0`,
+not `v1.0.0`), so the pinned ref and the installed version always read the same.
 
 **To upgrade a consumer**, move the pinned ref and re-prepare:
 
 ```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#v1.1.0"
+pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.1.0"
 pnpm nuxt prepare
 ```
 
