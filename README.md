@@ -1,79 +1,58 @@
 # @ariyatech/dynamic-ui
 
-Schema‑driven **forms**, server‑driven **tables** and **show** pages for Vue 3,
-plus a ready‑made Nuxt panel shell. The library renders complete admin UIs from
-JSON your backend returns, and stays decoupled from any app by receiving its host
+Schema-driven **forms**, server-driven **tables** and **show** pages for Vue 3,
+delivered as a ready-made **Nuxt layer** — a collapsible panel shell (sidebar,
+language dropdown, dark-mode toggle), a notifications bell, maps, and the base
+inputs, all wired together. The library renders complete admin UIs from the JSON
+your backend returns, and stays decoupled from your app by receiving its host
 integrations (HTTP, i18n, toasts, navigation) through **dependency injection**.
 
-- 🧩 **Dynamic forms** — render a full form (inputs, selects, color/toggle/image,
-  repeatable containers) from a JSON schema, with validation, file/multipart
-  upload, and submit/redirect handled for you.
-- 📊 **Dynamic tables** — render a sortable, filterable, paginated, exportable
-  table from a JSON `table_data` schema + a rows endpoint.
-- 🖥️ **Panel shell** — a collapsible sidebar, language dropdown and dark‑mode
-  toggle, wired together by an example layout.
-- 🔌 **Zero framework lock‑in in the core** — no Nuxt/router/i18n imports inside
-  `core/`; you wire those once via `createDynamicUI(...)`.
+- 🧩 **Dynamic forms** — a full form (inputs, selects, color/toggle/image,
+  repeatable containers) from a JSON schema, with validation, multipart upload,
+  and submit/redirect handled for you.
+- 📊 **Dynamic tables** — a sortable, filterable, paginated, exportable table
+  from a JSON `table_data` schema + a rows endpoint.
+- 📄 **Show pages** — a read-only detail view from a JSON schema.
+- 🖥️ **Panel shell** — collapsible sidebar, language dropdown, dark-mode toggle,
+  and a page header (`PageTitle`) with filter chips + export.
+- 🔔 **Notifications** — an inbox list and a top-bar bell with optional Firebase
+  push (FCM) and PWA install helpers.
+- 🗺️ **Maps** — Google Maps pickers/viewers, plus a keyless Leaflet/OSM fallback.
 
-## Two tiers
-
-The package is deliberately split, and the boundary is enforced, not aspirational:
-
-| | `core/` | `app/` |
-|---|---|---|
-| **Contains** | forms, tables, show pages, base inputs, maps | plugins, `Dui*` components, `useDark()`, example layout |
-| **Imports** | Vue only — never `#app`, `useRuntimeConfig`, `NuxtLink` | Nuxt freely |
-| **Runs in** | any Vue 3 + Vite app, and Nuxt | Nuxt only |
-| **Reached via** | the `@ariyatech/dynamic-ui` alias | Nuxt auto‑imports |
-
-Anything host‑specific that `core/` needs (a Google Maps key, the map centre)
-arrives through the injected `config` service rather than a framework global.
-That is what lets tier 1 run outside Nuxt.
+> **Distribution:** a Nuxt layer **from git — no build step**. Nuxt compiles the
+> `.vue`/`.ts` sources in place, so a fix ships as a **git tag**, not a publish
+> pipeline. This README documents the **Nuxt** path; the `core/` tier is
+> framework-agnostic Vue and can run in a plain Vite app, but that is not the
+> supported story here (see [Architecture](#12-architecture)).
 
 ---
 
-## 1. Install
+## Table of contents
 
-### As a Nuxt layer (the normal path)
+1. [Requirements](#1-requirements)
+2. [Full setup guide (Nuxt)](#2-full-setup-guide-nuxt)
+3. [The services contract](#3-the-services-contract)
+4. [Dynamic forms](#4-dynamic-forms)
+5. [Dynamic tables](#5-dynamic-tables)
+6. [Show pages](#6-show-pages)
+7. [The panel shell & page header](#7-the-panel-shell--page-header)
+8. [Notifications & push (FCM)](#8-notifications--push-fcm)
+9. [Maps](#9-maps)
+10. [Public API reference](#10-public-api-reference)
+11. [Theming](#11-theming)
+12. [Architecture](#12-architecture)
+13. [Releasing & upgrading](#13-releasing--upgrading)
 
-Add the package over SSH, then extend it by name. Pin a **tag**, so upgrades are
-deliberate:
+---
 
-```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
-```
+## 1. Requirements
 
-```ts
-// nuxt.config.ts
-export default defineNuxtConfig({
-  extends: ["@ariyatech/dynamic-ui/nuxt"],
-});
-```
-
-> Extend **`@ariyatech/dynamic-ui/nuxt`**, not the bare name. `exports["."]`
-> resolves to `core/index.ts` so `import { … } from "@ariyatech/dynamic-ui"`
-> works in your app code; that file re-exports `.vue` SFCs, which jiti cannot
-> load while reading a layer's config. Extending the bare name therefore fails
-> with `Unknown file extension ".vue"`. `exports["./nuxt"]` is the layer entry.
-
-That single line contributes the `@ariyatech/dynamic-ui` alias, the panel
-stylesheet, the Tailwind `primary` scale + safelist, the `Dui*` components,
-`useDark()`, and the four plugins (dynamic‑ui, toastify, i18n‑init, loading‑bar).
-Nuxt deep‑merges layer config into yours, and **the host always wins on
-conflicts** — so you can override any of it.
-
-> **Why SSH and not `extends: ["gitlab:ariya-projects/dynamicui/nuxt"]`?** That
-> shorthand goes through giget, which downloads a tarball over the GitLab HTTPS
-> API. The repo is private, so it would need a `GIGET_AUTH` token in every
-> developer's shell and every CI job. Installing as a git dependency reuses the
-> SSH key you already have, records the resolved commit in `pnpm-lock.yaml`, and
-> — unlike giget — installs the layer's own dependencies (`vue3-toastify`).
-
-### Peer dependencies
+**Peer dependencies** — installed in the host app:
 
 ```
 nuxt@^4  vue@^3.4  lucide-vue-next  @nuxtjs/tailwindcss  @jd1378/tailwindcss-rtl
 @nuxtjs/i18n   # optional — required by DuiSidebar + DuiLangDropdown
+firebase       # optional — required only for NotificationsBell push (FCM)
 ```
 
 `BaseSelect`/`BaseToggle` reference `vue-multiselect` and `@vueform/toggle` class
@@ -84,20 +63,49 @@ import "vue-multiselect/dist/vue-multiselect.css";
 import "@vueform/toggle/themes/default.css";
 ```
 
-### In a plain Vue 3 app
-
-Import from `core/` directly and install the plugin yourself (see §2). You get the
-forms/tables/show components; the `Dui*` shell and the plugins are Nuxt‑only.
-
 ---
 
-## 2. Configure
+## 2. Full setup guide (Nuxt)
 
-### Nuxt — supply your HTTP client
+### 2.1 Install
 
-The layer already installs the plugin for you. The one thing it cannot know is how
-your app authenticates, so provide an adapter and it will be used for every
-request:
+Add the package over SSH and **pin a tag** so upgrades are deliberate:
+
+```bash
+pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
+```
+
+> **Why SSH, not `extends: ["gitlab:…"]`?** The giget shorthand downloads a
+> tarball over the GitLab HTTPS API; the repo is private, so it would need a
+> `GIGET_AUTH` token in every shell and CI job. A git dependency reuses your
+> existing SSH key, records the resolved commit in `pnpm-lock.yaml`, and installs
+> the layer's own deps (`vue3-toastify`).
+
+### 2.2 Extend the layer
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  extends: ["@ariyatech/dynamic-ui/nuxt"],
+});
+```
+
+> Extend **`@ariyatech/dynamic-ui/nuxt`**, not the bare name. `exports["."]`
+> resolves to `core/index.ts` so `import { … } from "@ariyatech/dynamic-ui"`
+> works in your app code; that file re-exports `.vue` SFCs, which jiti cannot load
+> while reading a layer's config. Extending the bare name fails with
+> `Unknown file extension ".vue"`. `exports["./nuxt"]` is the layer entry.
+
+That single line contributes the `@ariyatech/dynamic-ui` alias, the panel
+stylesheet, the Tailwind `primary` scale + safelist, the `Dui*` components,
+`useDark()`, and four plugins (dynamic-ui, toastify, i18n-init, loading-bar).
+Nuxt deep-merges layer config into yours, and **the host always wins on
+conflicts** — so you can override any of it.
+
+### 2.3 Provide your HTTP adapter
+
+The layer installs the DI plugin for you. The one thing it cannot know is how your
+app authenticates, so provide an adapter and it is used for **every** request:
 
 ```ts
 // app/plugins/dynamic-ui-http.ts
@@ -106,22 +114,24 @@ import type { DynamicUiHttp } from "@ariyatech/dynamic-ui";
 export default defineNuxtPlugin(() => {
   const dynamicUiHttp: DynamicUiHttp = (url, o = {}) => {
     const { api } = usePanelAPI(o.contentType ?? "application/json");
-    return api(url, { method: o.method, body: o.body, query: o.query,
-                      responseType: o.responseType, headers: o.headers });
+    return api(url, {
+      method: o.method, body: o.body, query: o.query,
+      responseType: o.responseType, headers: o.headers,
+    });
   };
   return { provide: { dynamicUiHttp } };
 });
 ```
 
-The layer resolves `$dynamicUiHttp` lazily on each request, so plugin ordering
-doesn't matter (layer plugins run *before* the host's). Omit it entirely and the
-library falls back to plain `$fetch` against
-`runtimeConfig.public.dynamicUi.apiBase` — enough for public, unauthenticated
-forms.
+The layer resolves `$dynamicUiHttp` lazily per request, so plugin ordering doesn't
+matter (layer plugins run *before* the host's). Omit it entirely and the library
+falls back to plain `$fetch` against `runtimeConfig.public.dynamicUi.apiBase` —
+enough for public, unauthenticated forms.
 
 Everything else the layer wires from what it finds: `$i18n` for `t`, `$toast` for
-`notify`, `navigateTo`/`useRouter` for navigation, and
-`runtimeConfig.public.dynamicUi` for `config`:
+`notify`, `navigateTo`/`useRouter` for navigation.
+
+### 2.4 Runtime config
 
 ```ts
 // nuxt.config.ts — override any of these
@@ -132,79 +142,26 @@ runtimeConfig: {
       googleMapsApiKey: "",  // empty → the keyless Leaflet/OSM map components
       mapQuery: "33.5,36.2", // default map centre, "lat,lng"
     },
+    // Only needed for NotificationsBell push (see §8).
+    firebase: {
+      apiKey: "", authDomain: "", projectId: "",
+      messagingSenderId: "", appId: "", vapidKey: "",
+    },
   },
 },
 ```
 
-> These default from `NUXT_PUBLIC_DYNAMIC_UI_API_BASE`,
-> `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY` and `NUXT_PUBLIC_MAP_QUERY` at build time. To
-> override a *built* app at runtime, use the nested form:
+> `dynamicUi.*` defaults from `NUXT_PUBLIC_DYNAMIC_UI_API_BASE`,
+> `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NUXT_PUBLIC_MAP_QUERY` at build time. To
+> override a *built* app at runtime, use the nested form
 > `NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY`.
 
-### Plain Vue 3 (`main.ts`)
+### 2.5 Stylesheets & the `dark` binding
 
-Outside Nuxt there is no layer, so install the plugin yourself. **Only `http` is
-required.**
-
-```ts
-import { createApp } from "vue";
-import axios from "axios";
-import { createDynamicUI } from "@ariyatech/dynamic-ui";
-import App from "./App.vue";
-
-const app = createApp(App);
-
-app.use(
-  createDynamicUI({
-    // REQUIRED — one async function the library calls for every request.
-    http: async (url, o = {}) => {
-      const res = await axios.request({
-        url,
-        method: o.method ?? "GET",
-        data: o.body,
-        params: o.query,
-        responseType: o.responseType === "blob" ? "blob" : "json",
-        headers: {
-          ...(o.contentType && o.contentType !== "multipart/form-data"
-            ? { "Content-Type": o.contentType }
-            : {}),
-          ...o.headers,
-        },
-      });
-      return res.data; // the library consumes the parsed body
-    },
-
-    // OPTIONAL — all have sane defaults.
-    config: { googleMapsApiKey: "…", mapQuery: "33.5,36.2" }, // read by the map components
-    t: (key) => myI18n.global.t(key),                 // i18n; falls back to built-in EN
-    notify: { success: toast.success, error: toast.error },
-    navigate: (to) => router.push(to),
-    navigateBack: () => router.back(),
-    loadLocaleMessages: (code) => myI18n.loadLocaleMessages(code),
-    formatDate: (iso) => new Date(iso).toLocaleDateString(),
-  }),
-);
-
-app.mount("#app");
-```
-
-### The panel shell (Nuxt only)
-
-Three components are auto‑imported by the layer — no `import` statement needed:
-
-| Component | Purpose |
-|---|---|
-| `<DuiSidebar>` | collapsible app shell: mobile drawer, desktop icon rail, profile popup |
-| `<DuiLangDropdown>` | locale switcher; writes the `i18n_locale` cookie |
-| `<DuiDarkModeToggle>` | flips `useDark()`; writes the `theme` cookie |
-
-`app/layouts/dynamic-panel.vue` wires all three together and is registered as the
-`dynamic-panel` layout, so you can point a route at it to check the layer is
-installed. For a real panel, **copy it into your own `app/layouts/`** and edit the
-nav + user blocks — a host layout of the same name shadows the layer's.
-
-The host owns the `<html class="dark">` binding, because the layer must not fight
-your root component for it:
+The layer registers its sheet as `tailwindcss.cssPath`, so **a Nuxt consumer gets
+it for free** — don't set `cssPath` yourself or you'll shadow it. The host owns
+the `<html class="dark">` binding, because the layer must not fight your root
+component for it:
 
 ```ts
 // app.vue
@@ -212,18 +169,102 @@ const { isDark } = useDark();
 useHead({ htmlAttrs: { class: computed(() => (isDark.value ? "dark" : "")) } });
 ```
 
-### The services contract
+### 2.6 The panel shell
+
+Three components are auto-imported by the layer — no `import` needed:
+
+| Component | Purpose |
+|---|---|
+| `<DuiSidebar>` | collapsible app shell: mobile drawer, desktop icon rail, profile popup |
+| `<DuiLangDropdown>` | locale switcher; writes the `i18n_locale` cookie |
+| `<DuiDarkModeToggle>` | flips `useDark()`; writes the `theme` cookie |
+
+`app/layouts/dynamic-panel.vue` wires all three and is registered as the
+`dynamic-panel` layout, so you can point a route at it to confirm the layer is
+installed. For a real panel, **copy it into your own `app/layouts/`** and edit the
+nav + user blocks — a host layout of the same name shadows the layer's.
+
+### 2.7 (Optional) PWA + push notifications
+
+Push, PWA install, and the service-worker lifecycle are **host-owned client
+plugins** — the library ships the reusable state/helpers (`utils/fcm`,
+`utils/pwaInstall`) but not the plugins, so a consumer that doesn't want a service
+worker isn't given one. To turn it on:
+
+**1) Set `runtimeConfig.public.firebase`** (see §2.4) with your Web Push
+`vapidKey` (Firebase Console → Project settings → Cloud Messaging → Web Push
+certificates).
+
+**2) Serve two static files** from `public/` (the library does *not* ship them):
+
+- `public/sw.js` — your app-shell service worker (calls `skipWaiting()`), scoped `/`.
+- `public/firebase-messaging-sw.js` — the FCM worker, served as JS (HTTP 200).
+  Static-only deploys have no server routes, so make sure it's a real file.
+
+**3) Add the host plugins**, importing the helpers from the package:
+
+```ts
+// app/plugins/fcm.client.ts
+import { initFcmForeground, registerFcmSw } from "@ariyatech/dynamic-ui";
+
+export default defineNuxtPlugin((nuxtApp) => {
+  const cfg = (useRuntimeConfig().public as any).firebase;
+  if (!cfg?.apiKey) return;
+  registerFcmSw();                     // register+activate the FCM worker early
+  const toast = nuxtApp.$toast as any;
+  initFcmForeground(cfg, (title, body) => {
+    const msg = [title, body].filter(Boolean).join(" — ");
+    if (msg) (toast?.info ?? toast?.success)?.(msg);
+  });
+});
+```
+
+```ts
+// app/plugins/pwa-install.client.ts — capture the one-shot beforeinstallprompt
+import {
+  deferredInstallPrompt, isAppInstalled, isStandalone,
+  type BeforeInstallPromptEvent,
+} from "@ariyatech/dynamic-ui";
+
+export default defineNuxtPlugin(() => {
+  if (!import.meta.client) return;
+  const w = window as any;
+  isAppInstalled.value = isStandalone() || w.__pwaInstalled === true;
+  if (w.__pwaInstallPrompt) deferredInstallPrompt.value = w.__pwaInstallPrompt;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    w.__pwaInstallPrompt = e;
+    deferredInstallPrompt.value = e as BeforeInstallPromptEvent;
+  });
+  window.addEventListener("appinstalled", () => {
+    isAppInstalled.value = true;
+    deferredInstallPrompt.value = null;
+    w.__pwaInstallPrompt = null;
+  });
+});
+```
+
+`pwa.client.ts` (registers `/sw.js` and reloads on `controllerchange`) needs
+nothing from the package — keep it as-is. Then drop `<NotificationsBell>` into
+your header (§8).
+
+---
+
+## 3. The services contract
+
+The library reads everything host-specific from the injected context. The layer
+fills it in for you; this is the full surface:
 
 | Service | Required | Default if omitted | Used for |
 |---|---|---|---|
-| `http(url, opts?)` | ✅ | — | every request (form schema, submit, select search, export, delete) |
+| `http(url, opts?)` | ✅ | `$fetch` vs `apiBase` | every request (schema, submit, search, export, delete, notifications) |
 | `config` | – | `{}` | `googleMapsApiKey`, `mapQuery` for the map components |
-| `t(key, fallback?)` | – | built‑in EN dictionary → key | button/label strings |
-| `notify.{success,error}` | – | no‑op | submit/delete result toasts |
-| `navigate(to)` | – | `window.location.assign` | redirect after submit, row links |
+| `t(key, fallback?)` | – | built-in EN → key | button/label strings |
+| `notify.{success,error}` | – | no-op | submit/delete/enable-push toasts |
+| `navigate(to)` | – | `location.assign` | redirect after submit, row/notification links |
 | `navigateBack()` | – | `history.back()` | the form's "Back" button |
-| `loadLocaleMessages(code)` | – | no‑op | `LanguagesTapSelector` lazy locale load |
-| `formatDate(iso)` | – | `toLocaleDateString()` | `date` table cells |
+| `loadLocaleMessages(code)` | – | no-op | `LanguagesTapSelector` lazy locale load |
+| `formatDate(iso)` | – | `toLocaleDateString()` | `date` cells, notification timestamps |
 
 `http` options: `{ method?, body?, query?, headers?, responseType?: 'json'|'blob', contentType?: string }`.
 The library always passes **full/relative URLs it was handed** — it never needs
@@ -231,7 +272,7 @@ your endpoint catalogue.
 
 ---
 
-## 3. Dynamic forms
+## 4. Dynamic forms
 
 ```vue
 <script setup lang="ts">
@@ -251,7 +292,7 @@ onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
 </template>
 ```
 
-That's it — `useDynamicForm`:
+`useDynamicForm`:
 1. `fetchFormConfig(url)` GETs the schema (`{ data: IDynamicFormData }`) and seeds
    reactive `formState.formData`.
 2. The component renders inputs/containers from `schema.inputs`.
@@ -304,7 +345,7 @@ A `select`/`multi-select` may use static `options` or remote search via
 
 ---
 
-## 4. Dynamic tables
+## 5. Dynamic tables
 
 ```vue
 <script setup lang="ts">
@@ -342,7 +383,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <button @click="filterOpen = true">Filter</button>
   <BaseTable
     :table-columns="columns"
     :table-data="tableData"
@@ -356,11 +396,11 @@ onMounted(async () => {
 
 `BaseTable` renders headers (with sort toggles), rows via `DynamicTableRow`
 (driven by each column's `display_type`), the paginator, the filter modal, and a
-built‑in delete confirmation (a column action with `emitName: "deleteButtonClicked"`
+built-in delete confirmation (a column action with `emitName: "deleteButtonClicked"`
 opens it and DELETEs `action.link`). Sorting/paging/filtering mutate
-`tableData.filters`; your `watch` re‑fetches.
+`tableData.filters`; your `watch` re-fetches.
 
-**Rows: schema vs. custom** — pass `:table-content` to auto‑render rows from the
+**Rows: schema vs. custom** — pass `:table-content` to auto-render rows from the
 schema, **or** omit it and provide a `#rows` slot to render your own `<tr>`s.
 
 ### Table schema (`table_data`)
@@ -398,33 +438,188 @@ Export downloads `GET <exportUrl>` as a blob via `useTableExport().downloadExpor
 
 ---
 
-## 5. Public API
+## 6. Show pages
 
-**Plugin / DI:** `createDynamicUI`, `useDynamicUi`, `DYNAMIC_UI_KEY`, and types
+`DynamicShowComponent` renders a read-only detail view from a schema; drive it
+with `useDynamicShow`, which GETs the schema and exposes row actions
+(`SHOW_ACTION`). The leaf renderers (`ShowField`, `ShowKeyValueSection`, …) are
+internal — only the top-level component is public.
+
+```vue
+<script setup lang="ts">
+import { onMounted } from "vue";
+import { DynamicShowComponent, useDynamicShow } from "@ariyatech/dynamic-ui";
+
+const show = useDynamicShow();
+onMounted(() => show.fetch("/admin/orders/42/show"));
+</script>
+
+<template>
+  <DynamicShowComponent :show="show" />
+</template>
+```
+
+---
+
+## 7. The panel shell & page header
+
+Beyond the auto-imported `Dui*` components (§2.6), `PageTitle` is the standard
+**section header** for a table page: title, description, an optional section icon,
+and the create / filter / export action buttons — plus removable **active-filter
+chips**. Pass `filters` + `tableColumns` (the store's `tableFilters` and column
+meta) so the chips render and clear in place.
+
+```vue
+<PageTitle
+  :page-title="t('doctors.title')"
+  :page-description="t('doctors.subtitle')"
+  icon="stethoscope"
+  :create-button-title="t('common.create')"
+  :export-url="exportUrl"
+  :filters="store.tableData.filters.tableFilters"
+  :table-columns="store.tableColumns"
+  @add-button-clicked="create"
+  @filter-button-clicked="openFilters"
+  @export="onExport" />
+```
+
+Emits `addButtonClicked`, `filterButtonClicked`, `export`. It consumes
+`useTableExport` + `BaseButton` from the library and translates via the host
+context; the `#actions` slot injects extra buttons next to the built-ins.
+
+Other standalone helpers:
+
+- `FormPageTopButtons` — emits `submitButtonClicked`; uses `navigateBack()` for Back.
+- `LanguagesTapSelector` — takes a **`languages` prop** (no auth store):
+  `<LanguagesTapSelector v-model="lang" :languages="available" />`.
+- `BaseModal`, `BaseBadge`, `BaseErrorMessage`, `LucideIcon` — shared primitives.
+
+---
+
+## 8. Notifications & push (FCM)
+
+Two components, dumb + smart:
+
+**`NotificationList`** is presentational — the **page** owns fetching and the read
+action; the component renders items, emits `markAll` / `markRead`, and opens each
+notification's deep-link on click.
+
+```vue
+<NotificationList :items="items" :loading="loading"
+  @mark-all="markAll" @mark-read="markRead" />
+```
+
+**`NotificationsBell`** is the top-bar bell: unread badge, dropdown, "mark all
+read", per-item deep-link, and an optional "enable push" button. It fetches
+through the injected `http`, so the **host supplies the endpoints as props**
+(rather than a portal/API catalogue baked in):
+
+```vue
+<NotificationsBell
+  :has-auth="isLoggedIn"
+  :list-url="apis.notifications.index"
+  :mark-all-url="apis.notifications.markAllRead"
+  :mark-read-url="apis.notifications.markRead"
+  :register-device-url="apis.notifications.registerDevice"
+  :firebase-config="runtimeConfig.public.firebase"
+  view-all-to="/notifications"
+  align="end" />
+```
+
+| Prop | Default | Notes |
+|---|---|---|
+| `hasAuth` | `true` | Host gate — renders + fetches only when true. |
+| `listUrl` | – | GET; response read as `notifications.data ?? notifications ?? data`. |
+| `markAllUrl` | – | POST — marks everything read. |
+| `markReadUrl` | – | POST template; `:notification_id` is substituted. |
+| `registerDeviceUrl` | – | POST `{ device_token }` — enables push (see below). |
+| `firebaseConfig` | – | When absent/empty, the "enable push" button is hidden. |
+| `viewAllTo` | `/notifications` | `navigate()` target for "View all". |
+| `align` | `end` | `start` for a sidebar-edge bell (opens toward content). |
+
+**Push is optional.** Omit `firebase-config` and the bell is list-only. When
+supplied it uses the FCM helpers, which need `firebase` installed and the
+`/firebase-messaging-sw.js` worker served (see §2.7). The device token is POSTed
+to `register-device-url` on load (if already permitted) and right after the user
+enables push — so notifications work on the **first** session, not only after the
+next login.
+
+**FCM helpers** (exported for your own wiring): `enableFcm(cfg)` (user-gesture:
+prompt + token), `getFcmTokenIfPermitted(cfg)` (silent, never prompts),
+`initFcmForeground(cfg, notify?)` (foreground messages → in-app list + toast),
+`registerFcmSw()` (register + await activation), plus reactive `fcmToken`,
+`fcmPermission`, `fcmNotifications`, `fcmUnreadCount`, `addNotification`,
+`markAllRead`.
+
+> **Why register the SW and await activation?** `getToken()` calls
+> `pushManager.subscribe()`, which needs an **already-activated** worker — a
+> freshly-registered one is still "installing" on the first call, so the token
+> silently comes back empty. `registerFcmSw()` caches one registration on a
+> dedicated push scope (so it doesn't clobber your `/sw.js`) and resolves only
+> once it's active.
+
+---
+
+## 9. Maps
+
+`MapPicker` / `MapView` use the Google Maps JS API (host supplies
+`config.googleMapsApiKey`, sourced by the layer from
+`runtimeConfig.public.dynamicUi.googleMapsApiKey`); `MapPickerFree` /
+`MapViewFree` are the keyless **Leaflet/OpenStreetMap** fallback loaded from CDN
+via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
+`MapView` is the read-only tracker (`store` / `destination` / live `driver` pins).
+
+```vue
+<!-- pick a point: Google when keyed, free OSM otherwise -->
+<MapPicker v-if="hasKey" v-model="point" height="240px" />
+<MapPickerFree v-else v-model="point" height="240px" />
+```
+
+---
+
+## 10. Public API reference
+
+**Plugin / DI:** `createDynamicUI`, `useDynamicUi`, `DYNAMIC_UI_KEY`; types
 `DynamicUiServices`, `DynamicUiContext`, `DynamicUiHttp`, `DynamicUiHttpOptions`,
 `DynamicUiNotifier`.
 
 **Form components:** `DynamicFormComponent`, `DynamicFormContainer`,
-`DynamicFormInput`, `BaseInput`, `BaseSelect`, `BaseToggle`, `BaseColorSelector`,
-`BaseImageInput`, `BaseButton`, `BaseRecaptcha`, `FormPageTopButtons`,
+`DynamicFormInput`, `DynamicTabbedFormComponent`, `BaseInput`, `BaseSelect`,
+`BaseToggle`, `BaseColorSelector`, `BaseImageInput`, `BaseTextEditor`,
+`BaseMapInput`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
 `LanguagesTapSelector`.
 
 **Table components:** `BaseTable`, `BasePaginator`, `BaseFilters`,
-`DynamicTableRow`, `TableFilterModal`, `DynamicDeleteModal`.
+`DynamicTableRow`, `TableFilterModal`, `DynamicDeleteModal`, `PageTitle`.
 
-**Base components:** `BaseBadge`, `BaseErrorMessage`, `BaseModal`, `LucideIcon`.
+**Show components:** `DynamicShowComponent`.
 
-**Map components:** `MapPicker`, `MapView`, `MapPickerFree`.
+**Base components:** `BaseBadge`, `BaseDivider`, `BaseErrorMessage`, `BaseModal`,
+`LucideIcon`.
 
-**Composables:** `useDynamicForm`, `useTableData`, `useTableExport`,
-`useFormDataConverter`, `useInputValidator`, `useModal`.
+**Map components:** `MapPicker`, `MapView`, `MapPickerFree`, `MapViewFree`,
+`MapTracker`.
 
-**Utils:** `extractLaravelErrors`, `formatDate`, and the loading-bar counter
-`apiPending` + `startApiLoad()` / `endApiLoad()` (increment from your HTTP layer,
-watch `apiPending` to drive a top progress bar).
+**Notification components:** `NotificationList`, `NotificationsBell`.
 
-**Types:** everything in `IDynamicForm` (incl. `SelectInputOption`, `isContainer`)
-and `SearchableTable` (incl. `TableColumns`, `TableColumn`, `ITableColumns`).
+**Composables:** `useDynamicForm`, `useFormDataConverter`, `useTableData`,
+`useDynamicShow` (+ `SHOW_ACTION`), `useTableExport`, `useInputValidator`,
+`useModal`, `useGoogleMaps` (+ `parseLatLng`), `useLeaflet`.
+
+**Utils:** `extractLaravelErrors`, `formatDate`, `notificationLink` /
+`isExternalNotificationLink`.
+
+**Push notifications (FCM):** `enableFcm`, `getFcmTokenIfPermitted`,
+`initFcmForeground`, `registerFcmSw`, `fcmToken`, `fcmPermission`,
+`fcmNotifications`, `fcmUnreadCount`, `addNotification`, `markAllRead`; type
+`AppNotification`.
+
+**PWA install:** `deferredInstallPrompt`, `isAppInstalled`, `isStandalone`,
+`isIos`; type `BeforeInstallPromptEvent`.
+
+**Types:** everything in `IDynamicForm` (incl. `SelectInputOption`, `isContainer`),
+`SearchableTable` (incl. `TableColumns`, `TableColumn`, `ITableColumns`),
+`DynamicShow`, and `AvailableLanguage`.
 
 ### `useDynamicForm()` returns
 `dynamicFormData`, `formState` (`{ formData, errors, isLoading, isSubmitting }`),
@@ -440,52 +635,14 @@ and `SearchableTable` (incl. `TableColumns`, `TableColumn`, `ITableColumns`).
 
 ---
 
-## 6. Notable components for standalone use
-
-- `LanguagesTapSelector` now takes a **`languages` prop** (it no longer reads any
-  auth store): `<LanguagesTapSelector v-model="lang" :languages="available" />`.
-- `FormPageTopButtons` emits `submitButtonClicked` and uses `navigateBack()` for Back.
-- `PageTitle` (the export/filter header) is **app‑specific** and intentionally
-  stays in the host app; it consumes `useTableExport` + `BaseButton` from here.
-- `BaseRecaptcha` — framework‑agnostic Google **reCAPTCHA v2** widget. Pass the
-  public `siteKey`; it loads the reCAPTCHA script once, renders the checkbox, and
-  `v-model`s the verification token (empty string until solved / on expiry).
-  Optional `theme` (`light|dark`), `size` (`normal|compact`), `locale`. Exposes a
-  `reset()` method (call it after a failed submit). **The backend must verify the
-  token with Google** — send it as the standard `g-recaptcha-response` field.
-
-  ```vue
-  <BaseRecaptcha
-    ref="recaptchaRef"
-    v-model="token"
-    :site-key="siteKey"
-    :locale="lang" />
-  ```
-
-- **Map components** — `MapPicker` / `MapView` use the Google Maps JS API
-  (host must supply `config.googleMapsApiKey`, which the Nuxt layer sources from
-  `runtimeConfig.public.dynamicUi.googleMapsApiKey`); `MapPickerFree` is the
-  keyless **Leaflet/OpenStreetMap** fallback, loaded from CDN via `useLeaflet`.
-  The two pickers share a `{ lat, lng } | null` `v-model`; `MapView` is the
-  read-only tracker (`store` / `destination` / live `driver` pins).
-
-  ```vue
-  <!-- pick a point: Google when keyed, free OSM otherwise -->
-  <MapPicker v-if="hasKey" v-model="point" height="240px" />
-  <MapPickerFree v-else v-model="point" height="240px" />
-  ```
-
----
-
-## 7. Theming
+## 11. Theming
 
 Components use Tailwind utilities plus a set of component classes — `ui-input`,
 `ui-input--error`, `ui-btn`, `ui-btn--primary|secondary|danger|success`,
 `ui-page-title`, `table-header`, `card` — all defined in
 [`assets/css/`](./assets/css). The layer registers that sheet as
-`tailwindcss.cssPath`, so **a Nuxt consumer gets it for free**; don't set
-`cssPath` in your own `nuxt.config` or you'll shadow it. If you need your own
-entry sheet, `@import` this one from it.
+`tailwindcss.cssPath`, so a Nuxt consumer gets it for free; don't set `cssPath` in
+your own `nuxt.config` or you'll shadow it.
 
 Swap the look by changing which theme file `assets/css/main.css` imports —
 `themes/_theme-soft.css`, `_theme-vibrant.css` (default) or `_theme-minimal.css`.
@@ -494,67 +651,38 @@ Each redefines the same class contract.
 Accents come from the Tailwind `primary` scale (`bg-primary`, `text-primary`,
 `primary-dark`, …), declared in [`tailwind.config.ts`](./tailwind.config.ts) and
 driven by the `--c-primary*` CSS variables in `assets/css/_theme.css`. They are
-RGB channel triplets, so opacity modifiers (`bg-primary/10`) keep working, and
-`_theme.css` can serve a darker, legible tone in light mode and the luminous brand
-tone in dark mode without touching a single utility class. **To rebrand, override
-those three variables in your own CSS** — no Tailwind config change needed.
+RGB channel triplets, so opacity modifiers (`bg-primary/10`) keep working.
+**To rebrand, override those three variables in your own CSS** — no Tailwind
+config change needed.
 
 `@nuxtjs/tailwindcss` discovers a `tailwind.config.*` in every layer and merges
-them, host last. So you inherit the `primary` scale, the runtime safelist,
+them, host last — so you inherit the `primary` scale, the runtime safelist,
 `darkMode: "class"` and the `tailwindcss-rtl` plugin automatically. Two gotchas:
 
 - Merged `plugins` and `safelist` arrays are **concatenated, not overridden** —
-  re‑declaring `tailwindcss-rtl` in your config registers it twice.
+  re-declaring `tailwindcss-rtl` registers it twice.
 - Your `content` globs don't need to cover `dynamic-ui/`; the layer declares its
   own (absolute) globs.
 
 ---
 
-## 8. Releasing and updating
+## 12. Architecture
 
-The package is a **Nuxt layer distributed from git** — there is no build step. Nuxt
-compiles the `.vue`/`.ts` sources in place, which is why a fix can ship as a tag
-rather than a publish pipeline.
+The package is split in two tiers, and the boundary is **enforced, not
+aspirational**:
 
-**To cut a release** in the `dynamic-ui` repo:
+| | `core/` | `app/` |
+|---|---|---|
+| **Contains** | forms, tables, show, base inputs, maps, notifications, utils | plugins, `Dui*` components, `useDark()`, example layout |
+| **Imports** | Vue only — never `#app`, `useRuntimeConfig`, `NuxtLink` | Nuxt freely |
+| **Runs in** | any Vue 3 + Vite app, and Nuxt | Nuxt only |
+| **Reached via** | the `@ariyatech/dynamic-ui` alias | Nuxt auto-imports |
 
-```bash
-# bump "version" in package.json, commit, then:
-git tag 1.1.0 && git push origin main --tags
-```
-
-Tags are **unprefixed** and match `package.json` → `version` exactly (`1.0.0`,
-not `v1.0.0`), so the pinned ref and the installed version always read the same.
-
-**To upgrade a consumer**, move the pinned ref and re-prepare:
-
-```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.1.0"
-pnpm nuxt prepare
-```
-
-Pin a **tag**, never a branch: `#main` re-resolves on every fresh install, so two
-developers can silently build different code. pnpm records the resolved commit in
-`pnpm-lock.yaml` either way, but a moving ref makes `pnpm update` non-obvious.
-
-Only the paths in `package.json` → `files` are packed into a consumer's
-`node_modules`. If you add a top-level directory to the layer, add it there too or
-it will silently be missing downstream.
-
-**To develop the library against a live app**, point `extends` at a local path.
-Edits hot-reload as if the files were in the app:
-
-```ts
-extends: ["../dynamic-ui"],   // or "./dynamic-ui" while it is vendored in-repo
-```
-
-### What is safe to change
-
-`core/` is the public API surface — its exports are imported by path
-(`@ariyatech/dynamic-ui/composables/useDynamicForm`), so **moving a file is a
-breaking change** even if `index.ts` still re-exports it. The `app/` tier is
-additive: new `Dui*` components and plugins reach consumers on upgrade without
-any config change, which also means a rename there breaks their templates.
+Anything host-specific that `core/` needs (a Maps key, the translate function,
+notification endpoints) arrives through **props or the injected context** rather
+than a framework global — that is what keeps tier 1 framework-free. The Nuxt layer
+(`app/`) is the glue that fills the context from `$i18n`/`$toast`/`navigateTo` and
+registers the shell.
 
 Two rules keep the tiers honest, and both are cheap to check in review:
 
@@ -566,8 +694,52 @@ grep -rE "useRuntimeConfig|NuxtLink|from ['\"]#" core/
 grep -rLE "from ['\"]vue['\"]" $(grep -rlE "\b(ref|computed|watch)\s*\(" core/)
 ```
 
+See [`HOW_IT_WORKS.md`](./HOW_IT_WORKS.md) for the internals and
+[`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md) for the exact JSON contract your
+backend must emit.
+
 ---
 
-See [`HOW_IT_WORKS.md`](./HOW_IT_WORKS.md) for the architecture and
-[`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md) for the exact JSON contract the
-backend must emit.
+## 13. Releasing & upgrading
+
+There is **no build step** — Nuxt compiles the sources in place, which is why a
+fix ships as a tag.
+
+**Cut a release** in the `dynamic-ui` repo:
+
+```bash
+# bump "version" in package.json, commit, then:
+git tag 1.1.0 && git push origin main --tags
+```
+
+Tags are **unprefixed** and match `package.json` → `version` exactly (`1.0.0`, not
+`v1.0.0`), so the pinned ref and the installed version always read the same.
+
+**Upgrade a consumer** — move the pinned ref and re-prepare:
+
+```bash
+pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.1.0"
+pnpm nuxt prepare
+```
+
+Pin a **tag, never a branch**: `#main` re-resolves on every fresh install, so two
+developers can silently build different code.
+
+Only the paths in `package.json` → `files` are packed into a consumer's
+`node_modules`. If you add a top-level directory to the layer, add it there too or
+it will silently be missing downstream.
+
+**Develop against a live app** — point `extends` at a local path; edits hot-reload
+as if the files were in the app:
+
+```ts
+extends: ["../dynamic-ui"],   // or "./dynamic-ui" while vendored in-repo
+```
+
+### What is safe to change
+
+`core/` is the public API surface — its exports are imported by path
+(`@ariyatech/dynamic-ui/composables/useDynamicForm`), so **moving a file is a
+breaking change** even if `index.ts` still re-exports it. The `app/` tier is
+additive: new `Dui*` components and plugins reach consumers on upgrade without any
+config change — which also means a rename there breaks their templates.

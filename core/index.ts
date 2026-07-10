@@ -77,6 +77,7 @@ export { default as MapTracker } from "./components/map/MapTracker.vue";
 
 // --- Notification components ---
 export { default as NotificationList } from "./components/notification/NotificationList.vue";
+export { default as NotificationsBell } from "./components/notification/NotificationsBell.vue";
 
 // --- Composables ---
 export { useDynamicForm } from "./composables/useDynamicForm";
@@ -93,6 +94,31 @@ export { useLeaflet } from "./composables/useLeaflet";
 export { extractLaravelErrors } from "./utils/extractLaravelErrors";
 export { formatDate } from "./utils/formatDate";
 export { notificationLink, isExternalNotificationLink } from "./utils/notificationLink";
+
+// --- Push notifications (FCM) --- (browser + Firebase; `firebase` is an
+// optional peer dep, loaded dynamically only when these are called).
+export {
+	fcmToken,
+	fcmPermission,
+	notifications as fcmNotifications,
+	unreadCount as fcmUnreadCount,
+	addNotification,
+	markAllRead,
+	registerFcmSw,
+	initFcmForeground,
+	enableFcm,
+	getFcmTokenIfPermitted,
+} from "./utils/fcm";
+export type { AppNotification } from "./utils/fcm";
+
+// --- PWA install helpers ---
+export {
+	deferredInstallPrompt,
+	isAppInstalled,
+	isStandalone,
+	isIos,
+} from "./utils/pwaInstall";
+export type { BeforeInstallPromptEvent } from "./utils/pwaInstall";
 
 // --- Types --- (SelectInputOption comes from IDynamicForm to avoid a dup export)
 export * from "./types/IDynamicForm";
