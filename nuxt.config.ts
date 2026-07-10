@@ -4,13 +4,19 @@ import { dirname, join } from "node:path";
 // ============================================================================
 // @ariyatech/dynamic-ui — Nuxt layer entry point.
 //
-// Consumers install the package, then extend it by name:
+// Consumers install the package, then extend its `/nuxt` subpath:
 //
 //   pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
 //
 //   export default defineNuxtConfig({
-//     extends: ["@ariyatech/dynamic-ui"],   // or "./dynamic-ui" when vendored locally
+//     extends: ["@ariyatech/dynamic-ui/nuxt"],  // or "./dynamic-ui" when vendored
 //   })
+//
+// The subpath matters: `exports["."]` maps to core/index.ts so that
+// `import type { DynamicUiHttp } from "@ariyatech/dynamic-ui"` resolves. That
+// file re-exports .vue SFCs, and jiti cannot load an SFC while reading a layer's
+// config — so extending the bare name fails with `Unknown file extension ".vue"`.
+// `exports["./nuxt"]` maps to this file, which is what a layer must resolve to.
 //
 // Everything below is additive: Nuxt deep-merges each layer's config into the
 // host's, and the host always wins on conflicts. See README.md § "Using it in

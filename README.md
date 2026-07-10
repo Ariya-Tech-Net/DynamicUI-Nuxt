@@ -46,9 +46,15 @@ pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  extends: ["@ariyatech/dynamic-ui"],
+  extends: ["@ariyatech/dynamic-ui/nuxt"],
 });
 ```
+
+> Extend **`@ariyatech/dynamic-ui/nuxt`**, not the bare name. `exports["."]`
+> resolves to `core/index.ts` so `import { … } from "@ariyatech/dynamic-ui"`
+> works in your app code; that file re-exports `.vue` SFCs, which jiti cannot
+> load while reading a layer's config. Extending the bare name therefore fails
+> with `Unknown file extension ".vue"`. `exports["./nuxt"]` is the layer entry.
 
 That single line contributes the `@ariyatech/dynamic-ui` alias, the panel
 stylesheet, the Tailwind `primary` scale + safelist, the `Dui*` components,
