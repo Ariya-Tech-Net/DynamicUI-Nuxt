@@ -50,6 +50,7 @@ export { default as BaseFilters } from "./components/table/BaseFilters.vue";
 export { default as DynamicTableRow } from "./components/table/DynamicTableRow.vue";
 export { default as TableFilterModal } from "./components/table/TableFilterModal.vue";
 export { default as DynamicDeleteModal } from "./components/table/DynamicDeleteModal.vue";
+export { default as PageTitle } from "./components/table/PageTitle.vue";
 
 // --- Show (read-only detail page) components ---
 // Only the top-level component is public; the leaf renderers (ShowField,

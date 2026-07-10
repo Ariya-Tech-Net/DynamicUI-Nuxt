@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useI18n } from "#imports";
+import { useTableExport } from "@ariyatech/dynamic-uicomposables/useTableExport";
+import { FunnelPlusIcon, BadgePlusIcon, DownloadIcon, XIcon } from "lucide-vue-next";
+import BaseButton from "@ariyatech/dynamic-uicomponents/form/BaseButton.vue";
+import LucideIcon from "@ariyatech/dynamic-uicomponents/base/LucideIcon.vue";
+import type { ColumnFilter, TableFilter } from "@ariyatech/dynamic-uicomposables/useTableData";
+import type { ITableColumns } from "@ariyatech/dynamic-uitypes/SearchableTable";
+
+const emit = defineEmits(['addButtonClicked', 'filterButtonClicked', 'export']);
+
+const props = withDefaults(defineProps<{
+		createButtonTitle?: string
+		pageTitle: string
+		pageDescription: string
+		// Lucide icon name for this section (match the sidebar item's icon).
+		icon?: string
+		isFilterable?: boolean
+		exportUrl?: string
+		exportFilters?: TableFilter
+		// Active column filters (usually store.tableData.filters.tableFilters) — when
+		// set, they're shown as removable chips and the filter button turns "active".
+		filters?: ColumnFilter[]
+		// Column metadata (store.tableColumns) so chips can show display names/labels.
+		tableColumns?: ITableColumns
+	}>()
+	, {
+		isFilterable: true
+	})
+
+const { t } = useI18n();
+
+useHead({
+	title: props.pageTitle ?? 'TITLE',
+})
+
+const { downloadExport } = useTableExport();
+const isExporting = ref(false);
+
+// --- Active filters --------------------------------------------------------
+const activeFilters = computed<ColumnFilter[]>(() => props.filters ?? []);
+const hasFilters = computed(() => activeFilters.value.length > 0);
+
+// Resolve a filter's column key → its human display name (falls back to the key).
+const columnLabel = (key: string): string => {
+	const cols = props.tableColumns?.columns as Record<string, any> | undefined;
+	if (!cols) return key;
+	const col = Object.values(cols).find((c: any) => c?.search_key === key) as any;
+	return col?.display_name ?? key;
+};
+
+const methodLabel = (method: string): string => t(`filters.methods.${method}`, method);
+
+// Remove one filter / clear all — mutate the array in place (it's the store's
+// reactive tableFilters by reference), which the store's deep watch picks up and
+// re-queries. No extra page wiring needed.
+const removeFilter = (index: number) => activeFilters.value.splice(index, 1);
+const clearFilters = () => activeFilters.value.splice(0);
+
+const defaultFilters: TableFilter = {
+	per_page: 20,
+	current_page: 1,
+	sort_column: 'created_at',
+	sort_direction: 'desc',
+	tableFilters: [],
+};
+
+// Name the download after the page + today's date, e.g. "Doctors-2026-06-24.xlsx".
+// Keeps unicode (so Arabic titles work); strips only filename-illegal characters.
+const exportFileName = () => {
+	const name = (props.pageTitle || 'export')
+		.toString()
+		.trim()
+		.replace(/\s+/g, '-')
+		.replace(/[\\/:*?"<>|]+/g, '');
+	const date = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+	return `${name || 'export'}-${date}.xlsx`;
+};
+
+const handleExport = async () => {
+	emit('export');
+	if (!props.exportUrl)
+	{
+		return;
+	}
+	try
+	{
+		isExporting.value = true;
+		await downloadExport(props.exportUrl, props.exportFilters ?? defaultFilters, exportFileName());
+	}
+	catch (err)
+	{
+		console.error('export error=>', err);
+	}
+	finally
+	{
+		isExporting.value = false;
+	}
+};
+
+</script>
+
+<template>
+  <div class="mb-8">
+    <div class="lg:flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <!-- Section icon — the same Lucide icon this section uses in the sidebar. -->
+        <div
+          v-if="icon"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <LucideIcon
+            :name="icon"
+            class="h-6 w-6" />
+        </div>
+        <div>
+          <h1 class="ui-page-title">
+            {{ pageTitle }}
+          </h1>
+          <p class="mt-2 text-gray-600 dark:text-gray-200">
+            {{ pageDescription }}
+          </p>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2 lg:mt-0">
+        <!-- Host-provided extra buttons -->
+        <slot name="actions" />
+        <slot />
+
+        <BaseButton
+          v-if="createButtonTitle"
+          class="flex"
+          variant="primary"
+          @click="$emit('addButtonClicked')">
+          <BadgePlusIcon class="w-5 h-5 mr-2" />
+          {{ createButtonTitle }}
+        </BaseButton>
+        <BaseButton
+          v-if="isFilterable"
+          class="relative flex"
+          variant="secondary"
+          :class="hasFilters ? '!bg-gray-200 !text-gray-800 ring-2 ring-primary/30 dark:!bg-white/15 dark:!text-white' : ''"
+          @click="$emit('filterButtonClicked')">
+          <FunnelPlusIcon class="w-5 h-5 " />
+          <span
+            v-if="hasFilters"
+            class="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+            {{ activeFilters.length }}
+          </span>
+        </BaseButton>
+        <BaseButton
+          v-if="exportUrl"
+          class="flex"
+          variant="secondary"
+          :is-loading="isExporting"
+          :disabled="isExporting"
+          @click="handleExport">
+          <DownloadIcon class="w-5 h-5 " />
+        </BaseButton>
+      </div>
+    </div>
+
+    <!-- Active filter chips -->
+    <div
+      v-if="hasFilters"
+      class="mt-4 flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('filters.active', 'Active filters:') }}</span>
+      <span
+        v-for="(f, i) in activeFilters"
+        :key="i"
+        class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-1 ps-3 pe-1.5 text-xs font-medium text-primary">
+        <span>
+          <span class="font-semibold mx-1">{{ columnLabel(f.column) }}</span>
+          <span class="opacity-70"> {{ methodLabel(f.method) }} </span>
+          <span class="font-semibold">{{ f.value }}</span>
+        </span>
+        <button
+          type="button"
+          class="flex h-4 w-4 items-center justify-center rounded-full text-primary transition hover:bg-primary hover:text-white"
+          :aria-label="t('filters.remove', 'Remove filter')"
+          @click="removeFilter(i)">
+          <XIcon class="h-3 w-3" />
+        </button>
+      </span>
+      <button
+        type="button"
+        class="text-xs font-semibold text-red-600 hover:underline"
+        @click="clearFilters">
+        {{ t('filters.clear', 'Clear all') }}
+      </button>
+    </div>
+  </div>
+</template>
