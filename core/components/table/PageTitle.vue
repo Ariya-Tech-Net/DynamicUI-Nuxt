@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useI18n } from "#imports";
-import { useTableExport } from "@ariyatech/dynamic-uicomposables/useTableExport";
+import { computed, ref, watchEffect } from "vue";
+import { useDynamicUi } from "../../context";
+import { useTableExport } from "../../composables/useTableExport";
 import { FunnelPlusIcon, BadgePlusIcon, DownloadIcon, XIcon } from "lucide-vue-next";
-import BaseButton from "@ariyatech/dynamic-uicomponents/form/BaseButton.vue";
-import LucideIcon from "@ariyatech/dynamic-uicomponents/base/LucideIcon.vue";
-import type { ColumnFilter, TableFilter } from "@ariyatech/dynamic-uicomposables/useTableData";
-import type { ITableColumns } from "@ariyatech/dynamic-uitypes/SearchableTable";
+import BaseButton from "../form/BaseButton.vue";
+import LucideIcon from "../base/LucideIcon.vue";
+import type { ColumnFilter, TableFilter } from "../../composables/useTableData";
+import type { ITableColumns } from "../../types/SearchableTable";
 
 const emit = defineEmits(['addButtonClicked', 'filterButtonClicked', 'export']);
 
@@ -29,10 +29,16 @@ const props = withDefaults(defineProps<{
 		isFilterable: true
 	})
 
-const { t } = useI18n();
+// Framework-agnostic translate (host-provided, falls back to the given string).
+const { tr } = useDynamicUi();
 
-useHead({
-	title: props.pageTitle ?? 'TITLE',
+// Keep the document title in sync with the page title. `useHead` is Nuxt-only,
+// so we set it directly here to keep core/ framework-independent.
+watchEffect(() => {
+	if (typeof document !== 'undefined')
+	{
+		document.title = props.pageTitle ?? 'TITLE';
+	}
 })
 
 const { downloadExport } = useTableExport();
@@ -50,7 +56,7 @@ const columnLabel = (key: string): string => {
 	return col?.display_name ?? key;
 };
 
-const methodLabel = (method: string): string => t(`filters.methods.${method}`, method);
+const methodLabel = (method: string): string => tr(`filters.methods.${method}`, method);
 
 // Remove one filter / clear all — mutate the array in place (it's the store's
 // reactive tableFilters by reference), which the store's deep watch picks up and
@@ -164,7 +170,7 @@ const handleExport = async () => {
     <div
       v-if="hasFilters"
       class="mt-4 flex flex-wrap items-center gap-2">
-      <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('filters.active', 'Active filters:') }}</span>
+      <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ tr('filters.active', 'Active filters:') }}</span>
       <span
         v-for="(f, i) in activeFilters"
         :key="i"
@@ -177,7 +183,7 @@ const handleExport = async () => {
         <button
           type="button"
           class="flex h-4 w-4 items-center justify-center rounded-full text-primary transition hover:bg-primary hover:text-white"
-          :aria-label="t('filters.remove', 'Remove filter')"
+          :aria-label="tr('filters.remove', 'Remove filter')"
           @click="removeFilter(i)">
           <XIcon class="h-3 w-3" />
         </button>
@@ -186,7 +192,7 @@ const handleExport = async () => {
         type="button"
         class="text-xs font-semibold text-red-600 hover:underline"
         @click="clearFilters">
-        {{ t('filters.clear', 'Clear all') }}
+        {{ tr('filters.clear', 'Clear all') }}
       </button>
     </div>
   </div>
