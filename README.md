@@ -695,13 +695,15 @@ Tailwind config change:
 ```css
 /* app/assets/css/main.css */
 :root {
-  --dui-primary: 240 72 136;        /* RGB channels — so bg-primary/10 still works */
-  --dui-primary-light: 244 114 166;
-  --dui-primary-dark: 190 40 100;
+  /* RGB channels, so opacity modifiers (bg-primary/10) keep working. */
+  --dui-primary: 240 72 136;        /* #F04888 — primary.DEFAULT */
+  --dui-primary-light: 243 109 160; /* #F36DA0 — primary.light */
+  --dui-primary-dark: 217 18 93;    /* #D9125D — primary.dark */
 
-  --dui-svg-primary: #f04888;       /* hex — inline SVG fills, NuxtLoadingIndicator */
+  /* Non-scale contexts: inline SVG fills + NuxtLoadingIndicator. */
+  --dui-svg-primary: #f04888;
   --dui-color-primary: #f04888;
-  --dui-color-primary-light: #f7a8c8;
+  --dui-color-primary-light: #f36da0;
 }
 ```
 
@@ -717,18 +719,6 @@ declares them, so any value you set wins at any specificity in any order. Dark m
 chains `--dui-dark-*` → `--dui-*` → built-in, so the six variables above cover both
 modes; add `--dui-dark-primary` (and friends) only where dark must diverge from
 your own light brand.
-
-add this to main.css to change package BaseColorSelector
-:root {
-  --c-primary: 240 72 136;        /* #F04888 — primary.DEFAULT */
-  --c-primary-light: 243 109 160; /* #F36DA0 — primary.light */
-  --c-primary-dark: 217 18 93;    /* #D9125D — primary.dark */
-
-  /* Non-scale contexts: inline SVG fills + NuxtLoadingIndicator. */
-  --svg-primary: #f04888;
-  --color-primary: #f04888;
-  --color-primary-light: #f36da0;
-}
 
 `@nuxtjs/tailwindcss` discovers a `tailwind.config.*` in every layer and merges
 them, host last — so you inherit the `primary` scale, the runtime safelist,
