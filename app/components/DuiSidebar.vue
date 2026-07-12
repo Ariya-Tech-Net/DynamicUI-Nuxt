@@ -9,8 +9,21 @@ import { Menu, X, ChevronsUpDown } from "lucide-vue-next";
 // a customer portal from the same markup:
 //   • `variant` picks the light/dark-gray panel theme or the dark-gold portal one.
 //   • `nav`, `home`, `user`, `logo`, `brandName` supply the data.
-//   • per-portal controls live in slots: `#footer-controls` (expanded bottom bar)
-//     and `#profile-menu` (inside the profile popup, receives `{ compact }`).
+//   • per-portal chrome lives in slots:
+//       #header-actions  — top of the shell; rendered BOTH in the mobile top bar
+//                          and in the desktop brand row, and receives
+//                          `{ context: "mobile" | "desktop" }` so a host can render
+//                          a compact variant on mobile, or skip one entirely. This
+//                          is where always-visible controls belong (a shift toggle,
+//                          a notifications bell) — the footer is behind the drawer
+//                          on mobile.
+//       #footer-controls — bottom bar, above the profile trigger; receives
+//                          `{ compact }`. Stays rendered in the collapsed icon rail
+//                          (centred), so controls put here aren't stranded.
+//       #profile-menu    — inside the profile popup; receives `{ compact }`.
+// A control anchored in the footer opens UPWARD — pass `side="top"` to any popover
+// you put there (e.g. <NotificationsBell side="top" align="start" />), or its panel
+// drops off the bottom of the viewport.
 // Collapse state is persisted per-portal via the `collapseCookie` prop, so an
 // admin panel and a client portal in the same app remember it independently.
 //
@@ -145,13 +158,18 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
           class="h-8 w-8 rounded-lg object-contain">
         {{ brandName }}
       </NuxtLink>
-      <button
-        class="flex h-9 w-9 items-center justify-center rounded-full transition"
-        :class="t.mobileBtn"
-        :aria-label="menuLabel"
-        @click="isSidebarOpen = true">
-        <Menu class="h-5 w-5" />
-      </button>
+      <div class="ms-auto flex items-center gap-1">
+        <slot
+          name="header-actions"
+          context="mobile" />
+        <button
+          class="flex h-9 w-9 items-center justify-center rounded-full transition"
+          :class="t.mobileBtn"
+          :aria-label="menuLabel"
+          @click="isSidebarOpen = true">
+          <Menu class="h-5 w-5" />
+        </button>
+      </div>
     </header>
 
     <!-- Mobile overlay -->
@@ -190,6 +208,16 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
             class="h-9 w-9 rounded-xl object-contain">
           <span class="text-sm">{{ brandName }}</span>
         </NuxtLink>
+        <!-- Desktop counterpart of the mobile-bar actions. Both this and the close
+             button below claim `ms-auto`, which is safe: they are `lg:`-exclusive,
+             so only one is ever displayed. -->
+        <div
+          v-if="!compact"
+          class="ms-auto hidden items-center gap-1 lg:flex">
+          <slot
+            name="header-actions"
+            context="desktop" />
+        </div>
         <button
           class="ms-auto flex h-8 w-8 items-center justify-center rounded-full lg:hidden"
           :class="t.closeBtn"
@@ -230,10 +258,17 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
       <div
         class="relative shrink-0 space-y-3 border-t p-3"
         :class="t.footerBorder">
-        <!-- Optional expanded controls, only when a portal provides them (both
-             portals currently keep language/theme inside the profile popup). -->
-        <div v-if="!compact && $slots['footer-controls']">
-          <slot name="footer-controls" />
+        <!-- Portal controls, aligned to the profile trigger's avatar column below
+             (the trigger's own p-2 is what the px-2 here matches). Kept mounted in
+             the collapsed rail — hiding it there would strand whatever the host put
+             in it, which for most portals is the only notifications entry point. -->
+        <div
+          v-if="$slots['footer-controls']"
+          class="flex items-center gap-1"
+          :class="compact ? 'justify-center' : 'px-2'">
+          <slot
+            name="footer-controls"
+            :compact="compact" />
         </div>
 
         <!-- Profile popup -->

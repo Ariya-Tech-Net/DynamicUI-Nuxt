@@ -1,26 +1,53 @@
+/* =============================================================================
+   BRAND COLOURS — the host owns them; this layer only supplies a fallback.
+
+   Everything the library renders is themed off Tailwind's `primary`, whose
+   channels come from the `--c-primary*` variables below. To brand it, a host
+   sets the `--dui-*` hooks — nothing else:
+
+     :root {
+       --dui-primary: 240 72 136;         RGB channels (so /opacity works)
+       --dui-primary-light: 244 114 166;
+       --dui-primary-dark: 190 40 100;
+       --dui-svg-primary: #f04888;        hex, for inline SVG + the loading bar
+       --dui-color-primary: #f04888;
+     }
+
+   Why hooks, and not a plain `:root { --c-primary: … }` in the host? This layer
+   owns `tailwindcss.cssPath`, so the host does not control stylesheet order, and
+   Tailwind v3 flattens `@layer base` to plain CSS (it is not a native cascade
+   layer). A host `:root` override is therefore an even-specificity coin flip
+   against the rules below — and loses outright to `.dark`, which is how a
+   branded app still went gold in dark mode.
+
+   The declarations below never *set* a `--dui-*` variable, they only *read* one.
+   An undefined hook falls through to the fallback; a host-defined hook wins
+   unconditionally, at any specificity, in any order. Setting just `--dui-primary`
+   covers dark mode too — each dark rule chains through the light hook before it
+   reaches the built-in gold.
+   ========================================================================== */
 @layer base {
   :root {
-    /* Panel `primary` scale as RGB channels (so Tailwind's `/opacity` works).
-       LIGHT mode = a darker, readable gold-brown: the bright brand gold (#E5B84A)
-       is nearly invisible as text/among white panel surfaces. The marketing site
-       + client portal use `primary-gold` (not this scale), so they are unaffected. */
-    --c-primary: 149 112 36;        /* #957024 — readable on white */
-    --c-primary-light: 190 145 48;  /* #BE9130 */
-    --c-primary-dark: 117 88 28;    /* #75581C */
+    /* LIGHT: the fallback gold is deliberately darker than the brand gold
+       (#E5B84A), which is nearly invisible as text on white panel surfaces. */
+    --c-primary: var(--dui-primary, 149 112 36); /* #957024 — readable on white */
+    --c-primary-light: var(--dui-primary-light, 190 145 48); /* #BE9130 */
+    --c-primary-dark: var(--dui-primary-dark, 117 88 28); /* #75581C */
 
-    /* Brand gold for non-scale contexts (NuxtLoadingIndicator, inline SVG) —
-       always the bright gold so the marketing site keeps its look. */
-    --svg-primary: #e5b84a;
-    --color-primary: #e5b84a;
-    --color-primary-light: #f3d485;
+    /* Non-scale contexts (NuxtLoadingIndicator, inline SVG fills) want a hex. */
+    --svg-primary: var(--dui-svg-primary, #e5b84a);
+    --color-primary: var(--dui-color-primary, #e5b84a);
+    --color-primary-light: var(--dui-color-primary-light, #f3d485);
   }
 
   .dark {
-    /* Panel dark mode: the luminous brand gold reads well on dark surfaces. */
-    --c-primary: 229 184 74;        /* #E5B84A */
-    --c-primary-light: 243 212 133; /* #F3D485 */
-    --c-primary-dark: 190 145 48;   /* #BE9130 */
+    /* Define the `--dui-dark-*` hooks only to diverge from your own light brand. */
+    --c-primary: var(--dui-dark-primary, var(--dui-primary, 229 184 74)); /* #E5B84A */
+    --c-primary-light: var(--dui-dark-primary-light, var(--dui-primary-light, 243 212 133)); /* #F3D485 */
+    --c-primary-dark: var(--dui-dark-primary-dark, var(--dui-primary-dark, 190 145 48)); /* #BE9130 */
 
-    --svg-primary: #be9130;
+    --svg-primary: var(--dui-dark-svg-primary, var(--dui-svg-primary, #be9130));
+    --color-primary: var(--dui-dark-color-primary, var(--dui-color-primary, #e5b84a));
+    --color-primary-light: var(--dui-dark-color-primary-light, var(--dui-color-primary-light, #f3d485));
   }
 }

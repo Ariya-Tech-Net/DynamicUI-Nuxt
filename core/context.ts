@@ -1,4 +1,4 @@
-import { inject, type App, type Plugin } from "vue";
+import { inject, type App, type InjectionKey, type Plugin } from "vue";
 
 /**
  * Options accepted by the injected HTTP adapter. The library only ever calls
@@ -73,7 +73,20 @@ const DEFAULT_MESSAGES: Record<string, string> = {
 	"common.OrClickToUpload": "or click to upload",
 };
 
-export const DYNAMIC_UI_KEY: unique symbol = Symbol("dynamic-ui-services");
+/**
+ * Registry-backed on purpose: this module gets evaluated more than once in a Vite
+ * dev server. Importing the package by its bare specifier pulls the optimizer's
+ * pre-bundled chunk, while the package's own `.vue` files import `../../context`
+ * relatively and are served as source — two module instances. A plain `Symbol()`
+ * would hand each one its own key, so `createDynamicUI()` would provide under the
+ * first and `useDynamicUi()` would inject the second, get `null`, and throw.
+ * `Symbol.for()` goes through the global symbol registry, so every copy of this
+ * module resolves the same key. (SSR loads it once, which is why the bug is
+ * client-only and invisible in a production build.)
+ */
+export const DYNAMIC_UI_KEY: InjectionKey<DynamicUiContext> = Symbol.for(
+	"dynamic-ui-services",
+);
 
 /** What components/composables actually consume (services + resolved helpers). */
 export interface DynamicUiContext extends Required<Pick<DynamicUiServices, "http">> {
@@ -139,7 +152,7 @@ export function createDynamicUI(services: DynamicUiServices): Plugin {
  * Throws if {@link createDynamicUI} was never installed.
  */
 export function useDynamicUi(): DynamicUiContext {
-	const ctx = inject<DynamicUiContext | null>(DYNAMIC_UI_KEY, null);
+	const ctx = inject(DYNAMIC_UI_KEY);
 	if (!ctx) {
 		throw new Error(
 			"[dynamic-ui] services not provided. Install the plugin: app.use(createDynamicUI({ http, ... }))",

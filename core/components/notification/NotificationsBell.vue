@@ -18,6 +18,10 @@ const props = withDefaults(
     // Which edge the dropdown opens from: "end" (default) for a top-bar bell,
     // "start" for a bell pinned to a sidebar edge (opens toward the content).
     align?: "start" | "end";
+    // Which way the dropdown opens: "bottom" (default) for a top-bar bell,
+    // "top" for a bell sitting at the bottom of a sidebar — where a downward
+    // panel would fall off the viewport.
+    side?: "top" | "bottom";
     // Host gates auth: the bell renders and fetches only when true.
     hasAuth?: boolean;
     // GET endpoint returning the notifications list.
@@ -36,6 +40,7 @@ const props = withDefaults(
   }>(),
   {
     align: "end",
+    side: "bottom",
     hasAuth: true,
     viewAllTo: "/notifications",
   },
@@ -43,6 +48,29 @@ const props = withDefaults(
 
 const { tr: t, http, navigate, notify } = useDynamicUi();
 const fb = computed(() => props.firebaseConfig ?? {});
+
+// Anchoring.
+//
+// side="bottom" (a top-bar bell): mobile gets a fixed full-width sheet, because a
+// bell in a header is nowhere near a screen edge and an anchored panel would run
+// off it. sm+ anchors under the bell, aligned by `align`.
+//
+// side="top" (a bell in DuiSidebar's #footer-controls): anchored at every
+// breakpoint. The default downward panel would open past the bottom of the
+// viewport and be unreachable; and unlike a header bell this one *is* at a screen
+// edge, with the whole column above it free — so the fixed mobile sheet buys
+// nothing and would only risk covering the bell it belongs to.
+const dropsUp = computed(() => props.side === "top");
+const panelClass = computed(() =>
+  dropsUp.value
+    ? ["absolute bottom-full mb-2 w-80 max-w-[calc(100vw-2rem)]", props.align === "start" ? "start-0" : "end-0"]
+    : [
+        "fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-2rem)]",
+        props.align === "start" ? "sm:start-0" : "sm:end-0",
+      ],
+);
+// Slide out of the edge it opens from.
+const offscreenClass = computed(() => (dropsUp.value ? "translate-y-1 opacity-0" : "-translate-y-1 opacity-0"));
 
 const isOpen = ref(false);
 const isEnabling = ref(false);
@@ -193,17 +221,13 @@ onMounted(() => {
     <!-- Dropdown -->
     <transition
       enter-active-class="transition duration-150 ease-out"
-      enter-from-class="-translate-y-1 opacity-0"
+      :enter-from-class="offscreenClass"
       leave-active-class="transition duration-100 ease-in"
-      leave-to-class="-translate-y-1 opacity-0">
-      <!-- Mobile: a fixed sheet spanning the viewport width (the bell isn't at the
-           screen edge, so an anchored dropdown would run off-screen). sm+: the
-           usual dropdown anchored under the bell, aligned by `align`. -->
+      :leave-to-class="offscreenClass">
       <div
         v-if="isOpen"
-        class="fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-gray-200 bg-white text-start shadow-xl dark:border-white/10 dark:bg-gray-800
-          sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-2rem)]"
-        :class="props.align === 'start' ? 'sm:start-0' : 'sm:end-0'">
+        class="z-50 overflow-hidden rounded-2xl border border-gray-200 bg-white text-start shadow-xl dark:border-white/10 dark:bg-gray-800"
+        :class="panelClass">
         <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-white/10">
           <p class="font-semibold text-gray-900 dark:text-white">
             {{ t("notifications.title", "Notifications") }}

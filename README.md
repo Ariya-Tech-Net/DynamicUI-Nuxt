@@ -184,6 +184,32 @@ Three components are auto-imported by the layer — no `import` needed:
 installed. For a real panel, **copy it into your own `app/layouts/`** and edit the
 nav + user blocks — a host layout of the same name shadows the layer's.
 
+`<DuiSidebar>` takes portal chrome through three slots:
+
+| Slot | Where it renders | Slot props |
+|---|---|---|
+| `#header-actions` | **both** the mobile top bar and the desktop brand row | `{ context: "mobile" \| "desktop" }` |
+| `#footer-controls` | bottom bar, above the profile trigger; stays in the collapsed rail (centred) | `{ compact }` |
+| `#profile-menu` | inside the profile popup | `{ compact }` |
+
+Put **always-visible** controls (a shift toggle, a notifications bell) in
+`#header-actions` — on mobile the footer is behind the drawer, so a control down
+there costs the user a tap to even see. Use `context` to render a tighter variant on
+mobile, or skip one side entirely:
+
+```vue
+<DuiSidebar variant="panel" :nav="nav" home="/dashboard" …>
+  <template #header-actions="{ context }">
+    <NotificationsBell v-if="context === 'mobile'" align="end" />
+    <NotificationsBell v-else align="start" />
+  </template>
+</DuiSidebar>
+```
+
+Anything you anchor in `#footer-controls` sits at the **bottom** of the column, so
+its popover must open **upward** or it drops off the viewport — pass `side="top"`
+(§8) to `NotificationsBell`, and mirror that in any popover of your own.
+
 ### 2.7 (Optional) PWA + push notifications
 
 Push, PWA install, and the service-worker lifecycle are **host-owned client
@@ -535,7 +561,16 @@ through the injected `http`, so the **host supplies the endpoints as props**
 | `registerDeviceUrl` | – | POST `{ device_token }` — enables push (see below). |
 | `firebaseConfig` | – | When absent/empty, the "enable push" button is hidden. |
 | `viewAllTo` | `/notifications` | `navigate()` target for "View all". |
-| `align` | `end` | `start` for a sidebar-edge bell (opens toward content). |
+| `align` | `end` | Which edge the panel aligns to. `start` for a sidebar-edge bell (opens toward the content). |
+| `side` | `bottom` | Which way the panel opens. **`top` for a bell in `DuiSidebar`'s `#footer-controls`** — the default drops it off the bottom of the viewport. |
+
+A bell in the sidebar footer therefore wants both:
+
+```vue
+<template #footer-controls>
+  <NotificationsBell side="top" align="start" … />
+</template>
+```
 
 **Push is optional.** Omit `firebase-config` and the bell is list-only. When
 supplied it uses the FCM helpers, which need `firebase` installed and the
@@ -648,12 +683,40 @@ Swap the look by changing which theme file `assets/css/main.css` imports —
 `themes/_theme-soft.css`, `_theme-vibrant.css` (default) or `_theme-minimal.css`.
 Each redefines the same class contract.
 
+### Brand colours
+
 Accents come from the Tailwind `primary` scale (`bg-primary`, `text-primary`,
 `primary-dark`, …), declared in [`tailwind.config.ts`](./tailwind.config.ts) and
-driven by the `--c-primary*` CSS variables in `assets/css/_theme.css`. They are
-RGB channel triplets, so opacity modifiers (`bg-primary/10`) keep working.
-**To rebrand, override those three variables in your own CSS** — no Tailwind
-config change needed.
+driven by the `--c-primary*` CSS variables in `assets/css/_theme.css`.
+
+**To rebrand, set the `--dui-*` hooks in your own CSS** — nothing else, and no
+Tailwind config change:
+
+```css
+/* app/assets/css/main.css */
+:root {
+  --dui-primary: 240 72 136;        /* RGB channels — so bg-primary/10 still works */
+  --dui-primary-light: 244 114 166;
+  --dui-primary-dark: 190 40 100;
+
+  --dui-svg-primary: #f04888;       /* hex — inline SVG fills, NuxtLoadingIndicator */
+  --dui-color-primary: #f04888;
+  --dui-color-primary-light: #f7a8c8;
+}
+```
+
+Do **not** override `--c-primary*` / `--svg-primary` directly. The layer declares
+those inside `@layer base`, which Tailwind v3 flattens to plain CSS (it is not a
+native cascade layer), so your `:root {}` would only win if your sheet were
+injected later — and you don't control that, because the layer owns `cssPath`.
+Worse, the layer's `.dark {}` out-specifies a bare `:root {}`, so a brand that won
+in light mode would silently revert in dark mode.
+
+The `--dui-*` hooks sidestep the fight: the layer only ever *reads* them, never
+declares them, so any value you set wins at any specificity in any order. Dark mode
+chains `--dui-dark-*` → `--dui-*` → built-in, so the six variables above cover both
+modes; add `--dui-dark-primary` (and friends) only where dark must diverge from
+your own light brand.
 
 add this to main.css to change package BaseColorSelector
 :root {
