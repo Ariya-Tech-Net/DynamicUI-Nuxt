@@ -655,6 +655,18 @@ RGB channel triplets, so opacity modifiers (`bg-primary/10`) keep working.
 **To rebrand, override those three variables in your own CSS** — no Tailwind
 config change needed.
 
+add this to main.css to change package BaseColorSelector
+:root {
+  --c-primary: 240 72 136;        /* #F04888 — primary.DEFAULT */
+  --c-primary-light: 243 109 160; /* #F36DA0 — primary.light */
+  --c-primary-dark: 217 18 93;    /* #D9125D — primary.dark */
+
+  /* Non-scale contexts: inline SVG fills + NuxtLoadingIndicator. */
+  --svg-primary: #f04888;
+  --color-primary: #f04888;
+  --color-primary-light: #f36da0;
+}
+
 `@nuxtjs/tailwindcss` discovers a `tailwind.config.*` in every layer and merges
 them, host last — so you inherit the `primary` scale, the runtime safelist,
 `darkMode: "class"` and the `tailwindcss-rtl` plugin automatically. Two gotchas:
