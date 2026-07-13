@@ -25,6 +25,7 @@
     "nuxt.config.ts",
     "tailwind.config.ts",
     "README.md",
+    "CHANGELOG.md",
     "HOW_IT_WORKS.md",
     "NUXT_INTEGRATION.md"
   ],

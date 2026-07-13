@@ -1,0 +1,168 @@
+# Changelog
+
+All notable changes to `@ariyatech/dynamic-ui` (the Nuxt layer).
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
+follow [SemVer](https://semver.org/). Tags are **unprefixed** and match
+`package.json` → `version` exactly (`1.0.1`, not `v1.0.1`) — see README §13.
+
+The backend counterpart (`ariya-tech/dynamic-ui`) versions independently, and its
+tags **are** `v`-prefixed. The JSON contract they share is
+[`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
+
+---
+
+## [1.1.0-beta.2] — 2026-07-13
+
+### Added
+
+- **`PageTitle` header buttons are now schema-driven.** Both render from `table_data`
+  when no prop is passed:
+  - **create** — shows whenever a title resolves (prop, else `createButtonTitle`). It
+    **always** emits `addButtonClicked`, so a host opening a modal keeps working, and
+    *additionally* navigates when the schema supplies a `createUrl`.
+  - **export** — shows whenever a URL resolves (prop, else `exportUrl`).
+- **`#actions-end` slot** on `PageTitle`, for buttons *after* the built-ins.
+  `#actions` and the default slot still render before them.
+- **Tree column headers.** The header row and every node row share one
+  `grid-template-columns`, so a value stays under its header at any depth.
+- **Tree depth shading** — rows tint progressively with depth via a `--dui-tree-tint`
+  variable (dark ink on light panels, light ink on dark), so one rule covers both themes.
+- **Themed toasts** (`assets/css/_toast.css`) — panel surfaces, real dark mode, brand
+  progress bar, and a leading accent bar rather than a fully-tinted card.
+
+### Fixed
+
+- **vue-multiselect chips and the highlighted option stayed Vue-green.** The overrides
+  tied with the vendor rules on specificity and so depended on source order — which the
+  layer does not control, because the README was telling hosts to import
+  `vue-multiselect.css` themselves (it lands *after* the layer's sheet and re-applies
+  the green). Overrides are now scoped under `.multiselect`, cover both `:after` and
+  `::after`, and the README advice is gone: **the layer already imports that CSS — do
+  not import it again in your host.**
+- **Toasts kept vue3-toastify's stock white card and green bars** — same root cause
+  (`plugins/toastify.ts` imports its CSS from JS, so it lands last). Now themed under
+  `.Toastify`.
+- **Toggle cells** toast the API's own message on success, and on failure surface the
+  API's reason (a 422 explaining *why* the toggle was refused) instead of a generic error.
+- **Rating cells** no longer print `3/5` beside the stars — redundant, and it widened
+  the column.
+- **`BaseToggle`** centres its switch and label. It is a fixed-width control in a grid
+  column sized by the text inputs beside it, so left-aligned it drifted away from its
+  own label — visible in repeatable rows.
+- **Paginator**: `me-3` on the rows-per-page control so it isn't flush against the pager
+  buttons (a logical margin, so it flips correctly in RTL).
+
+---
+
+## [1.1.0-beta.1] — 2026-07-13
+
+### Added
+
+- **Cards view** — `DynamicCardGrid` + `DynamicCard`. **Not** a second schema and not a
+  second endpoint: prop-for-prop identical to `BaseTable`, reading the same `table_data`
+  and the same rows, so filtering, sorting, pagination, export and row actions keep
+  working and a page switches views by swapping the tag. Columns declare a `card_slot`
+  (`title` / `subtitle` / `image` / `badge` / `body` / `footer` / `hidden`); an
+  un-slotted column still renders as a body field and the first is promoted to the
+  title, so an **un-annotated table produces usable cards with no backend change**.
+- **Tree view** — `DynamicTreeComponent` + `TreeNode`. Takes the **flat rows the index
+  endpoint already returns** (each with a parent key) and nests them client-side, so
+  there is no recursive Resource, no eager-load ladder and no CTE. Serve it
+  **unpaginated**. Expand/collapse, search (a hit keeps its ancestor chain and
+  auto-expands it), schema-driven node columns, node actions, and drag to re-order /
+  re-parent. Orphans and cycles are promoted to roots rather than dropped, so bad data
+  degrades instead of vanishing.
+- **`DynamicCell`** — the `display_type` dispatch, extracted out of `DynamicTableRow`.
+  Rows, cards and tree nodes now render the same component, so a badge/link/boolean
+  looks identical in all three and a **new `display_type` is a one-file change**.
+- **New form inputs**: `orderable_list` (drag-sortable; submits `[{id, index}]`),
+  `rating`, `tags`, `range`, `signature`. Each is also exported standalone
+  (`BaseOrderableList`, `BaseRating`, `BaseTagsInput`, `BaseRange`, `BaseSignaturePad`).
+- **New cell renderers**: `rating` (3 of 5 → three gold stars, two gray) and `toggle`
+  (a flippable switch that POSTs `{value}` to its link and **reverts on failure**).
+  Neither touches `type`, so the columns keep their filters and sorting.
+- `useDragOrder` composable, `buildTree` / `searchTree` utils, `StarRating`.
+
+### Fixed
+
+- **Rows-per-page never worked.** `BasePaginator` emitted `update:ItemsPerPage`, but
+  `@update:items-per-page` compiles to the prop `onUpdate:itemsPerPage` — the capital
+  `I` matched nothing, so the value was silently dropped. Renamed to
+  `update:itemsPerPage`. **Breaking only if you listened to the old (broken) name.**
+- **The export button could never appear.** `TableColumns` never copied `exportUrl` out
+  of `table_data` (the TS type didn't even declare the key), so `PageTitle`'s
+  `v-if="exportUrl"` was always false regardless of what the backend sent.
+- `ShowField` booleans put label and value on one line instead of stacking.
+- The native date/time picker glyph is a browser-painted dark icon that cannot be
+  recoloured; it is inverted in dark mode, plus `color-scheme: dark` so the picker popup
+  isn't a white panel.
+
+### Notes
+
+- Reordering is **never drag-only**. HTML5 drag-and-drop does not fire on touch, so the
+  orderable list also carries move up/down buttons — usable on a phone and from a keyboard.
+- Every bound is enforced **server-side as well as in the widget**; the widget only
+  shapes what a user can *do*, while the request body is JSON a client can post anything
+  into. See the backend changelog.
+
+---
+
+## [1.0.1] — 2026-07-13
+
+### Fixed
+
+- **`Symbol()` → `Symbol.for()` for the inject key.** A plain `Symbol`'s identity is
+  per module-evaluation, and `core/context.ts` **is** evaluated twice in a stock Vite dev
+  server: the bare `@ariyatech/dynamic-ui` specifier gets pre-bundled by the dep
+  optimizer into a chunk carrying its own copy, while the package's own SFCs import
+  `../../context` as source. The plugin provided under one symbol and `useDynamicUi()`
+  injected the other, so **every** consumer threw `[dynamic-ui] services not provided` —
+  in the browser only, since SSR loads the module once, which is why production builds
+  looked clean. Consumers can now drop the
+  `vite: { optimizeDeps: { exclude: ["@ariyatech/dynamic-ui"] } }` workaround.
+- **`NotificationsBell` gained a `side` prop.** The panel only opened downward, so a bell
+  in `DuiSidebar`'s `#footer-controls` — at the bottom of the column — opened past the
+  bottom of the viewport. `side="top"` anchors it upward.
+- **`DuiSidebar` `#footer-controls` no longer disappears when the rail collapses.** It
+  was `v-if`'d out entirely, stranding whatever the host put there (usually the only
+  notifications entry point). It now stays mounted and centred, and aligns to the profile
+  trigger's avatar column when expanded.
+
+### Added
+
+- **`DuiSidebar` `#header-actions` slot**, rendered in *both* the mobile top bar and the
+  desktop brand row, with a `{ context: "mobile" | "desktop" }` slot prop — so
+  always-visible chrome (a shift toggle, a bell) no longer has to live behind the mobile
+  drawer.
+
+### Changed
+
+- **Brand colours are no longer shipped in `@layer base`.** The layer now only *reads*
+  `--dui-*` hooks and falls back to its gold. It owns `tailwindcss.cssPath` and Tailwind
+  v3 flattens `@layer base` to plain CSS, so a host `:root` override was an
+  order-dependent coin flip that **lost outright to `.dark`** — a branded app could
+  silently revert to gold in dark mode. Reading hooks the layer never sets means a host
+  value wins at any specificity in any order, and each dark rule chains
+  `--dui-dark-*` → `--dui-*` → built-in.
+
+  ```css
+  :root {
+    --dui-primary: 240 72 136;        /* RGB channels, so bg-primary/10 still works */
+    --dui-primary-light: 243 109 160;
+    --dui-primary-dark: 217 18 93;
+    --dui-svg-primary: #f04888;       /* hex — inline SVG + the loading bar */
+    --dui-color-primary: #f04888;
+    --dui-color-primary-light: #f36da0;
+  }
+  ```
+
+  The `:root:root` specificity hack some hosts adopted is no longer needed.
+
+---
+
+## [1.0.0]
+
+Initial extraction: schema-driven forms, server-driven tables, show pages, the panel
+shell (`DuiSidebar`, `DuiLangDropdown`, `DuiDarkModeToggle`), notifications + FCM push,
+and the map components.
