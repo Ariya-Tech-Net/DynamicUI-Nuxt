@@ -1,0 +1,105 @@
+/* =============================================================================
+   vue3-toastify — themed to match the panel (rounded-2xl surfaces, brand primary,
+   real dark mode).
+
+   Every rule is scoped under `.Toastify` (the container the library mounts). That
+   is deliberate, not decoration: `app/plugins/toastify.ts` does
+   `import "vue3-toastify/dist/index.css"` from JS, so the vendor stylesheet is
+   injected by Vite AFTER this one. A bare `.Toastify__toast` override would tie on
+   specificity and lose on source order, leaving the stock white card and green/red
+   bars. `.Toastify .Toastify__toast` is (0,2,0) and wins regardless of order.
+
+   The vendor also drives its colours through `--toastify-*` custom properties, so
+   those are re-pointed at the brand as well — belt and braces, since some of its
+   internals (the progress bar gradient, the spinner) read the variables rather than
+   the class.
+   ========================================================================== */
+
+:root {
+  --toastify-color-light: #ffffff;
+  --toastify-color-success: rgb(var(--c-primary));
+  --toastify-color-info: rgb(var(--c-primary));
+  --toastify-text-color-light: theme("colors.gray.900");
+  --toastify-font-family: inherit;
+}
+
+.dark {
+  --toastify-color-light: theme("colors.gray.800");
+  --toastify-text-color-light: theme("colors.gray.100");
+}
+
+/* The card */
+.Toastify .Toastify__toast {
+  @apply min-h-0 rounded-2xl border border-gray-200 bg-white p-3 ps-4 font-sans text-sm
+    text-gray-900 shadow-xl dark:border-white/10 dark:bg-gray-800 dark:text-gray-100;
+}
+
+.Toastify .Toastify__toast-body {
+  @apply m-0 items-center p-0 font-medium;
+}
+
+.Toastify .Toastify__close-button {
+  @apply self-center text-gray-400 opacity-100 transition hover:text-gray-600 dark:hover:text-gray-200;
+}
+
+/* The status accent: a leading bar, not a coloured card. A fully-tinted toast is
+   hard to read in dark mode, and the message matters more than the colour. */
+.Toastify .Toastify__toast::before {
+  content: "";
+  @apply absolute inset-y-2 start-2 w-1 rounded-full;
+}
+
+.Toastify .Toastify__toast--success::before {
+  @apply bg-primary;
+}
+
+.Toastify .Toastify__toast--error::before {
+  @apply bg-red-500;
+}
+
+.Toastify .Toastify__toast--warning::before {
+  @apply bg-amber-500;
+}
+
+.Toastify .Toastify__toast--info::before {
+  @apply bg-primary;
+}
+
+/* Make room for the accent bar. */
+.Toastify .Toastify__toast {
+  padding-inline-start: 1.25rem;
+}
+
+/* Icons follow the same palette (the vendor ships a green tick / red cross). */
+.Toastify .Toastify__toast--success .Toastify__toast-icon svg {
+  fill: rgb(var(--c-primary));
+}
+
+.Toastify .Toastify__toast--error .Toastify__toast-icon svg {
+  fill: theme("colors.red.500");
+}
+
+.Toastify .Toastify__toast--warning .Toastify__toast-icon svg {
+  fill: theme("colors.amber.500");
+}
+
+.Toastify .Toastify__toast--info .Toastify__toast-icon svg {
+  fill: rgb(var(--c-primary));
+}
+
+/* Progress bar — brand, not the stock green gradient. */
+.Toastify .Toastify__progress-bar {
+  @apply h-0.5 bg-primary opacity-100;
+  background-image: none;
+}
+
+.Toastify .Toastify__progress-bar--error {
+  @apply bg-red-500;
+}
+
+.Toastify .Toastify__progress-bar--warning {
+  @apply bg-amber-500;
+}
+
+/* RTL: the library flips the container, but the accent bar is ours to place —
+   `start`/`inset-y` above are already logical, so nothing else is needed here. */

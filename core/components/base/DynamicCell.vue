@@ -67,11 +67,19 @@ async function onToggle() {
 
 	saving.value = true;
 	try {
-		await http(url, { method: "POST", body: { value: next } });
+		const res: any = await http(url, { method: "POST", body: { value: next } });
+		// Prefer the API's own message — it is the one that knows what actually
+		// happened ("User activated", "Product published"), and it is already
+		// localised server-side. Fall back only when the endpoint returns nothing.
+		notify.success(res?.message ?? t("ui.done", "Done"));
 	}
-	catch {
+	catch (err: any) {
 		props.entity[key] = previous; // put it back — nothing was saved
-		notify.error(t("ui.error", "Something went wrong"));
+		// Same for the failure: surface the API's reason (a 422 explaining WHY the
+		// toggle was refused) rather than a generic "something went wrong".
+		notify.error(
+			err?.data?.message ?? err?.response?._data?.message ?? err?.message ?? t("ui.error", "Something went wrong"),
+		);
 	}
 	finally {
 		saving.value = false;
@@ -190,12 +198,12 @@ const href = () => {
       </button>
     </section>
 
-    <!-- rating — 3 of 5 ⇒ three gold stars, two gray -->
+    <!-- rating — 3 of 5 ⇒ three gold stars, two gray. Stars only: the "3/5" is
+         redundant next to them and just makes the column wider. -->
     <section v-else-if="column.display_type == 'rating'">
       <StarRating
         :value="value()"
-        :max="column.max ?? 5"
-        show-value />
+        :max="column.max ?? 5" />
     </section>
 
     <section

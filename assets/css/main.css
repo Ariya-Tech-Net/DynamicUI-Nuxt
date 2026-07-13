@@ -2,6 +2,7 @@
 @import "_selectInput.css";
 @import "_theme.css";
 @import "_tooltip.css";
+@import "_toast.css";
 
 /* =============================================================================
    UI THEME SELECTOR
@@ -50,6 +51,18 @@
   .dark input[type="month"],
   .dark input[type="datetime-local"] {
     color-scheme: dark;
+  }
+
+  /* Tree depth shading. One ink colour per theme, applied at an alpha derived from
+     the node's depth — so a single inline rule tints correctly in light AND dark
+     without the component knowing which theme is active (dark ink on a light panel,
+     light ink on a dark one). */
+  .dui-tree {
+    --dui-tree-tint: 17 24 39; /* gray-900 */
+  }
+
+  .dark .dui-tree {
+    --dui-tree-tint: 255 255 255;
   }
 
   /* RTL Support */

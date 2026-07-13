@@ -115,6 +115,11 @@ export interface DynamicTable {
     // The backend offers this resource as cards too (§3.4) — a page may show a
     // table ⇄ cards toggle. Cards render from these same columns regardless.
     enableCards?: boolean;
+    // The page header's create button, driven by the schema: the backend already
+    // knows whether this resource can be created and where. `createUrl` navigates;
+    // with only a title, the button emits `addButtonClicked` for the host to handle.
+    createUrl?: string | null;
+    createButtonTitle?: string | null;
 }
 
 export interface ITableColumns {
@@ -125,6 +130,8 @@ export interface ITableColumns {
     enableExport: boolean
     exportUrl?: string | null
     enableCards: boolean
+    createUrl?: string | null
+    createButtonTitle?: string | null
     getHeaderColumns: (hasActions?: boolean) => TableColumn[]
     getCardSlots: () => CardSlots
 }
@@ -137,6 +144,8 @@ export class TableColumns implements ITableColumns {
     public enableExport = false;
     public exportUrl: string | null = null;
     public enableCards = false;
+    public createUrl: string | null = null;
+    public createButtonTitle: string | null = null;
 
     /**
      * Accepts the new `table_data` object ({ columns, defaultSort, perPage, ... })
@@ -160,6 +169,8 @@ export class TableColumns implements ITableColumns {
             this.enableExport = table.enableExport ?? this.enableExport;
             this.exportUrl = table.exportUrl ?? this.exportUrl;
             this.enableCards = table.enableCards ?? this.enableCards;
+            this.createUrl = table.createUrl ?? this.createUrl;
+            this.createButtonTitle = table.createButtonTitle ?? this.createButtonTitle;
         }
         else
         {

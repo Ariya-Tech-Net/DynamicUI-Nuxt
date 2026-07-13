@@ -39,6 +39,34 @@ const { tr: t, http, notify } = useDynamicUi();
 const query = ref("");
 const expanded = ref<Set<string>>(new Set());
 
+// --- Columns ------------------------------------------------------------------
+
+const columns = computed(() =>
+	props.schema.columns.filter((c) => !c.has_action && c.show_in_table !== false),
+);
+const actionColumn = computed(() => props.schema.columns.find((c) => c.has_action));
+
+/**
+ * One track list, shared by the header row and every node row — that is what keeps a
+ * value under its header once nodes sit at different depths.
+ *
+ * The first track is flexible and absorbs the indentation (which is padding inside
+ * that cell, never a margin on the row — a margin would shove every other column
+ * right and shear the alignment the deeper a node sat). The rest are fixed-ish, and
+ * the actions column gets a narrow fixed track only when the schema declares one.
+ */
+const gridTemplate = computed(() => {
+	const rest = Math.max(columns.value.length - 1, 0);
+	const tracks = ["minmax(0, 1fr)"];
+	for (let i = 0; i < rest; i++) {
+		tracks.push("minmax(4rem, 10rem)");
+	}
+	if (actionColumn.value) {
+		tracks.push("minmax(0, auto)");
+	}
+	return tracks.join(" ");
+});
+
 const tree = computed(() => buildTree(props.rows, props.schema.idKey, props.schema.parentKey));
 
 const result = computed(() => searchTree(tree.value, query.value, props.schema.columns));
@@ -164,11 +192,21 @@ function onDeleted() {
 	emits("refresh");
 }
 
-provide(TREE_CONTEXT, { expanded, matched, toggle, onAction, onDrop, drag });
+provide(TREE_CONTEXT, {
+	expanded,
+	matched,
+	toggle,
+	onAction,
+	onDrop,
+	drag,
+	columns,
+	actionColumn,
+	gridTemplate,
+});
 </script>
 
 <template>
-  <div class="ui-table-shell p-3">
+  <div class="ui-table-shell dui-tree p-3">
     <div
       v-if="schema.searchable"
       class="relative mb-3">
@@ -196,13 +234,40 @@ provide(TREE_CONTEXT, { expanded, matched, toggle, onAction, onDrop, drag });
       </span>
     </div>
 
-    <ul v-else>
-      <TreeNode
-        v-for="node in visible"
-        :key="node.id"
-        :node="node"
-        :schema="schema" />
-    </ul>
+    <template v-else>
+      <!-- Column headers. Same `grid-template-columns` as every node row (from the
+           shared context), so a value always sits under its own header no matter how
+           deep its node is. The first header is offset by the width of the grip +
+           chevron that precede the first cell's value. -->
+      <div
+        class="grid items-center gap-x-4 border-b border-gray-200 pb-2 pe-2 dark:border-white/10"
+        :style="{ gridTemplateColumns: gridTemplate }">
+        <div
+          class="table-header !px-0"
+          :style="{ paddingInlineStart: schema.reorderable ? '2.6rem' : '1.6rem' }">
+          {{ columns[0]?.display_name }}
+        </div>
+        <div
+          v-for="column in columns.slice(1)"
+          :key="column.search_key"
+          class="table-header !px-0">
+          {{ column.display_name }}
+        </div>
+        <div
+          v-if="actionColumn"
+          class="table-header !px-0 text-end">
+          {{ actionColumn.display_name }}
+        </div>
+      </div>
+
+      <ul>
+        <TreeNode
+          v-for="node in visible"
+          :key="node.id"
+          :node="node"
+          :schema="schema" />
+      </ul>
+    </template>
 
     <DynamicDeleteModal
       v-if="isDeleteModalOpen"

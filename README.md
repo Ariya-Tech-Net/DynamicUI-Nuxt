@@ -55,13 +55,13 @@ nuxt@^4  vue@^3.4  lucide-vue-next  @nuxtjs/tailwindcss  @jd1378/tailwindcss-rtl
 firebase       # optional — required only for NotificationsBell push (FCM)
 ```
 
-`BaseSelect`/`BaseToggle` reference `vue-multiselect` and `@vueform/toggle` class
-names; import their stylesheets once in the host if you use those inputs:
-
-```ts
-import "vue-multiselect/dist/vue-multiselect.css";
-import "@vueform/toggle/themes/default.css";
-```
+> **Do NOT import `vue-multiselect/dist/vue-multiselect.css` in your host app.**
+> The layer already imports it (in `assets/css/_selectInput.css`) and then themes it.
+> A second import from the host lands **after** the layer's stylesheet and re-applies
+> vue-multiselect's own Vue-green to the chips and the highlighted option, undoing the
+> brand colours. (The overrides are specificity-hardened as of 1.1.0, so a stray
+> import no longer breaks them — but it is still dead weight.) The same goes for
+> `@vueform/toggle/themes/default.css`.
 
 ---
 

@@ -121,8 +121,10 @@ watch(itemsPerPageRef, (val) =>
     </p>
 
     <div class="flex items-center gap-3 order-1 sm:order-2">
-      <!-- Per-page selector -->
-      <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+      <!-- Per-page selector. `me-*` (not `mr-*`) so the gap flips correctly in RTL;
+           without it the rows-per-page control sits flush against the pager buttons
+           and reads as part of them. -->
+      <label class="flex items-center gap-2 text-sm text-gray-600 me-3 dark:text-gray-300">
         <span class="hidden md:inline">{{ tr("ui.rows", "Rows") }}</span>
         <select
           v-model.number="itemsPerPageRef"

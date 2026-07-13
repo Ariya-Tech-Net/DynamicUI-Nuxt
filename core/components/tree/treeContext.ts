@@ -1,5 +1,5 @@
 import type { ComputedRef, InjectionKey, Ref } from "vue";
-import type { ColumnAction } from "../../types/SearchableTable";
+import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import type { useDragOrder } from "../../composables/useDragOrder";
 
 /**
@@ -16,6 +16,19 @@ export interface TreeContext {
 	onAction: (action: ColumnAction) => void;
 	onDrop: (event: DragEvent) => void;
 	drag: ReturnType<typeof useDragOrder>;
+
+	/** The value columns, in order. The first one shares its cell with the chevron. */
+	columns: ComputedRef<TableColumn[]>;
+	/** The actions column, if the schema declares one. */
+	actionColumn: ComputedRef<TableColumn | undefined>;
+	/**
+	 * The shared `grid-template-columns`. The header row and EVERY node row use the
+	 * exact same track list — that is the only way a value stays under its header
+	 * once nodes sit at different depths. Indentation is padding INSIDE the first
+	 * cell, never a margin on the row, which would shear the other columns out of
+	 * alignment as the tree gets deeper.
+	 */
+	gridTemplate: ComputedRef<string>;
 }
 
 export const TREE_CONTEXT: InjectionKey<TreeContext> = Symbol.for("dynamic-ui-tree-context");

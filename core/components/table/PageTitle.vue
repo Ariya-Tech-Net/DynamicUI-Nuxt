@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
 	})
 
 // Framework-agnostic translate (host-provided, falls back to the given string).
-const { tr } = useDynamicUi();
+const { tr, navigate } = useDynamicUi();
 
 // Keep the document title in sync with the page title. `useHead` is Nuxt-only,
 // so we set it directly here to keep core/ framework-independent.
@@ -43,6 +43,35 @@ watchEffect(() => {
 
 const { downloadExport } = useTableExport();
 const isExporting = ref(false);
+
+// The export URL: an explicit prop wins, else fall back to the one the SCHEMA
+// already carries (`table_data.exportUrl`, which TableColumns exposes).
+//
+// The fallback is the point. The button renders only when it has a URL, and every
+// page was expected to hand-wire `:export-url="columns.exportUrl"` — so a backend
+// that had enabled export got no button at all until someone remembered to thread
+// it through. If the schema says the resource is exportable, the button shows.
+const resolvedExportUrl = computed(() => props.exportUrl ?? props.tableColumns?.exportUrl ?? undefined);
+
+// The create button, same deal: an explicit prop wins, else the schema decides. The
+// backend already knows whether this resource can be created and where the create
+// screen lives, so it says so and the button appears — no per-page wiring.
+const resolvedCreateTitle = computed(
+	() => props.createButtonTitle ?? props.tableColumns?.createButtonTitle ?? undefined,
+);
+
+// `addButtonClicked` is ALWAYS emitted, so a host that opens a modal keeps working
+// exactly as before. Navigation happens only when the schema supplies a createUrl —
+// i.e. a backend that hands over a URL is asking for routing, and one that only sets
+// a title is leaving the behaviour to the host.
+const onCreate = () => {
+	emit('addButtonClicked');
+	const url = props.tableColumns?.createUrl;
+	if (url && !props.createButtonTitle)
+	{
+		navigate(url);
+	}
+};
 
 // --- Active filters --------------------------------------------------------
 const activeFilters = computed<ColumnFilter[]>(() => props.filters ?? []);
@@ -86,14 +115,14 @@ const exportFileName = () => {
 
 const handleExport = async () => {
 	emit('export');
-	if (!props.exportUrl)
+	if (!resolvedExportUrl.value)
 	{
 		return;
 	}
 	try
 	{
 		isExporting.value = true;
-		await downloadExport(props.exportUrl, props.exportFilters ?? defaultFilters, exportFileName());
+		await downloadExport(resolvedExportUrl.value, props.exportFilters ?? defaultFilters, exportFileName());
 	}
 	catch (err)
 	{
@@ -129,17 +158,19 @@ const handleExport = async () => {
         </div>
       </div>
       <div class="mt-4 flex flex-wrap items-center gap-2 lg:mt-0">
-        <!-- Host-provided extra buttons -->
+        <!-- Host buttons, BEFORE the built-ins. `#actions` and the default slot are
+             kept as-is for existing pages; `#actions-end` is the one to reach for
+             when a button should sit after create/filter/export. -->
         <slot name="actions" />
         <slot />
 
         <BaseButton
-          v-if="createButtonTitle"
+          v-if="resolvedCreateTitle"
           class="flex"
           variant="primary"
-          @click="$emit('addButtonClicked')">
+          @click="onCreate">
           <BadgePlusIcon class="w-5 h-5 mr-2" />
-          {{ createButtonTitle }}
+          {{ resolvedCreateTitle }}
         </BaseButton>
         <BaseButton
           v-if="isFilterable"
@@ -155,7 +186,7 @@ const handleExport = async () => {
           </span>
         </BaseButton>
         <BaseButton
-          v-if="exportUrl"
+          v-if="resolvedExportUrl"
           class="flex"
           variant="secondary"
           :is-loading="isExporting"
@@ -163,6 +194,9 @@ const handleExport = async () => {
           @click="handleExport">
           <DownloadIcon class="w-5 h-5 " />
         </BaseButton>
+
+        <!-- Host buttons, AFTER the built-ins. -->
+        <slot name="actions-end" />
       </div>
     </div>
 

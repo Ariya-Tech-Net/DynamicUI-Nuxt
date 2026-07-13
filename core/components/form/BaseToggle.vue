@@ -50,18 +50,23 @@ watch(() => props.modelValue, (newVal) => {
   <div class="space-y-1.5 mb-4">
     <label
       v-if="label"
-      class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="block text-center text-sm font-medium text-gray-700 dark:text-gray-200">
       {{ label }}
       <span
         v-if="required"
         class="text-red-500">*</span>
     </label>
 
-    <Toggle
-      v-model="value"
-      class="brand-toggle"
-      :disabled="disabled"
-      :readonly="readonly" />
+    <!-- The switch is a fixed-width control in a grid cell that is usually much
+         wider (a repeatable row sizes its columns off the text inputs beside it), so
+         left-aligned it drifts away from its own header/label. Centre it in its cell. -->
+    <div class="flex justify-center">
+      <Toggle
+        v-model="value"
+        class="brand-toggle"
+        :disabled="disabled"
+        :readonly="readonly" />
+    </div>
 
     <p
       v-if="error"
