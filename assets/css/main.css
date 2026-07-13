@@ -21,6 +21,37 @@
     font-family: "Inter", system-ui, sans-serif;
   }
 
+  /* The native date/time picker button is a hard-coded DARK glyph the browser
+     paints itself — on a dark input it is a black icon on a near-black field, i.e.
+     invisible. It cannot be recoloured (it's a shadow-DOM pseudo-element with no
+     `color`), so invert it in dark mode to get a white one. Applies to date, time,
+     datetime-local and month inputs. Chromium/WebKit only; Firefox renders its own
+     icon that already follows the colour scheme. */
+  .dark input[type="date"]::-webkit-calendar-picker-indicator,
+  .dark input[type="time"]::-webkit-calendar-picker-indicator,
+  .dark input[type="month"]::-webkit-calendar-picker-indicator,
+  .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.75;
+    cursor: pointer;
+  }
+
+  .dark input[type="date"]::-webkit-calendar-picker-indicator:hover,
+  .dark input[type="time"]::-webkit-calendar-picker-indicator:hover,
+  .dark input[type="month"]::-webkit-calendar-picker-indicator:hover,
+  .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+
+  /* Tells the browser to paint its own widgets (the picker popup, spinners) with
+     dark chrome instead of a white panel. */
+  .dark input[type="date"],
+  .dark input[type="time"],
+  .dark input[type="month"],
+  .dark input[type="datetime-local"] {
+    color-scheme: dark;
+  }
+
   /* RTL Support */
   [dir="rtl"] {
     direction: rtl;

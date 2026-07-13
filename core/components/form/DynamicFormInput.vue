@@ -8,6 +8,11 @@ import BaseToggle from './BaseToggle.vue'
 import BaseColorSelector from './BaseColorSelector.vue'
 import BaseTextEditor from './BaseTextEditor.vue'
 import BaseMapInput from './BaseMapInput.vue'
+import BaseOrderableList from './BaseOrderableList.vue'
+import BaseRating from './BaseRating.vue'
+import BaseTagsInput from './BaseTagsInput.vue'
+import BaseRange from './BaseRange.vue'
+import BaseSignaturePad from './BaseSignaturePad.vue'
 
 interface Props {
 	input: IDynamicFormInput
@@ -125,6 +130,64 @@ const colSpanClasses = computed(() => {
       :required="input.required"
       :disabled="input.disabled"
       :readonly="input.readonly"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseRating
+      v-else-if="input.type === 'rating'"
+      :model-value="localValue"
+      :max="input.max"
+      :allow-half="input.allowHalf"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseTagsInput
+      v-else-if="input.type === 'tags'"
+      :model-value="localValue"
+      :suggestions="input.suggestions"
+      :max-tags="input.maxTags"
+      :max-length="input.maxLength"
+      :label="input.label"
+      :placeholder="input.placeholder"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseRange
+      v-else-if="input.type === 'range'"
+      :model-value="localValue"
+      :min="input.min"
+      :max="input.max"
+      :step="typeof input.step === 'string' ? Number(input.step) : input.step"
+      :unit="input.unit"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseSignaturePad
+      v-else-if="input.type === 'signature'"
+      :model-value="localValue"
+      :pen-color="input.penColor"
+      :height="input.height"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseOrderableList
+      v-else-if="input.type === 'orderable_list'"
+      :model-value="localValue"
+      :items="input.items"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
       :error="error"
       :helper="input.helper"
       @update:model-value="handleInput" />

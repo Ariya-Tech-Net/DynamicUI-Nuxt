@@ -35,6 +35,11 @@ export { default as BaseColorSelector } from "./components/form/BaseColorSelecto
 export { default as BaseImageInput } from "./components/form/BaseImageInput.vue";
 export { default as BaseTextEditor } from "./components/form/BaseTextEditor.vue";
 export { default as BaseMapInput } from "./components/form/BaseMapInput.vue";
+export { default as BaseOrderableList } from "./components/form/BaseOrderableList.vue";
+export { default as BaseRating } from "./components/form/BaseRating.vue";
+export { default as BaseTagsInput } from "./components/form/BaseTagsInput.vue";
+export { default as BaseRange } from "./components/form/BaseRange.vue";
+export { default as BaseSignaturePad } from "./components/form/BaseSignaturePad.vue";
 export { default as DynamicFormInput } from "./components/form/DynamicFormInput.vue";
 export { default as DynamicFormContainer } from "./components/form/DynamicFormContainer.vue";
 export { default as DynamicFormComponent } from "./components/form/DynamicFormComponent.vue";
@@ -52,6 +57,20 @@ export { default as TableFilterModal } from "./components/table/TableFilterModal
 export { default as DynamicDeleteModal } from "./components/table/DynamicDeleteModal.vue";
 export { default as PageTitle } from "./components/table/PageTitle.vue";
 
+// --- Cards components ---
+// A cards view of a table: it reads the SAME `table_data`, so filters, sorting,
+// pagination, export and row actions all keep working (NUXT_INTEGRATION.md §3.4).
+// `DynamicCardGrid` is prop-for-prop compatible with `BaseTable` — swap the tag.
+export { default as DynamicCardGrid } from "./components/cards/DynamicCardGrid.vue";
+export { default as DynamicCard } from "./components/cards/DynamicCard.vue";
+
+// --- Tree components ---
+// Named `DynamicTreeComponent` (not `DynamicTree`) because `DynamicTree` is the
+// schema TYPE exported below — same reason `DynamicShowComponent` is named that way.
+export { default as DynamicTreeComponent } from "./components/tree/DynamicTreeComponent.vue";
+export { TREE_CONTEXT } from "./components/tree/treeContext";
+export type { TreeContext } from "./components/tree/treeContext";
+
 // --- Show (read-only detail page) components ---
 // Only the top-level component is public; the leaf renderers (ShowField,
 // ShowKeyValueSection, …) are internal — note `ShowField` is also a TYPE name.
@@ -63,6 +82,10 @@ export { default as BaseDivider } from "./components/base/BaseDivider.vue";
 export { default as BaseErrorMessage } from "./components/base/BaseErrorMessage.vue";
 export { default as BaseModal } from "./components/base/BaseModal.vue";
 export { default as LucideIcon } from "./components/base/LucideIcon.vue";
+export { default as DynamicCell } from "./components/base/DynamicCell.vue";
+// Gold stars out of `max` — shared by the rating input, the `rating` cell and the
+// `rating` show field, so 3-of-5 looks the same everywhere.
+export { default as StarRating } from "./components/base/StarRating.vue";
 
 // --- Map components ---
 // Unlike the rest of the library these read host config via the
@@ -83,6 +106,8 @@ export { default as NotificationsBell } from "./components/notification/Notifica
 export { useDynamicForm } from "./composables/useDynamicForm";
 export { useFormDataConverter } from "./composables/useFormDataConverter";
 export { useTableData } from "./composables/useTableData";
+export { useDragOrder } from "./composables/useDragOrder";
+export type { DropPosition, DropTarget, UseDragOrderOptions } from "./composables/useDragOrder";
 export { useDynamicShow, SHOW_ACTION } from "./composables/useDynamicShow";
 export { useTableExport } from "./composables/useTableExport";
 export { useInputValidator } from "./composables/useInputValidator";
@@ -94,6 +119,19 @@ export { useLeaflet } from "./composables/useLeaflet";
 export { extractLaravelErrors } from "./utils/extractLaravelErrors";
 export { formatDate } from "./utils/formatDate";
 export { notificationLink, isExternalNotificationLink } from "./utils/notificationLink";
+// Cell rendering, shared by table rows / cards / tree nodes.
+export {
+	badgeStyle,
+	brParts,
+	buildRowLink,
+	getActions,
+	isExternalLink,
+	linkTemplate,
+	toInternalPath,
+} from "./utils/columnCell";
+// Flat rows (parent_id) → nested nodes, plus tree search and drop guards.
+export { buildTree, collectIds, findNode, idsToDepth, isAncestor, searchTree } from "./utils/buildTree";
+export type { TreeSearchResult } from "./utils/buildTree";
 
 // --- Push notifications (FCM) --- (browser + Firebase; `firebase` is an
 // optional peer dep, loaded dynamically only when these are called).
@@ -124,4 +162,5 @@ export type { BeforeInstallPromptEvent } from "./utils/pwaInstall";
 export * from "./types/IDynamicForm";
 export * from "./types/SearchableTable";
 export * from "./types/DynamicShow";
+export * from "./types/DynamicTree";
 export * from "./types/AvailableLanguage";

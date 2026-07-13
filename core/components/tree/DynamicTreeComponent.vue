@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import { computed, provide, ref, watch } from "vue";
+import { InboxIcon, LoaderIcon, SearchIcon } from "lucide-vue-next";
+import TreeNode from "./TreeNode.vue";
+import DynamicDeleteModal from "../table/DynamicDeleteModal.vue";
+import { TREE_CONTEXT } from "./treeContext";
+import type { DynamicTree, TreeMove } from "../../types/DynamicTree";
+import type { ColumnAction } from "../../types/SearchableTable";
+import { buildTree, findNode, idsToDepth, isAncestor, searchTree } from "../../utils/buildTree";
+import { useDragOrder } from "../../composables/useDragOrder";
+import { useDynamicUi } from "../../context";
+
+// The tree view (NUXT_INTEGRATION.md §8).
+//
+// It takes the SAME flat rows the table endpoint returns — each carrying a parent
+// key — and nests them here. So the backend needs no recursive resource, no CTE and
+// no new row format; ask it for an UNPAGINATED collection and pass it straight in.
+const props = withDefaults(
+	defineProps<{
+		schema: DynamicTree;
+		/** The flat rows, exactly as the index endpoint returns them. */
+		rows?: Record<string, any>[];
+		loading?: boolean;
+		emptyMessage?: string;
+	}>(),
+	{ rows: () => [] },
+);
+
+const emits = defineEmits<{
+	(e: "dynamicEmit", action: ColumnAction): void;
+	/** A node was dragged. Emitted ALWAYS; also POSTed when `reorderUrl` is set. */
+	(e: "move", move: TreeMove): void;
+	/** A node was deleted, or a move was persisted — the host should refetch. */
+	(e: "refresh"): void;
+}>();
+
+const { tr: t, http, notify } = useDynamicUi();
+
+const query = ref("");
+const expanded = ref<Set<string>>(new Set());
+
+const tree = computed(() => buildTree(props.rows, props.schema.idKey, props.schema.parentKey));
+
+const result = computed(() => searchTree(tree.value, query.value, props.schema.columns));
+const visible = computed(() => result.value.nodes);
+const matched = computed(() => result.value.matched);
+
+// Seed the open nodes from the schema whenever the tree itself changes (first load,
+// or a refetch after a move). Re-deriving on every render would fight the user's
+// clicks, so this only runs when the set of node ids actually changes.
+watch(
+	() => tree.value.map((n) => n.id).join(",") + ":" + props.rows.length,
+	() => {
+		expanded.value = idsToDepth(tree.value, props.schema.defaultExpandDepth ?? 1);
+	},
+	{ immediate: true },
+);
+
+// A search hit deep in the tree is useless if its branches stay shut, so open every
+// ancestor on the path to a match. Merged (not replaced) so manual toggles survive.
+watch(
+	() => result.value.expand,
+	(toOpen) => {
+		if (!toOpen.size) {
+			return;
+		}
+		const next = new Set(expanded.value);
+		toOpen.forEach((id) => next.add(id));
+		expanded.value = next;
+	},
+);
+
+const toggle = (id: string) => {
+	const next = new Set(expanded.value);
+	next.has(id) ? next.delete(id) : next.add(id);
+	expanded.value = next;
+};
+
+// --- Drag: reorder + re-parent -------------------------------------------------
+
+// Refuse to drop a node inside its own subtree. Without this the dragged branch is
+// detached from the tree entirely — it becomes its own parent's ancestor and simply
+// disappears on the next render.
+const canDrop = (dragId: string, targetId: string) => {
+	const dragged = findNode(tree.value, dragId);
+	const target = findNode(tree.value, targetId);
+	return !!dragged && !!target && !isAncestor(dragged, target);
+};
+
+const drag = useDragOrder({ allowInside: true, canDrop });
+
+/** Where does the dragged node land — under which parent, at which index? */
+function resolveMove(dragId: string, targetId: string, position: string): TreeMove | null {
+	const target = findNode(tree.value, targetId);
+	if (!target) {
+		return null;
+	}
+
+	if (position === "inside") {
+		// Dropped ON a node → becomes its last child.
+		return { id: dragId, parent_id: target.id, position: target.children.length };
+	}
+
+	// Dropped BETWEEN nodes → same parent as the target, beside it.
+	const parent = target.parentId === null ? null : findNode(tree.value, target.parentId);
+	const siblings = parent ? parent.children : tree.value;
+	const index = siblings.findIndex((n) => String(n.id) === String(target.id));
+
+	return {
+		id: dragId,
+		parent_id: parent ? parent.id : null,
+		position: position === "before" ? index : index + 1,
+	};
+}
+
+async function onDrop(event: DragEvent) {
+	const dropped = drag.drop(event);
+	if (!dropped) {
+		return;
+	}
+
+	const move = resolveMove(dropped.id, dropped.target.id, dropped.target.position);
+	if (!move) {
+		return;
+	}
+
+	emits("move", move);
+
+	// With a reorderUrl the tree persists the move itself — same principle as
+	// DynamicDeleteModal owning its DELETE — so a host gets working drag-and-drop
+	// with no extra wiring. Without one, the `move` emit above is the whole contract.
+	if (!props.schema.reorderUrl) {
+		return;
+	}
+
+	try {
+		await http(props.schema.reorderUrl, { method: "POST", body: move });
+		notify.success(t("ui.done", "Done"));
+		emits("refresh");
+	}
+	catch {
+		notify.error(t("ui.error", "Something went wrong"));
+		// The move did NOT persist, so the local tree must not keep showing it.
+		emits("refresh");
+	}
+}
+
+// --- Node actions --------------------------------------------------------------
+
+const isDeleteModalOpen = ref(false);
+const deleteLink = ref("");
+
+const onAction = (action: ColumnAction) => {
+	if (action.emitName == "deleteButtonClicked") {
+		deleteLink.value = action.link;
+		isDeleteModalOpen.value = true;
+		return;
+	}
+	emits("dynamicEmit", action);
+};
+
+function onDeleted() {
+	isDeleteModalOpen.value = false;
+	emits("refresh");
+}
+
+provide(TREE_CONTEXT, { expanded, matched, toggle, onAction, onDrop, drag });
+</script>
+
+<template>
+  <div class="ui-table-shell p-3">
+    <div
+      v-if="schema.searchable"
+      class="relative mb-3">
+      <SearchIcon class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <input
+        v-model="query"
+        type="search"
+        class="ui-input ps-9"
+        :placeholder="t('ui.search', 'Search…')">
+    </div>
+
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center gap-3 py-16 text-gray-400">
+      <LoaderIcon class="h-9 w-9 animate-spin text-primary" />
+      <span class="text-sm">{{ t("ui.loading", "Loading…") }}</span>
+    </div>
+
+    <div
+      v-else-if="!visible.length"
+      class="flex flex-col items-center justify-center gap-2 py-16 text-gray-400 dark:text-gray-500">
+      <InboxIcon class="h-10 w-10 opacity-60" />
+      <span class="text-sm">
+        {{ query ? t("ui.no_results", "No matches") : (emptyMessage ?? t("ui.no_data", "No data available")) }}
+      </span>
+    </div>
+
+    <ul v-else>
+      <TreeNode
+        v-for="node in visible"
+        :key="node.id"
+        :node="node"
+        :schema="schema" />
+    </ul>
+
+    <DynamicDeleteModal
+      v-if="isDeleteModalOpen"
+      :is-open="isDeleteModalOpen"
+      :delete-link="deleteLink"
+      @deleted="onDeleted"
+      @close="isDeleteModalOpen = false" />
+  </div>
+</template>

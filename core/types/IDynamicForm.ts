@@ -43,8 +43,21 @@ export interface IDynamicFormInput {
     | "datetime-local" // date + time picker (NUXT_INTEGRATION.md §2)
     | "time" // clock picker, HH:MM, no date
     | "map" // single map widget → submits latField/lngField (NUXT_INTEGRATION.md §2.3)
+    | "orderable_list" // drag-sortable list → submits [{id, index}] (NUXT_INTEGRATION.md §2.6)
+    | "rating" // star rating → submits a number (NUXT_INTEGRATION.md §2.7)
+    | "tags" // free-text chips → submits string[] (NUXT_INTEGRATION.md §2.8)
+    | "range" // slider → submits a number (NUXT_INTEGRATION.md §2.9)
+    | "signature" // signature pad → submits a base64 PNG data URL (NUXT_INTEGRATION.md §2.10)
     | "hidden"; // not rendered; its value is carried through and submitted
-  value?: string | number | boolean | { lat: number; lng: number } | null;
+  value?:
+    | string // also the signature: a `data:` URL when freshly signed, else the stored URL
+    | number // rating, range
+    | boolean
+    | { lat: number; lng: number }
+    | string[] // tags
+    | OrderableListItem[]
+    | OrderedItem[]
+    | null;
   placeholder?: string;
   required?: boolean;
   multiple?: boolean;
@@ -63,6 +76,47 @@ export interface IDynamicFormInput {
   lngField?: string; // form key to submit the chosen longitude under
   zoom?: number; // initial map zoom
   defaultCenter?: { lat: number; lng: number }; // center when there's no marker yet
+  // Orderable list (type: "orderable_list", NUXT_INTEGRATION.md §2.6): the items to
+  // sort. The field submits the ORDER, not the items — see OrderedItem.
+  items?: OrderableListItem[];
+
+  // Rating (type: "rating", §2.7) — `max` stars; `allowHalf` permits 4.5.
+  max?: number;
+  allowHalf?: boolean;
+
+  // Tags (type: "tags", §2.8) — `suggestions` are autocomplete hints, NOT a constraint.
+  suggestions?: string[];
+  maxTags?: number | null;
+  maxLength?: number;
+
+  // Range (type: "range", §2.9) — `step` is shared with the number input above.
+  min?: number;
+  unit?: string;
+
+  // Signature (type: "signature", §2.10).
+  penColor?: string;
+  height?: number;
+}
+
+/** One row of an `orderable_list` — what the backend sends. */
+export interface OrderableListItem {
+  id: string | number;
+  label: string;
+  /** Optional second line. */
+  description?: string;
+  /** Optional leading thumbnail. */
+  image?: string;
+}
+
+/**
+ * What an `orderable_list` SUBMITS: the id of each item and its 0-based position,
+ * in the order the user arranged them. Sending the positions explicitly (rather
+ * than relying on array order) means the payload survives any re-serialisation
+ * between here and the database.
+ */
+export interface OrderedItem {
+  id: string | number;
+  index: number;
 }
 
 export interface IDynamicFormData {

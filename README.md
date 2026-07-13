@@ -364,10 +364,57 @@ onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
 }
 ```
 
-Input `type`s: `string | number | email | password | tel | url | textarea | select |
-multi-select | file | image | color | boolean | date | datetime-local`.
+Input `type`s: `string | number | email | password | tel | url | textarea | textEditor |
+select | multi-select | file | image | color | boolean | date | datetime-local | time |
+map | orderable_list | hidden`.
 A `select`/`multi-select` may use static `options` or remote search via
 `allowedValues.search_url` (the library calls `http(search_url, { query: { keyword } })`).
+
+### Orderable list (`type: "orderable_list"`)
+
+A drag-sortable list. The backend sends the **items**; the field submits the **order**
+— an array of `{ id, index }` (NUXT_INTEGRATION.md §2.6):
+
+```jsonc
+// schema
+{ "name": "order", "type": "orderable_list", "label": "Category order",
+  "items": [ { "id": 7, "label": "Drinks", "description": "12 products" },
+             { "id": 3, "label": "Food" } ] }
+
+// submitted
+{ "order": [ { "id": 3, "index": 0 }, { "id": 7, "index": 1 } ] }
+```
+
+The index is sent explicitly rather than implied by array position — array order
+survives neither a PHP associative array nor a queue round-trip reliably, and a sort
+column is not where you want to discover that.
+
+Rows can also be moved with **up/down buttons**, not only by dragging: HTML5
+drag-and-drop never fires on touch, so a drag-only list is unusable on a phone and
+unreachable from a keyboard. `BaseOrderableList` is also exported standalone if you
+want it outside a dynamic form.
+
+### Rating, tags, range, signature
+
+| `type` | Submits | Notes |
+|---|---|---|
+| `rating` | a number | `max` stars (default 5), `allowHalf` for 4.5. Clicking the current score clears it — otherwise an optional rating can never be emptied once touched. |
+| `tags` | `string[]` | Free-text chips. `suggestions` are hints, **not** a constraint — when the options are known, use a `multiple` select. Enter/comma commits, Backspace deletes the last, dupes are folded case-insensitively. |
+| `range` | a number | `min`/`max`/`step`/`unit`. Uses `accent-primary`, so the native slider follows the brand in light, dark and RTL for free. |
+| `signature` | a base64 PNG data URL | Pointer events → mouse, finger and stylus in one path. Canvas is sized to `devicePixelRatio`, or the archived PNG is permanently blurry on a retina screen. |
+
+Each is also exported standalone (`BaseRating`, `BaseTagsInput`, `BaseRange`,
+`BaseSignaturePad`).
+
+**The signature's edit story is the part to know.** On edit, `value` is the *stored
+URL*, not a data URL, and the pad shows it behind a "Sign again" button. Only a
+freshly-drawn signature comes back with a `data:` prefix — which is exactly how the
+backend tells "untouched" from "re-signed" (NUXT_INTEGRATION.md §2.10). Validate it as
+a plain string, or an unchanged edit fails for no reason.
+
+Every bound is enforced **server-side too**. The widgets only shape what a user can do;
+the request body is JSON a client can post anything into — a rating of `999`, a 10MB
+tag. See the PHP README.
 
 ---
 
@@ -459,8 +506,124 @@ schema, **or** omit it and provide a `#rows` slot to render your own `<tr>`s.
 }
 ```
 
-`display_type`: `string | link | badge | boolean | number | color | date | actions`.
-Export downloads `GET <exportUrl>` as a blob via `useTableExport().downloadExport`.
+`display_type`: `string | link | badge | boolean | toggle | rating | number | color |
+date | actions`.
+
+- **`rating`** — filled stars out of `max` (default 5). 3 of 5 renders as **three gold
+  stars and two gray**. Gold rather than the brand colour: a rating is a universal
+  gold-star convention, and tinting it with the brand reads as decoration, not a score.
+- **`toggle`** — the same boolean a `boolean` column shows as a Yes/No pill, but a
+  **switch you can flip**. With a `linkAddress` the cell POSTs `{ value }` there itself
+  (`:id` substituted from the row) and persists with no host wiring; without one it
+  emits `toggleChanged`. The flip is optimistic and **reverted on failure** — a switch
+  left flipped after a failed request tells the user it saved when it didn't.
+
+Neither changes `type`, so a rating column still filters/sorts as a number and a toggle
+keeps its Yes/No filter. Both work in rows, cards **and** tree nodes, because all three
+share `DynamicCell`.
+
+**Export.** The button lives on `PageTitle`, not on `BaseTable`, and it renders only
+when it is given a URL — so pass the one the schema carries:
+
+```vue
+<PageTitle
+  :page-title="t('products.title')"
+  :export-url="columns?.exportUrl"                      <!-- from table_data.exportUrl -->
+  :export-filters="tableData?.filters"                  <!-- so the export matches the view -->
+  :filters="tableData?.filters.tableFilters"
+  :table-columns="columns"
+  @filter-button-clicked="filterOpen = true" />
+```
+
+It downloads `GET <exportUrl>` as a blob via `useTableExport().downloadExport`.
+Backend side, `enableExport(true)` alone is **not** enough — call
+`->exportUrl(route(...))`, which sets both. Enabling export without a URL leaves the
+frontend with nothing to fetch, and the button stays hidden.
+
+Every cell is rendered by **`DynamicCell`**, which owns the whole `display_type`
+dispatch. Cards and tree nodes render the same component, so a badge, link or boolean
+looks identical in all three — and a new `display_type` is a one-file change.
+
+### Cards view (same table, re-slotted)
+
+A cards view is **not a second schema and not a second endpoint**. `DynamicCardGrid`
+is prop-for-prop identical to `BaseTable` and reads the same `table_data` and the same
+rows — so filtering, sorting, pagination, export and row actions keep working, and you
+switch views by swapping the tag:
+
+```vue
+<DynamicCardGrid
+  :table-columns="columns"
+  :table-data="tableData"
+  :table-content="rows"
+  :loading="loading"
+  :is-filter-modal-open="filterOpen"
+  @close-filter-modal="filterOpen = false"
+  @dynamic-emit="onRowAction" />
+```
+
+A table ⇄ cards toggle is then just `<BaseTable v-if="!asCards" … /><DynamicCardGrid v-else … />`,
+with `columns.enableCards` telling you whether the backend offers one.
+
+Columns declare where they land via `card_slot` — `title`, `subtitle`, `image`,
+`badge`, `body`, `footer`, `hidden` (NUXT_INTEGRATION.md §3.4). **A column with no
+slot still renders** as a labelled body field and the first one is promoted to the
+title, so an un-annotated table produces usable cards with no backend change at all.
+A `title` column carrying a `linkAddress` makes the whole card clickable.
+
+Override the density with `grid-class` (default: 1 / 2 / 3 / 4 columns responsive).
+
+### Tree view (hierarchies)
+
+`DynamicTreeComponent` renders categories, menus, org charts. It takes the **flat rows
+the index endpoint already returns** — each with a `parent_id` — and nests them itself,
+so there is no recursive resource and no new row format. Serve them **unpaginated**:
+the whole tree is built at once (a paginated tree would re-root children whose parent
+sits on another page).
+
+```vue
+<script setup lang="ts">
+import { DynamicTreeComponent } from "@ariyatech/dynamic-ui";
+import type { DynamicTree } from "@ariyatech/dynamic-ui";
+
+const schema = ref<DynamicTree>();
+const rows = ref<Record<string, any>[]>([]);
+
+async function load() {
+  const meta = await myApi("/admin/categories/tree-data");
+  schema.value = meta.tree_data;
+  const res = await myApi("/admin/categories", { query: { per_page: 0 } }); // unpaginated
+  rows.value = res.categories.data;
+}
+onMounted(load);
+</script>
+
+<template>
+  <DynamicTreeComponent
+    :schema="schema"
+    :rows="rows"
+    :loading="loading"
+    @dynamic-emit="onNodeAction"
+    @refresh="load" />
+</template>
+```
+
+It gives you, from the schema alone:
+
+- **expand / collapse**, seeded from `defaultExpandDepth` (`-1` = expand all);
+- **search** — a hit keeps its ancestor chain and auto-expands it, because matching a
+  leaf four levels down is useless if the branches stay shut;
+- **schema-driven node columns** — the same `display_type` dispatch as a table row, so
+  nodes carry badges, links and an actions column (`deleteButtonClicked` opens the
+  built-in delete modal, exactly as in a table);
+- **drag to re-order and re-parent** when `reorderable`. On drop it POSTs
+  `{ id, parent_id, position }` to `reorderUrl` itself and emits `refresh`; with no
+  `reorderUrl` it just emits `move` and you persist it. It refuses to drop a node into
+  its own subtree — that would detach the branch from every root and the subtree would
+  silently vanish.
+
+Orphan rows (parent filtered out) and cycles in the data are promoted to roots rather
+than dropped, so bad data degrades instead of disappearing.
 
 ---
 
@@ -621,16 +784,26 @@ via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
 **Form components:** `DynamicFormComponent`, `DynamicFormContainer`,
 `DynamicFormInput`, `DynamicTabbedFormComponent`, `BaseInput`, `BaseSelect`,
 `BaseToggle`, `BaseColorSelector`, `BaseImageInput`, `BaseTextEditor`,
-`BaseMapInput`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
+`BaseMapInput`, `BaseOrderableList`, `BaseRating`, `BaseTagsInput`, `BaseRange`,
+`BaseSignaturePad`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
 `LanguagesTapSelector`.
 
 **Table components:** `BaseTable`, `BasePaginator`, `BaseFilters`,
 `DynamicTableRow`, `TableFilterModal`, `DynamicDeleteModal`, `PageTitle`.
 
+**Cards components:** `DynamicCardGrid`, `DynamicCard` — the same `table_data`,
+rendered as cards (§5).
+
+**Tree components:** `DynamicTreeComponent` (+ `TREE_CONTEXT`, type `TreeContext`).
+Named `…Component` because `DynamicTree` is the schema **type**, same as
+`DynamicShowComponent`.
+
 **Show components:** `DynamicShowComponent`.
 
 **Base components:** `BaseBadge`, `BaseDivider`, `BaseErrorMessage`, `BaseModal`,
-`LucideIcon`.
+`LucideIcon`, `DynamicCell` (the shared `display_type` renderer used by rows, cards
+and tree nodes), `StarRating` (gold stars out of `max` — shared by the rating input,
+the `rating` cell and the `rating` show field).
 
 **Map components:** `MapPicker`, `MapView`, `MapPickerFree`, `MapViewFree`,
 `MapTracker`.
@@ -639,10 +812,15 @@ via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
 
 **Composables:** `useDynamicForm`, `useFormDataConverter`, `useTableData`,
 `useDynamicShow` (+ `SHOW_ACTION`), `useTableExport`, `useInputValidator`,
-`useModal`, `useGoogleMaps` (+ `parseLatLng`), `useLeaflet`.
+`useModal`, `useGoogleMaps` (+ `parseLatLng`), `useLeaflet`, `useDragOrder`
+(the drag engine behind the tree and the orderable list; types `DropPosition`,
+`DropTarget`, `UseDragOrderOptions`).
 
 **Utils:** `extractLaravelErrors`, `formatDate`, `notificationLink` /
-`isExternalNotificationLink`.
+`isExternalNotificationLink`; cell helpers `badgeStyle`, `brParts`, `buildRowLink`,
+`getActions`, `isExternalLink`, `linkTemplate`, `toInternalPath`; tree helpers
+`buildTree`, `searchTree`, `idsToDepth`, `isAncestor`, `findNode`, `collectIds`
+(+ type `TreeSearchResult`).
 
 **Push notifications (FCM):** `enableFcm`, `getFcmTokenIfPermitted`,
 `initFcmForeground`, `registerFcmSw`, `fcmToken`, `fcmPermission`,

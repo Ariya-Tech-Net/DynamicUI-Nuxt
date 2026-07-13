@@ -80,18 +80,46 @@
   @apply text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200;
 }
 
-.multiselect__option--highlight,
-.multiselect__option--highlight::after {
+/* The highlighted (hovered / arrow-keyed) option.
+ *
+ * vue-multiselect hard-codes Vue green (#41b883) here, and beating it needs more
+ * care than it looks:
+ *
+ *   • the vendor rule is `.multiselect__option--highlight` — same specificity as a
+ *     bare override, so ours only wins on source order, which is fragile;
+ *   • the vendor also colours `:after` (single colon) — a `::after`-only override
+ *     leaves the "Press enter to select" hint green;
+ *   • worse, `.dark .multiselect__option` further down is (0,2,0) and OUT-SPECIFIES
+ *     a bare `.multiselect__option--highlight` (0,1,0) — so in dark mode the
+ *     highlight was being repainted gray and the accent vanished entirely.
+ *
+ * Scoping under `.multiselect` makes these (0,2,0)/(0,3,0), which beats the vendor
+ * rule, the `.dark` rule, and any source-order accident. */
+.multiselect .multiselect__option--highlight,
+.multiselect .multiselect__option--highlight::after,
+.multiselect .multiselect__option--highlight:after,
+.dark .multiselect .multiselect__option--highlight,
+.dark .multiselect .multiselect__option--highlight::after {
   @apply bg-primary text-white;
 }
 
-.multiselect__option--selected {
-  @apply bg-primary/10 font-semibold text-primary dark:bg-primary/20 dark:text-primary-light;
+.multiselect .multiselect__option--selected {
+  @apply bg-primary/10 font-semibold text-primary;
 }
 
-.multiselect__option--selected.multiselect__option--highlight,
-.multiselect__option--selected.multiselect__option--highlight::after {
+/* Highlighted AND already selected ⇒ "press enter to REMOVE". Red is deliberate:
+   it is the one place the control means "this click destroys something", so it must
+   not read as the primary/confirm accent. */
+.multiselect .multiselect__option--selected.multiselect__option--highlight,
+.multiselect .multiselect__option--selected.multiselect__option--highlight::after,
+.multiselect .multiselect__option--selected.multiselect__option--highlight:after {
   @apply bg-red-500 text-white;
+}
+
+/* The remaining vendor greens: the loading spinner and the chip's remove-hover. */
+.multiselect .multiselect__spinner::before,
+.multiselect .multiselect__spinner::after {
+  border-top-color: rgb(var(--c-primary));
 }
 
 .multiselect--disabled {
@@ -123,11 +151,14 @@
   @apply border-gray-700 bg-gray-800;
 }
 
-.dark .multiselect__option {
+/* Base (non-highlighted) options only. `:not(--highlight)` is load-bearing: this
+   selector is (0,2,0) and would otherwise out-specify the highlight rule above and
+   paint the accent gray in dark mode. */
+.dark .multiselect__option:not(.multiselect__option--highlight) {
   @apply bg-gray-800 text-gray-200;
 }
 
-.dark .multiselect__option--selected {
+.dark .multiselect__option--selected:not(.multiselect__option--highlight) {
   @apply bg-primary/20 text-primary-light;
 }
 

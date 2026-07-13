@@ -24,9 +24,14 @@ const props = withDefaults(defineProps<Props>(), {
   maxVisiblePages: 5,
 });
 
+// `update:itemsPerPage`, NOT `update:ItemsPerPage`. A parent writes
+// `@update:items-per-page`, which the template compiler camelizes to the prop
+// `onUpdate:itemsPerPage` — an emit of `update:ItemsPerPage` resolves to
+// `onUpdate:ItemsPerPage` and matches nothing, so rows-per-page silently never
+// reached the parent.
 const emit = defineEmits<{
   (e: "update:currentPage", value: number): void;
-  (e: "update:ItemsPerPage", value: number): void;
+  (e: "update:itemsPerPage", value: number): void;
 }>();
 
 const totalPages = computed(() =>
@@ -87,7 +92,7 @@ const itemsPerPageRef = ref(props.itemsPerPage);
 watch(() => props.itemsPerPage, (val) => { itemsPerPageRef.value = val; });
 watch(itemsPerPageRef, (val) =>
 {
-  emit("update:ItemsPerPage", Number(val));
+  emit("update:itemsPerPage", Number(val));
   // Jump back to the first page so the new page size starts cleanly.
   if (props.currentPage !== 1)
   {

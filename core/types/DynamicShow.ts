@@ -16,6 +16,7 @@ export type ShowFieldType =
 	| "phone"
 	| "color"
 	| "tags"
+	| "rating" // filled stars out of `max`; value is a number (3 of 5 ⇒ 3 gold, 2 gray)
 	| "html"
 	| "map"; // read-only map pin; value is { lat, lng } (§6.3)
 
@@ -28,6 +29,7 @@ export interface ShowField {
 	badge?: BadgePair; // when type = 'badge'
 	href?: string; // when type = 'link'
 	currency?: string; // when type = 'money' — appended to the formatted amount
+	max?: number; // when type = 'rating' — how many stars (default 5)
 	colSpan?: number;
 }
 

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { ShowField } from "../../types/DynamicShow";
 import LucideIcon from "../base/LucideIcon.vue";
+import StarRating from "../base/StarRating.vue";
 import MapTracker from "../map/MapTracker.vue";
 import { useDynamicUi } from "../../context";
 
@@ -53,6 +54,11 @@ const badgeStyle = computed(() =>
 
 const tags = computed(() => (Array.isArray(value.value) ? (value.value as unknown[]) : []));
 
+// A boolean's value is a two-word pill — stacking it under its own label wastes a
+// whole row and reads as a heading with nothing under it. Put the two on one line
+// (label start, value end) instead of the default label-above-value block.
+const isInline = computed(() => !props.bare && props.field.type === "boolean");
+
 // External = absolute http(s) URL on a different origin (open in a new tab).
 const isExternal = (href?: string) =>
 	!!href &&
@@ -84,11 +90,12 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
 </script>
 
 <template>
-  <div :class="bare ? '' : 'space-y-1'">
+  <div :class="bare ? '' : (isInline ? 'flex items-center justify-between gap-3' : 'space-y-1')">
     <!-- Label -->
     <div
       v-if="!bare"
-      class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+      class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500"
+      :class="isInline ? 'shrink-0' : ''">
       <LucideIcon
         v-if="field.icon"
         :name="field.icon"
@@ -176,6 +183,13 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
             :style="{ backgroundColor: String(value) }" />
           <span class="tabular-nums">{{ value }}</span>
         </span>
+
+        <!-- rating -->
+        <StarRating
+          v-else-if="field.type === 'rating'"
+          :value="value as number"
+          :max="field.max ?? 5"
+          show-value />
 
         <!-- tags -->
         <span

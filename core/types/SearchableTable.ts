@@ -21,13 +21,35 @@ export type AllowedSearchMethod =
     | 'ends_with';
 
 type ColumnType = 'string' | 'number' | 'select' | 'date';
-type ColumnDisplayType = 'string' | 'link' | 'badge' | 'boolean' | 'number' | 'color' | 'date' | 'actions';
+type ColumnDisplayType =
+    | 'string'
+    | 'link'
+    | 'badge'
+    | 'boolean'  // a Yes/No pill
+    | 'toggle'   // a switch — same underlying boolean, rendered as a control
+    | 'rating'   // filled stars out of `max` (3 of 5 ⇒ 3 gold, 2 gray)
+    | 'number'
+    | 'color'
+    | 'date'
+    | 'actions';
 
 // Badge colours arrive as hex pairs (see doc/NUXT_INTEGRATION.md §3.1.1).
 export interface BadgePair {
     background_color: string;
     text_color: string;
 }
+
+/**
+ * Where a column lands when the SAME `table_data` is rendered as cards instead of
+ * rows (NUXT_INTEGRATION.md §3.4). A cards view is not a second schema — it is the
+ * table's columns re-slotted, so filters/sorting/pagination/export/actions all keep
+ * working untouched and a page can toggle table ⇄ cards with no backend change.
+ *
+ * A column with no `card_slot` still shows on the card as a labelled `body` field
+ * (unless `show_in_table` is false), so an existing table renders as cards with
+ * zero backend edits — declaring slots just makes it look intentional.
+ */
+export type CardSlot = 'title' | 'subtitle' | 'image' | 'badge' | 'body' | 'footer' | 'hidden';
 
 export interface TableColumn {
     search_key: string;
@@ -54,11 +76,32 @@ export interface TableColumn {
     // `badge_colors` optionally overrides it per cell value (e.g. status colours).
     badge?: BadgePair;
     badge_colors?: Record<string, BadgePair>;
+
+    // Cards view only — which slot of the card this column renders into (§3.4).
+    // Absent ⇒ it falls through to the card body as a labelled field.
+    card_slot?: CardSlot;
+
+    // display_type "rating" — how many stars in total (default 5).
+    max?: number;
 }
 
 export interface DefaultSort {
     column: string | null;
     direction: 'asc' | 'desc';
+}
+
+/**
+ * The columns of a card, grouped by slot. `body`/`footer` keep schema order; the
+ * single-valued slots take the FIRST column that claims them.
+ */
+export interface CardSlots {
+    title?: TableColumn;
+    subtitle?: TableColumn;
+    image?: TableColumn;
+    badge?: TableColumn;
+    body: TableColumn[];
+    footer: TableColumn[];
+    actions?: TableColumn;
 }
 
 // The `table_data` object returned by `indexTableData` (see NUXT_INTEGRATION.md §3).
@@ -68,6 +111,10 @@ export interface DynamicTable {
     perPage: number;
     searchable: boolean;
     enableExport: boolean;
+    exportUrl?: string | null;
+    // The backend offers this resource as cards too (§3.4) — a page may show a
+    // table ⇄ cards toggle. Cards render from these same columns regardless.
+    enableCards?: boolean;
 }
 
 export interface ITableColumns {
@@ -76,7 +123,10 @@ export interface ITableColumns {
     perPage: number
     searchable: boolean
     enableExport: boolean
+    exportUrl?: string | null
+    enableCards: boolean
     getHeaderColumns: (hasActions?: boolean) => TableColumn[]
+    getCardSlots: () => CardSlots
 }
 
 export class TableColumns implements ITableColumns {
@@ -85,6 +135,8 @@ export class TableColumns implements ITableColumns {
     public perPage = 20;
     public searchable = false;
     public enableExport = false;
+    public exportUrl: string | null = null;
+    public enableCards = false;
 
     /**
      * Accepts the new `table_data` object ({ columns, defaultSort, perPage, ... })
@@ -106,6 +158,8 @@ export class TableColumns implements ITableColumns {
             this.perPage = table.perPage ?? this.perPage;
             this.searchable = table.searchable ?? this.searchable;
             this.enableExport = table.enableExport ?? this.enableExport;
+            this.exportUrl = table.exportUrl ?? this.exportUrl;
+            this.enableCards = table.enableCards ?? this.enableCards;
         }
         else
         {
@@ -116,6 +170,50 @@ export class TableColumns implements ITableColumns {
 
     getHeaderColumns(): TableColumn[] {
         return Object.values(this.columns).filter(column => column.show_in_table);
+    }
+
+    /**
+     * Group the columns into card slots (§3.4). Columns that declare no `card_slot`
+     * fall through to the body, so a table with no card metadata at all still
+     * renders as sensible cards — the first text column becomes the title.
+     */
+    getCardSlots(): CardSlots {
+        const slots: CardSlots = { body: [], footer: [] };
+        const unslotted: TableColumn[] = [];
+
+        for (const column of Object.values(this.columns))
+        {
+            if (column.has_action)
+            {
+                slots.actions ??= column;
+                continue;
+            }
+            if (!column.show_in_table || column.card_slot === 'hidden')
+            {
+                continue;
+            }
+
+            switch (column.card_slot)
+            {
+                case 'title':    slots.title ??= column; break;
+                case 'subtitle': slots.subtitle ??= column; break;
+                case 'image':    slots.image ??= column; break;
+                case 'badge':    slots.badge ??= column; break;
+                case 'footer':   slots.footer.push(column); break;
+                case 'body':     slots.body.push(column); break;
+                default:         unslotted.push(column); break;
+            }
+        }
+
+        // No explicit title: promote the first unslotted column so an un-annotated
+        // table still produces a card with a heading rather than a bag of fields.
+        if (!slots.title && unslotted.length)
+        {
+            slots.title = unslotted.shift();
+        }
+        slots.body.push(...unslotted);
+
+        return slots;
     }
 }
 
