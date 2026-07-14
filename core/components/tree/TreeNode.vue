@@ -30,15 +30,22 @@ const isMatch = computed(() => ctx.matched.value.has(nodeId.value));
 
 const hint = computed(() => ctx.drag.dropHint(nodeId.value));
 
-// Depth shading. The tint is a CSS variable (dark ink on light surfaces, light ink
-// on dark ones — see .dui-tree in the stylesheet), so one rule works in both themes.
-// Capped, or a deep branch bottoms out at solid black.
+// Depth shading. The ink is a CSS variable (dark on light surfaces, light on dark —
+// see `.dui-tree` in the stylesheet), so one rule tints correctly in both themes.
+// Capped, or a deep branch bottoms out at solid black (or solid white).
+//
+// Applied as a background-IMAGE, not a background-color. An inline background-color
+// beats the `hover:bg-*` class outright, so every tinted row — i.e. every child — lost
+// its hover highlight entirely. A background image paints ABOVE the background colour,
+// and this one is translucent, so the hover colour shows through beneath it and both
+// survive.
 const tint = computed(() => {
 	if (!props.node.depth) {
 		return undefined;
 	}
-	const alpha = Math.min(props.node.depth * 0.035, 0.14);
-	return `rgb(var(--dui-tree-tint) / ${alpha})`;
+	const alpha = Math.min(props.node.depth * 0.03, 0.1);
+	const ink = `rgb(var(--dui-tree-tint) / ${alpha})`;
+	return `linear-gradient(${ink}, ${ink})`;
 });
 
 // Indentation lives INSIDE the first cell. Putting it on the row would push every
@@ -53,13 +60,13 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
          the same cell padding the header uses — so the tree reads as a table whose
          rows happen to nest. -->
     <div
-      class="group relative grid items-center border-b border-gray-100 py-2 transition dark:border-white/5"
+      class="group relative grid items-center border-b border-gray-100 py-2 text-sm text-gray-700 transition dark:border-white/10 dark:text-gray-200"
       :class="[
-        ctx.drag.isDragging(nodeId) ? 'opacity-40' : 'hover:bg-primary/5',
+        ctx.drag.isDragging(nodeId) ? 'opacity-40' : 'hover:bg-primary/10 dark:hover:bg-primary/15',
         isMatch ? 'ring-1 ring-inset ring-primary/40' : '',
         hint === 'inside' ? 'ring-2 ring-inset ring-primary/60' : '',
       ]"
-      :style="{ gridTemplateColumns: ctx.gridTemplate.value, backgroundColor: tint }"
+      :style="{ gridTemplateColumns: ctx.gridTemplate.value, backgroundImage: tint }"
       :draggable="schema.reorderable"
       @dragstart="ctx.drag.start($event, nodeId)"
       @dragover="ctx.drag.over($event, nodeId)"
@@ -106,21 +113,24 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
       </div>
 
-      <!-- Remaining columns. `px-3` is the SAME padding the header cells use — that
-           is what makes a value sit under its own header rather than near it. -->
+      <!-- Remaining columns. `px-3 text-start` is EXACTLY what the header cells use —
+           same padding, same alignment — which is the only way a value sits under its
+           own header instead of merely near it. -->
       <div
         v-for="column in ctx.columns.value.slice(1)"
         :key="column.search_key"
-        class="min-w-0 truncate px-3 text-sm">
+        class="min-w-0 truncate px-3 text-start">
         <DynamicCell
           :entity="node.row"
           :column="column"
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
       </div>
 
+      <!-- Actions stay VISIBLE. Hiding them until hover makes them undiscoverable —
+           and unreachable entirely on a touch device, which has no hover at all. -->
       <div
         v-if="ctx.actionColumn.value"
-        class="flex justify-end px-3 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+        class="flex items-center px-3 text-start">
         <DynamicCell
           :entity="node.row"
           :column="ctx.actionColumn.value"

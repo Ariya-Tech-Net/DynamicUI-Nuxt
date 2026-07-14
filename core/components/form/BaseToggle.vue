@@ -50,7 +50,7 @@ watch(() => props.modelValue, (newVal) => {
   <div class="space-y-1.5 mb-4">
     <label
       v-if="label"
-      class="block text-center text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="block text-start text-sm font-medium text-gray-700 dark:text-gray-200">
       {{ label }}
       <span
         v-if="required"

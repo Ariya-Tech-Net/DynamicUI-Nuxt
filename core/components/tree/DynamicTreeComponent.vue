@@ -252,28 +252,36 @@ provide(TREE_CONTEXT, {
            shared context), so a value always sits under its own header no matter how
            deep its node is. The first header is offset by the width of the grip +
            chevron that precede the first cell's value. -->
+      <!-- No background of its own: `.table-header` already carries the themed gradient
+           (and its dark-mode variant), and painting a second surface underneath it made
+           the header double-tinted and muddy in dark mode. The theme class owns the
+           look, exactly as it does for a real table. -->
       <div
-        class="grid items-center border-b-2 border-gray-200 bg-gray-50/80 dark:border-white/10 dark:bg-white/5"
+        class="grid items-center overflow-hidden rounded-t-lg"
         :style="{ gridTemplateColumns: gridTemplate }">
         <!-- The first header is inset by the EXACT width of the affordances that
              precede the first cell's value on a row (grip + chevron + their gaps),
              computed from the same numbers rather than eyeballed — otherwise the
              header sits a few pixels off its own column and the whole thing reads
              as broken. -->
+        <!-- `!px-3 text-start` on every header, matching the row cells exactly.
+             `.table-header` ships `px-6`, but the rows use `px-3` — a 24px vs 12px
+             gutter is precisely why the headers sat off to one side of their own
+             columns. Same padding, same alignment, or they cannot line up. -->
         <div
-          class="table-header !px-0"
+          class="table-header !px-0 text-start"
           :style="{ paddingInlineStart: firstHeaderInset }">
           {{ columns[0]?.display_name }}
         </div>
         <div
           v-for="column in columns.slice(1)"
           :key="column.search_key"
-          class="table-header">
+          class="table-header !px-3 text-start">
           {{ column.display_name }}
         </div>
         <div
           v-if="actionColumn"
-          class="table-header text-end">
+          class="table-header !px-3 text-start">
           {{ actionColumn.display_name }}
         </div>
       </div>

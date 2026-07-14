@@ -12,6 +12,45 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.0] — 2026-07-14
+
+The stable release of everything in the `1.1.0-beta.*` line. No code changes since
+`beta.3` other than the fixes below; the beta entries are kept for history.
+
+### Headline
+
+- **Cards view** (`DynamicCardGrid`) — the same `table_data`, re-slotted. Not a second
+  schema or endpoint, so filters, sorting, pagination, export and row actions keep
+  working and a page toggles table ⇄ cards by swapping the tag.
+- **Tree view** (`DynamicTreeComponent`) — nests the flat rows the index endpoint already
+  returns, with headers, search, drag re-order/re-parent, and depth shading.
+- **New form inputs**: `orderable_list`, `rating`, `tags`, `range`, `signature`, `phone`.
+- **New cell renderers**: `rating` and `toggle`, plus **inline cell editing**.
+- **One cell renderer** (`DynamicCell`) shared by rows, cards and tree nodes, so a value
+  looks the same everywhere and a new `display_type` is a one-file change.
+
+### Fixed since beta.3
+
+- **`BaseToggle`'s label was centred** (`text-center`, pre-existing) while every other
+  input's label is start-aligned, so a toggle's caption never lined up with its column.
+- **Tree in dark mode.** Tree rows never used `.table-cell`, so they inherited **no text
+  colour** — dark text on a dark panel. They now carry the same colours and hover the
+  table's rows do.
+- **Tree depth tint killed the hover highlight.** It was an inline `background-color`,
+  which beats the `hover:bg-*` class outright, so every tinted row (i.e. every child) lost
+  its hover entirely. It is now a translucent `background-image`, which paints *above* the
+  background colour — so the hover colour shows through beneath it and both survive.
+- **Tree headers did not line up with their columns.** `.table-header` ships `px-6` while
+  the row cells use `px-3`; a 24px vs 12px gutter is exactly why the headers sat off to one
+  side. Both now use `px-3 text-start`.
+- **Tree actions were hover-only** (`opacity-0 group-hover:opacity-100`), which made them
+  undiscoverable — and unreachable entirely on touch, which has no hover. They are always
+  visible.
+- The tree header no longer paints its own background *under* `.table-header`'s gradient,
+  which made it double-tinted and muddy in dark mode.
+
+---
+
 ## [1.1.0-beta.3] — 2026-07-14
 
 ### Fixed
