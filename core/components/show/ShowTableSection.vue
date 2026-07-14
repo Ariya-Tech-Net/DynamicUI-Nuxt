@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { inject } from "vue";
 import type {
+	ShowAction,
 	ShowColumn,
 	ShowField as ShowFieldType,
 	ShowTableSection,
 } from "../../types/DynamicShow";
+import type { ColumnAction } from "../../types/SearchableTable";
 import ShowField from "./ShowField.vue";
 import ShowActionButton from "./ShowActionButton.vue";
 import LucideIcon from "../base/LucideIcon.vue";
+import { getActions } from "../../utils/columnCell";
+import { SHOW_ACTION } from "../../composables/useDynamicShow";
 
 defineProps<{ section: ShowTableSection }>();
 
@@ -15,14 +20,39 @@ defineProps<{ section: ShowTableSection }>();
 // host can act on it (e.g. open a per-product form). Bubbles to the host.
 const emit = defineEmits<{ cellEmit: [name: string, value: unknown, row: Record<string, unknown>] }>();
 
+// The show page's shared action handler (provided by DynamicShowComponent). It
+// already knows the delete flow — `deleteButtonClicked` opens the confirm modal and
+// refreshes the page — so an actions cell routes straight through it instead of
+// re-implementing any of that here.
+const runAction = inject(SHOW_ACTION, () => {});
+
+// An actions column: either declared as `type: "actions"`, OR a column whose cell
+// value is action-shaped. The second half self-heals an older payload that put a
+// ColumnAction[] in a plain text column (which used to render as raw JSON) — the
+// same "never stringify a structure" rule DynamicCell follows.
+const looksLikeActions = (value: unknown): boolean => {
+	const list = getActions(value as any);
+	return list.length > 0 && list.every((a) => a && (a.link != null || a.emitName != null));
+};
+const isActionsCell = (col: ShowColumn, row: Record<string, unknown>): boolean =>
+	col.type === "actions" || (col.type === "text" && looksLikeActions(row[col.key]));
+
+// A ColumnAction ({link, emitName, iconName, label, tailwindClasses}) is shape-
+// compatible with the ShowAction the handler reads (emitName / link), so it can be
+// passed straight through.
+const cellActions = (col: ShowColumn, row: Record<string, unknown>): ColumnAction[] =>
+	getActions(row[col.key] as any);
+const trigger = (action: ColumnAction) => runAction(action as unknown as ShowAction);
+
 // Turn a (column, row) pair into a bare ShowField so the cell reuses every
 // ShowField renderer. Badge colours come from the column's badge_colors map; a
 // `link` column resolves its ":id" URL template against the row's `id`; a `money`
-// column carries its currency.
+// column carries its currency; a `rating` column its star count.
 const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType => ({
 	label: col.label,
 	value: row[col.key],
 	type: col.type,
+	max: col.type === "rating" ? (col.max ?? 5) : undefined,
 	currency: col.type === "money" ? col.currency : undefined,
 	badge: col.type === "badge" ? col.badge_colors?.[String(row[col.key])] : undefined,
 	href:
@@ -83,8 +113,27 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
               v-for="col in section.columns"
               :key="col.key"
               class="px-5 py-3 text-sm text-gray-700 dark:text-gray-200">
+              <!-- actions cell: the row's ColumnAction[] as buttons (delete is handled
+                   by the shared SHOW_ACTION flow — confirm modal + refresh). -->
+              <div
+                v-if="isActionsCell(col, row)"
+                class="flex items-center gap-2">
+                <button
+                  v-for="(a, ai) in cellActions(col, row)"
+                  :key="ai"
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 font-medium transition hover:opacity-80"
+                  :class="a.tailwindClasses"
+                  @click="trigger(a)">
+                  <LucideIcon
+                    v-if="a.iconName"
+                    :name="a.iconName"
+                    :icon-classes="a.tailwindClasses" />
+                  <span v-if="a.label">{{ a.label }}</span>
+                </button>
+              </div>
               <button
-                v-if="col.emitName"
+                v-else-if="col.emitName"
                 type="button"
                 class="cursor-pointer font-medium text-primary transition hover:underline"
                 @click="emit('cellEmit', col.emitName, row[col.key], row)">

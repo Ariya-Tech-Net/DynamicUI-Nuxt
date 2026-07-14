@@ -17,6 +17,7 @@ export type ShowFieldType =
 	| "color"
 	| "tags"
 	| "rating" // filled stars out of `max`; value is a number (3 of 5 ⇒ 3 gold, 2 gray)
+	| "actions" // the cell value is a ColumnAction[] — rendered as buttons, not text
 	| "html"
 	| "map"; // read-only map pin; value is { lat, lng } (§6.3)
 
@@ -56,6 +57,8 @@ export interface ShowColumn {
 	// when present, tapping the cell emits this event with the row's raw value
 	// for `key` (§6.2), e.g. emit("priceClicked", row.total).
 	emitName?: string;
+	// when type = 'rating' — how many stars (default 5)
+	max?: number;
 }
 
 export interface ShowKeyValueSection {

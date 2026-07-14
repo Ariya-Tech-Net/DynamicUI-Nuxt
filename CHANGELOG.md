@@ -16,6 +16,15 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ### Fixed
 
+- **A show-page `TableSection` actions column rendered raw JSON**
+  (`[ { "link": …, "emitName": "deleteButtonClicked" } ]`) instead of a delete button.
+  `ShowColumn` had no notion of actions, so a `ColumnAction[]` cell fell through to the
+  text renderer. An actions column now renders its `ColumnAction[]` as buttons and routes
+  them through the page's existing `SHOW_ACTION` handler — so `deleteButtonClicked` gets
+  the shared confirm-modal + refresh, exactly like a table delete. Declare it with
+  `ShowColumn::actions('actions', …)`; a plain-text column holding an action-shaped array
+  is also detected and rendered as buttons, so older payloads self-heal.
+  `TableSection` rating cells also honour a `max` now (`ShowColumn::rating(...)`).
 - **`nuxt build` failed with `Missing "./components/form/BaseInput.vue" specifier`.** The
   layer aliases `@ariyatech/dynamic-ui` → `<layer>/core`, so Nuxt's SSR-styles plugin
   resolves a styled component by the specifier `@ariyatech/dynamic-ui/components/form/…`
