@@ -57,10 +57,11 @@ watch(() => props.modelValue, (newVal) => {
         class="text-red-500">*</span>
     </label>
 
-    <!-- The switch is a fixed-width control in a grid cell that is usually much
-         wider (a repeatable row sizes its columns off the text inputs beside it), so
-         left-aligned it drifts away from its own header/label. Centre it in its cell. -->
-    <div class="flex justify-center">
+    <!-- Aligned to the START of its cell (like every other input's box) and centred
+         VERTICALLY. Horizontally centring it looked deliberate in isolation but broke
+         the column: the switch drifted away from its own label and from the left edge
+         the text inputs beside it all share. -->
+    <div class="flex min-h-[2.75rem] items-center justify-start">
       <Toggle
         v-model="value"
         class="brand-toggle"

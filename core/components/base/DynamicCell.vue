@@ -83,11 +83,45 @@ const inputType = computed(() => {
 	}
 });
 
+const isSelect = computed(() => props.column.type === "select");
+
+// A select column has TWO representations of the same cell, and they are not the same
+// string: `search_key` holds the stored VALUE (0) and `display_key` holds the human
+// TEXT ("ALL"). The dropdown works in values; the cell renders text.
+//
+// Conflating them is what blanked the cell: writing the chosen value ("0") into
+// display_key made the row render "0" — or nothing, when no option text matched.
+// So the two keys are resolved and written SEPARATELY throughout.
+const optionByValue = (v: any) =>
+	selectOptions.value.find((o) => String(o.value) === String(v));
+const optionByText = (txt: any) =>
+	selectOptions.value.find((o) => String(o.text ?? o.value) === String(txt));
+
+/** The current cell as a VALUE (what the dropdown must pre-select, and what we POST). */
+const currentValue = (): any => {
+	const column = props.column;
+	if (!isSelect.value) {
+		return props.entity[column.display_key];
+	}
+	// Prefer the raw value if the row carries it under search_key…
+	const raw = props.entity[column.search_key];
+	if (raw !== undefined && raw !== null && optionByValue(raw)) {
+		return raw;
+	}
+	// …otherwise recover it from the text the cell is showing.
+	return optionByText(props.entity[column.display_key])?.value ?? raw ?? null;
+};
+
 function startEdit() {
 	if (!canEdit.value || saving.value) {
 		return;
 	}
-	draft.value = props.entity[props.column.display_key];
+	const current = currentValue();
+	// Snap the draft to the OPTION'S OWN value object, not merely something that
+	// stringifies the same. `<select>` matches its options by identity, so a row
+	// carrying "0" (string) against an option whose value is 0 (number) selects
+	// nothing at all — the dropdown opens blank on a cell that plainly has a value.
+	draft.value = isSelect.value ? (optionByValue(current)?.value ?? current) : current;
 	editing.value = true;
 }
 
@@ -102,17 +136,27 @@ function cancelEdit() {
  * believing it stuck.
  */
 async function commitEdit(next: any) {
-	const key = props.column.display_key;
-	const previous = props.entity[key];
+	const column = props.column;
+	const displayKey = column.display_key;
+	const searchKey = column.search_key;
+
+	const previousDisplay = props.entity[displayKey];
+	const previousValue = props.entity[searchKey];
 
 	editing.value = false;
 
-	// Nothing changed — don't spend a request (or a toast) on a no-op.
-	if (String(next ?? "") === String(previous ?? "")) {
+	// Compare VALUES, not the rendered text — otherwise picking the option whose text
+	// happens to equal the old text would look like a change, and vice versa.
+	if (String(next ?? "") === String(currentValue() ?? "")) {
 		return;
 	}
 
-	props.entity[key] = next;
+	// The cell shows text, the backend stores the value. Write both.
+	const display = isSelect.value ? (optionByValue(next)?.text ?? next) : next;
+	props.entity[displayKey] = display;
+	if (searchKey && searchKey !== displayKey) {
+		props.entity[searchKey] = next;
+	}
 
 	const url = props.editUrl;
 	if (!url) {
@@ -125,14 +169,19 @@ async function commitEdit(next: any) {
 			method: "POST",
 			body: {
 				id: props.entity[props.idKey ?? "id"],
-				column: props.column.search_key,
-				value: next,
+				column: searchKey,
+				value: next,   // always the VALUE, never the text
 			},
 		});
 		notify.success(res?.message ?? t("ui.done", "Done"));
 	}
 	catch (err: any) {
-		props.entity[key] = previous;
+		// Nothing was saved — restore BOTH keys, or the cell would keep showing the new
+		// text over the old stored value.
+		props.entity[displayKey] = previousDisplay;
+		if (searchKey && searchKey !== displayKey) {
+			props.entity[searchKey] = previousValue;
+		}
 		notify.error(apiMessage(err));
 	}
 	finally {
@@ -251,11 +300,15 @@ const href = () => {
          `select` gets a dropdown of its own allowed_values and a date gets a date
          picker, with no extra metadata beyond the column's `editable` flag. -->
     <template v-if="editing">
+      <!-- v-model, not :value + $event.target.value. Reading the value off the DOM
+           node returns a STRING, so a numeric option id came back as "0" and the
+           committed value no longer matched any option. v-model hands back the
+           option's own value, with its type intact. -->
       <select
         v-if="column.type === 'select'"
+        v-model="draft"
         class="ui-input !py-1 !text-sm"
-        :value="draft"
-        @change="commitEdit(($event.target as HTMLSelectElement).value)"
+        @change="commitEdit(draft)"
         @keydown.esc="cancelEdit">
         <option
           v-for="opt in selectOptions"

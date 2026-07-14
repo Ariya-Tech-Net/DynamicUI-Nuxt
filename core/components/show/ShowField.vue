@@ -90,7 +90,11 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
 </script>
 
 <template>
-  <div :class="bare ? '' : (isInline ? 'flex items-center justify-between gap-3' : 'space-y-1')">
+  <!-- A boolean's value is a two-word pill, so it sits on the same LINE as its label
+       rather than stacked under it. Next to each other — not `justify-between`, which
+       flung the pill to the far edge of the grid cell and left a gulf of whitespace
+       between a label and the value it belongs to. -->
+  <div :class="bare ? '' : (isInline ? 'flex items-center gap-2' : 'space-y-1')">
     <!-- Label -->
     <div
       v-if="!bare"
