@@ -12,6 +12,69 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.0-beta.3] — 2026-07-14
+
+### Fixed
+
+- **Peer dependencies — this is what broke `npm i` in host apps.** `firebase` was
+  pinned to `^10.0.0 || ^11.0.0` while apps are on 12, producing an `ERESOLVE`
+  conflict on install. Widened to include `^12.0.0`.
+  `lucide-vue-next` had the same latent bug: `^0.400.0` on a **0.x** version pins the
+  *minor*, so every lucide release after `0.400` would have thrown the identical error
+  next. Relaxed to `>=0.400.0`. No `--legacy-peer-deps` needed any more.
+- **vue-multiselect chips and the highlighted option stayed Vue-green.** The overrides
+  were `.multiselect__tag` / `.multiselect__option--highlight` — the *same specificity*
+  as the vendor rules, so they only won on source order. And source order was never
+  ours to rely on: README §1 told hosts to import
+  `vue-multiselect/dist/vue-multiselect.css` themselves, which lands **after** the
+  layer's stylesheet and repaints everything green again. Overrides are now scoped
+  under `.multiselect` (0,2,0), cover both `:after` and `::after`, and the bad README
+  advice is gone.
+- **The export button never appeared.** `PageTitle` renders it `v-if="exportUrl"`, but
+  the URL now falls back to `table_data.exportUrl` (via `TableColumns`) instead of
+  requiring every page to hand-wire `:export-url`.
+- **Orderable list submitted nothing unless you dragged.** It now emits the full
+  `[{id, index}, …]` on mount, so a user who accepts the order as-is and hits Save
+  still sends it.
+- Rating cells drop the redundant `3/5` label beside the stars.
+- `BaseToggle` centres its switch in its grid cell (it drifted left in repeatable rows).
+
+### Added
+
+- **Toasts are themed** (`assets/css/_toast.css`) — brand accent bar, real dark mode.
+  Scoped under `.Toastify` for the same reason as the select: `plugins/toastify.ts`
+  imports the vendor CSS from JS, so it is injected last.
+- **Inline cell editing.** `table_data.editableUrl` + a column's `editable` flag turn a
+  cell into an editor on click; committing POSTs `{ id, column, value }`. The **editor
+  is derived from the column's `type`** — the same field the filter modal already uses
+  to choose its control — so a `select` edits through a dropdown of its own
+  `allowed_values` and a `date` through a date picker, with no extra metadata.
+  Optimistic, **reverted on failure**, and it surfaces the API's own message.
+- **The create button is schema-driven**, like the export one: it renders from
+  `table_data.createButtonTitle`. With `createUrl` it navigates; title-only just emits
+  `addButtonClicked`, so modal-based creates keep working. New `#actions-end` slot for
+  buttons after the built-ins.
+- **`BasePhoneInput`** (form type `phone`, powered by `vue-tel-input`) — country picker,
+  per-country formatting and validation. It submits **E.164** (`+963931234567`), not the
+  typed string: what the user types is display-formatted and country-relative, so
+  storing it means one phone number lands in the column in half a dozen shapes and can
+  never be matched on login, deduped, or handed to an SMS gateway.
+- **Tree: real column headers.** Headers and every node row share one
+  `grid-template-columns` track list, so a value sits under its own header at any depth.
+  Indentation is padding **inside the first cell** — a margin on the row would shear
+  every other column out of alignment as the tree deepened. Rows are table-like
+  (dividers, matching cell padding), and children are tinted by depth via a CSS variable
+  so one rule works in both light and dark.
+- Proprietary `LICENSE`.
+
+### Notes
+
+- `1.1.0-beta.2` is **not** superseded in place — it was left pointing at its original
+  commit rather than force-moved, so anything already installed from it keeps resolving
+  to the code it was installed with.
+
+---
+
 ## [1.1.0-beta.2] — 2026-07-13
 
 ### Added
