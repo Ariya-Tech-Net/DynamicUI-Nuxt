@@ -16,6 +16,13 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ### Fixed
 
+- **`nuxt build` failed with `Missing "./components/form/BaseInput.vue" specifier`.** The
+  layer aliases `@ariyatech/dynamic-ui` → `<layer>/core`, so Nuxt's SSR-styles plugin
+  resolves a styled component by the specifier `@ariyatech/dynamic-ui/components/form/…`
+  (the `core/` segment stripped) — but the `exports` map only exposed `./core/*`, so
+  Node's resolver couldn't find it. Dev never hit that path; the first production build
+  did. Added a `"./*": "./core/*"` catch-all (existing `./assets/*`, `./nuxt`, `./core/*`
+  still win by longest-prefix). Also stripped a UTF-8 BOM from `package.json`.
 - **The phone country dropdown opened *behind* the next field**, so its options were
   unclickable. `backdrop-blur` on the tel wrapper was the cause: `backdrop-filter`
   **creates a stacking context**, which trapped the dropdown's `z-index` inside the
