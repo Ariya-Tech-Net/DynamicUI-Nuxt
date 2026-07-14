@@ -217,6 +217,27 @@ const onLinkClick = (event: MouseEvent, url: string | null) => {
 };
 
 const value = () => props.entity[props.column.display_key];
+
+/**
+ * The value as DISPLAYABLE text.
+ *
+ * An object or array never becomes "[object Object]" here. A cell whose value turns
+ * out to be a structure means the schema and the row disagree — a `display_key`
+ * pointing at a relation, an actions array landing in a text column — and printing
+ * the JS coercion of it is worse than useless: it tells the user nothing and it looks
+ * like the app is broken. Render nothing instead, and let the empty cell be the signal.
+ */
+const text = (): string => {
+	const v = value();
+	if (v === null || v === undefined) {
+		return "";
+	}
+	if (typeof v === "object") {
+		return "";
+	}
+	return String(v);
+};
+
 const href = () => {
 	const template = linkTemplate(props.column);
 	return template ? buildRowLink(template, props.entity) : null;
@@ -255,12 +276,16 @@ const href = () => {
         @blur="commitEdit(draft)">
     </template>
 
+    <!-- ONE branch renders per cell. This is a single v-if/v-else-if/v-else chain on
+         purpose: when the value branch below sat OUTSIDE the chain it rendered in
+         ADDITION to the actions branch, so an actions cell printed its buttons and
+         then stringified its own ColumnAction[] as "[object Object],[object Object]". -->
     <template v-else>
       <img
         v-if="column.image_key"
         :src="entity[column.image_key]"
         alt=""
-        class="h-8 w-8 rounded-full object-cover">
+        class="h-8 w-8 shrink-0 rounded-full object-cover">
 
       <section
         v-if="column.has_action"
@@ -295,22 +320,21 @@ const href = () => {
         </button>
       </section>
 
-      <!-- rating — 3 of 5 ⇒ three gold stars, two gray. Stars only: the "3/5" is
-           redundant beside them and only widens the column. -->
+      <!-- rating — 3 of 5 ⇒ three gold stars, two gray -->
       <section v-else-if="column.display_type == 'rating'">
         <StarRating
           :value="value()"
           :max="column.max ?? 5" />
       </section>
 
-      <!-- Everything below is a plain value, so an editable column wraps it in a
-           click-to-edit affordance. -->
+      <!-- Every plain value. An editable column wraps it in a click-to-edit affordance. -->
       <component
         :is="canEdit ? 'button' : 'div'"
+        v-else
         :type="canEdit ? 'button' : undefined"
         class="flex min-w-0 items-center gap-2 text-start"
         :class="canEdit
-          ? 'cursor-text rounded px-1 -mx-1 transition hover:bg-primary/10 hover:ring-1 hover:ring-primary/30'
+          ? '-mx-1 cursor-text rounded px-1 transition hover:bg-primary/10 hover:ring-1 hover:ring-primary/30'
           : ''"
         :title="canEdit ? t('ui.click_to_edit', 'Click to edit') : undefined"
         @click="canEdit && startEdit()">
@@ -324,14 +348,14 @@ const href = () => {
           <div
             class="h-4 w-4 rounded-full"
             :style="{ backgroundColor: value() }" />
-          <p>{{ value() }}</p>
+          <p>{{ text() }}</p>
         </section>
 
         <section v-else-if="column.display_type == 'badge'">
           <span
             class="ui-badge px-2.5 py-0.5 text-xs"
             :style="badgeStyle(column, value())">
-            {{ value() }}
+            {{ text() }}
           </span>
         </section>
 
@@ -348,12 +372,12 @@ const href = () => {
             v-if="href()"
             :href="href()"
             @click="onLinkClick($event, href())">
-            {{ value() }}
+            {{ text() }}
           </a>
           <p
             v-else
             class="text-light">
-            {{ value() }}
+            {{ text() }}
           </p>
         </section>
 
@@ -361,7 +385,7 @@ const href = () => {
         <section v-else>
           <p>
             <template
-              v-for="(part, i) in brParts(value())"
+              v-for="(part, i) in brParts(text())"
               :key="i">
               <br v-if="i">{{ part }}
             </template>

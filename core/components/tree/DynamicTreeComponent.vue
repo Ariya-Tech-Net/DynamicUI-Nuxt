@@ -278,7 +278,7 @@ provide(TREE_CONTEXT, {
         </div>
       </div>
 
-      <ul>
+      <ul class="m-0 list-none p-0">
         <TreeNode
           v-for="node in visible"
           :key="node.id"

@@ -53,7 +53,7 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
          the same cell padding the header uses — so the tree reads as a table whose
          rows happen to nest. -->
     <div
-      class="group relative grid items-center border-b border-gray-100 transition dark:border-white/5"
+      class="group relative grid items-center border-b border-gray-100 py-2 transition dark:border-white/5"
       :class="[
         ctx.drag.isDragging(nodeId) ? 'opacity-40' : 'hover:bg-primary/5',
         isMatch ? 'ring-1 ring-inset ring-primary/40' : '',
@@ -76,7 +76,7 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
 
       <!-- First cell: indent + grip + chevron + the first column's value. -->
       <div
-        class="flex min-w-0 items-center gap-1.5"
+        class="flex min-w-0 items-center gap-1.5 pe-3"
         :style="{ paddingInlineStart: indent }">
         <GripVerticalIcon
           v-if="schema.reorderable"
@@ -128,7 +128,9 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
       </div>
     </div>
 
-    <ul v-if="hasChildren && isExpanded">
+    <ul
+      v-if="hasChildren && isExpanded"
+      class="m-0 list-none p-0">
       <TreeNode
         v-for="child in node.children"
         :key="child.id"
