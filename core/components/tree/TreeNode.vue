@@ -49,8 +49,11 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
 
 <template>
   <li>
+    <!-- A table row, not a card: no gap, no rounding, a divider under each row and
+         the same cell padding the header uses — so the tree reads as a table whose
+         rows happen to nest. -->
     <div
-      class="group relative grid items-center gap-x-4 rounded-lg py-2 pe-2 transition"
+      class="group relative grid items-center border-b border-gray-100 transition dark:border-white/5"
       :class="[
         ctx.drag.isDragging(nodeId) ? 'opacity-40' : 'hover:bg-primary/5',
         isMatch ? 'ring-1 ring-inset ring-primary/40' : '',
@@ -103,11 +106,12 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
       </div>
 
-      <!-- Remaining columns, each in its own track so they line up under the headers. -->
+      <!-- Remaining columns. `px-3` is the SAME padding the header cells use — that
+           is what makes a value sit under its own header rather than near it. -->
       <div
         v-for="column in ctx.columns.value.slice(1)"
         :key="column.search_key"
-        class="min-w-0 truncate text-sm">
+        class="min-w-0 truncate px-3 text-sm">
         <DynamicCell
           :entity="node.row"
           :column="column"
@@ -116,7 +120,7 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
 
       <div
         v-if="ctx.actionColumn.value"
-        class="flex justify-end opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+        class="flex justify-end px-3 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
         <DynamicCell
           :entity="node.row"
           :column="ctx.actionColumn.value"

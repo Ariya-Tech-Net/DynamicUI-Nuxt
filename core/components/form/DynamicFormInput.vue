@@ -13,6 +13,7 @@ import BaseRating from './BaseRating.vue'
 import BaseTagsInput from './BaseTagsInput.vue'
 import BaseRange from './BaseRange.vue'
 import BaseSignaturePad from './BaseSignaturePad.vue'
+import BasePhoneInput from './BasePhoneInput.vue'
 
 interface Props {
 	input: IDynamicFormInput
@@ -165,6 +166,17 @@ const colSpanClasses = computed(() => {
       :step="typeof input.step === 'string' ? Number(input.step) : input.step"
       :unit="input.unit"
       :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BasePhoneInput
+      v-else-if="input.type === 'phone'"
+      :model-value="localValue"
+      :default-country="input.defaultCountry"
+      :label="input.label"
+      :placeholder="input.placeholder"
       :required="input.required"
       :disabled="input.disabled"
       :error="error"

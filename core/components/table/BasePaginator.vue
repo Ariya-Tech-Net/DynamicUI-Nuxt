@@ -103,7 +103,7 @@ watch(itemsPerPageRef, (val) =>
 
 <template>
   <section id="table-pagintaor"
-    class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mx-4">
+    class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mx-4 pb-2">
     <!-- Range summary -->
     <p class="text-sm text-gray-600 dark:text-gray-300 order-2 sm:order-1">
       <template v-if="totalItems > 0">

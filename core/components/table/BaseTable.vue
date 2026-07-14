@@ -126,6 +126,7 @@ function onDeleted()
                 :key="entity.id"
                 :entity="entity"
                 :table-columns="tableColumns.getHeaderColumns()"
+                :edit-url="tableColumns?.editable ? tableColumns?.editableUrl : null"
                 @dynamic-emit="handleEmits" />
             </template>
             <slot

@@ -83,6 +83,12 @@ export interface TableColumn {
 
     // display_type "rating" — how many stars in total (default 5).
     max?: number;
+
+    // Inline editing (§3.5): this cell can be edited in place. The EDITOR is chosen
+    // from `type` (select ⇒ dropdown from allowed_values, date ⇒ date picker, …),
+    // which is exactly what `type` already means for the filter UI — so an editable
+    // column needs no extra metadata beyond this flag.
+    editable?: boolean;
 }
 
 export interface DefaultSort {
@@ -120,6 +126,12 @@ export interface DynamicTable {
     // with only a title, the button emits `addButtonClicked` for the host to handle.
     createUrl?: string | null;
     createButtonTitle?: string | null;
+
+    // Inline cell editing (§3.5). `editable` turns it on for the table; a column
+    // opts in with its own `editable`. `editableUrl` is where a committed cell POSTs
+    // `{ id, column, value }`.
+    editable?: boolean;
+    editableUrl?: string | null;
 }
 
 export interface ITableColumns {
@@ -132,6 +144,8 @@ export interface ITableColumns {
     enableCards: boolean
     createUrl?: string | null
     createButtonTitle?: string | null
+    editable: boolean
+    editableUrl?: string | null
     getHeaderColumns: (hasActions?: boolean) => TableColumn[]
     getCardSlots: () => CardSlots
 }
@@ -146,6 +160,8 @@ export class TableColumns implements ITableColumns {
     public enableCards = false;
     public createUrl: string | null = null;
     public createButtonTitle: string | null = null;
+    public editable = false;
+    public editableUrl: string | null = null;
 
     /**
      * Accepts the new `table_data` object ({ columns, defaultSort, perPage, ... })
@@ -171,6 +187,8 @@ export class TableColumns implements ITableColumns {
             this.enableCards = table.enableCards ?? this.enableCards;
             this.createUrl = table.createUrl ?? this.createUrl;
             this.createButtonTitle = table.createButtonTitle ?? this.createButtonTitle;
+            this.editable = table.editable ?? this.editable;
+            this.editableUrl = table.editableUrl ?? this.editableUrl;
         }
         else
         {

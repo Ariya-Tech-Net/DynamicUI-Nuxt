@@ -1,0 +1,84 @@
+@import "vue-tel-input/vue-tel-input.css";
+
+/* =============================================================================
+   vue-tel-input — themed to match .ui-input (rounded-xl, primary focus ring, dark
+   mode, RTL).
+
+   Scoped under `.dui-tel` (the class BasePhoneInput puts on the control) rather
+   than overriding `.vti__*` bare. The vendor sheet is @imported right above, and a
+   bare override would tie it on specificity and win only on source order — the same
+   trap the vue-multiselect theming fell into, where a host re-importing the vendor
+   CSS silently repainted everything back.
+   ========================================================================== */
+
+.dui-tel.vue-tel-input {
+  @apply rounded-xl border-2 border-gray-200/70 bg-white/70 backdrop-blur transition-all duration-200
+    dark:border-gray-600/70 dark:bg-gray-800/70;
+  box-shadow: none;
+}
+
+/* Focus ring on the WRAPPER, not the inner input — the country dropdown and the
+   number field are two elements inside one visual control, and ringing only the
+   input makes the flag look detached from the box it belongs to. */
+.dui-tel.vue-tel-input:focus-within {
+  @apply border-primary ring-4 ring-primary/20;
+}
+
+.dui-tel .vti__input {
+  @apply rounded-xl bg-transparent py-2.5 text-sm text-gray-900 outline-none dark:text-gray-100;
+}
+
+.dui-tel .vti__input::placeholder {
+  @apply text-gray-400;
+}
+
+.dui-tel .vti__dropdown {
+  @apply rounded-s-xl py-1;
+}
+
+.dui-tel .vti__dropdown:hover,
+.dui-tel .vti__dropdown.open {
+  @apply bg-primary/10;
+}
+
+.dui-tel .vti__dropdown-list {
+  @apply z-30 rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800;
+  width: 320px;
+  max-width: calc(100vw - 2rem);
+}
+
+.dui-tel .vti__dropdown-item {
+  @apply px-3 py-2 text-sm text-gray-700 dark:text-gray-200;
+}
+
+.dui-tel .vti__dropdown-item.highlighted {
+  @apply bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-light;
+}
+
+.dui-tel .vti__dropdown-item strong {
+  @apply font-semibold;
+}
+
+.dui-tel .vti__search_box {
+  @apply m-2 w-[calc(100%-1rem)] rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm
+    dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100;
+}
+
+.dui-tel--error.vue-tel-input {
+  @apply border-red-500;
+}
+
+.dui-tel--error.vue-tel-input:focus-within {
+  @apply border-red-500 ring-red-500/20;
+}
+
+.dui-tel--disabled.vue-tel-input {
+  @apply cursor-not-allowed bg-gray-100 opacity-60 dark:bg-gray-700;
+}
+
+/* RTL: the number itself always reads left-to-right, even on an Arabic page — a
+   phone number is not text, and mirroring it produces a number that cannot be dialled. */
+[dir="rtl"] .dui-tel .vti__input {
+  direction: ltr;
+  text-align: right;
+}

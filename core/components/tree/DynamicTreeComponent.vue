@@ -55,6 +55,19 @@ const actionColumn = computed(() => props.schema.columns.find((c) => c.has_actio
  * right and shear the alignment the deeper a node sat). The rest are fixed-ish, and
  * the actions column gets a narrow fixed track only when the schema declares one.
  */
+/**
+ * How far the first header must be inset to land over the first cell's VALUE.
+ *
+ * A row's first cell is: [grip 1rem + gap 0.375rem]? + [chevron 1.25rem + gap 0.375rem].
+ * Derived from those numbers rather than eyeballed, so the header cannot drift out of
+ * alignment when the grip is toggled by `reorderable`.
+ */
+const firstHeaderInset = computed(() => {
+	const chevron = 1.25 + 0.375;
+	const grip = props.schema.reorderable ? 1 + 0.375 : 0;
+	return `${chevron + grip}rem`;
+});
+
 const gridTemplate = computed(() => {
 	const rest = Math.max(columns.value.length - 1, 0);
 	const tracks = ["minmax(0, 1fr)"];
@@ -240,22 +253,27 @@ provide(TREE_CONTEXT, {
            deep its node is. The first header is offset by the width of the grip +
            chevron that precede the first cell's value. -->
       <div
-        class="grid items-center gap-x-4 border-b border-gray-200 pb-2 pe-2 dark:border-white/10"
+        class="grid items-center border-b-2 border-gray-200 bg-gray-50/80 dark:border-white/10 dark:bg-white/5"
         :style="{ gridTemplateColumns: gridTemplate }">
+        <!-- The first header is inset by the EXACT width of the affordances that
+             precede the first cell's value on a row (grip + chevron + their gaps),
+             computed from the same numbers rather than eyeballed — otherwise the
+             header sits a few pixels off its own column and the whole thing reads
+             as broken. -->
         <div
           class="table-header !px-0"
-          :style="{ paddingInlineStart: schema.reorderable ? '2.6rem' : '1.6rem' }">
+          :style="{ paddingInlineStart: firstHeaderInset }">
           {{ columns[0]?.display_name }}
         </div>
         <div
           v-for="column in columns.slice(1)"
           :key="column.search_key"
-          class="table-header !px-0">
+          class="table-header">
           {{ column.display_name }}
         </div>
         <div
           v-if="actionColumn"
-          class="table-header !px-0 text-end">
+          class="table-header text-end">
           {{ actionColumn.display_name }}
         </div>
       </div>

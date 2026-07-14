@@ -59,7 +59,7 @@ const props = withDefaults(
   }>(),
   {
     logo: "/images/logo.png",
-    mainClass: "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8",
+    mainClass: "mx-auto w-full max-w-9xl px-4 py-6 sm:px-6 lg:px-8",
     menuLabel: "Menu",
   },
 );
@@ -261,11 +261,16 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
         <!-- Portal controls, aligned to the profile trigger's avatar column below
              (the trigger's own p-2 is what the px-2 here matches). Kept mounted in
              the collapsed rail — hiding it there would strand whatever the host put
-             in it, which for most portals is the only notifications entry point. -->
+             in it, which for most portals is the only notifications entry point.
+             In the rail they STACK: the column is 80px wide, so a row of two or more
+             controls overflows it and the extras get pushed out of sight.
+             NOTE: on MOBILE this whole footer lives inside the drawer, so anything in
+             here is one tap away from invisible. Always-visible chrome belongs in
+             #header-actions, which renders in the mobile top bar too. -->
         <div
           v-if="$slots['footer-controls']"
-          class="flex items-center gap-1"
-          :class="compact ? 'justify-center' : 'px-2'">
+          class="flex gap-1"
+          :class="compact ? 'flex-col items-center' : 'items-center px-2'">
           <slot
             name="footer-controls"
             :compact="compact" />

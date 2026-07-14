@@ -8,6 +8,8 @@ import type { TableColumn } from "../../types/SearchableTable";
 defineProps<{
 	entity: Record<string, any>;
 	tableColumns?: TableColumn[];
+	/** Inline-edit endpoint from `table_data.editableUrl` (§3.5). */
+	editUrl?: string | null;
 }>();
 
 defineEmits(["dynamicEmit"]);
@@ -24,6 +26,7 @@ defineEmits(["dynamicEmit"]);
       <DynamicCell
         :entity="entity"
         :column="column"
+        :edit-url="editUrl"
         @dynamic-emit="$emit('dynamicEmit', $event)" />
     </td>
   </tr>

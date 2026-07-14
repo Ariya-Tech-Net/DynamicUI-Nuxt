@@ -48,6 +48,7 @@ export interface IDynamicFormInput {
     | "tags" // free-text chips → submits string[] (NUXT_INTEGRATION.md §2.8)
     | "range" // slider → submits a number (NUXT_INTEGRATION.md §2.9)
     | "signature" // signature pad → submits a base64 PNG data URL (NUXT_INTEGRATION.md §2.10)
+    | "phone" // international phone input → submits E.164 (NUXT_INTEGRATION.md §2.11)
     | "hidden"; // not rendered; its value is carried through and submitted
   value?:
     | string // also the signature: a `data:` URL when freshly signed, else the stored URL
@@ -96,6 +97,9 @@ export interface IDynamicFormInput {
   // Signature (type: "signature", §2.10).
   penColor?: string;
   height?: number;
+
+  // Phone (type: "phone", §2.11) — ISO-2 country the picker starts on, e.g. "SY".
+  defaultCountry?: string;
 }
 
 /** One row of an `orderable_list` — what the backend sends. */

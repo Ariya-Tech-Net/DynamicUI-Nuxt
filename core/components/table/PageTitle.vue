@@ -53,22 +53,21 @@ const isExporting = ref(false);
 // it through. If the schema says the resource is exportable, the button shows.
 const resolvedExportUrl = computed(() => props.exportUrl ?? props.tableColumns?.exportUrl ?? undefined);
 
-// The create button, same deal: an explicit prop wins, else the schema decides. The
-// backend already knows whether this resource can be created and where the create
-// screen lives, so it says so and the button appears — no per-page wiring.
+// The create button, same principle as the export one: the SCHEMA already knows
+// whether this resource can be created and where its form lives, so the button shows
+// from `table_data` alone instead of every page hand-wiring it.
+//
+// An explicit prop still wins, so existing pages are untouched.
 const resolvedCreateTitle = computed(
 	() => props.createButtonTitle ?? props.tableColumns?.createButtonTitle ?? undefined,
 );
 
-// `addButtonClicked` is ALWAYS emitted, so a host that opens a modal keeps working
-// exactly as before. Navigation happens only when the schema supplies a createUrl —
-// i.e. a backend that hands over a URL is asking for routing, and one that only sets
-// a title is leaving the behaviour to the host.
+// `createUrl` present ⇒ navigate. Absent ⇒ just emit, so a host that opens a modal on
+// `addButtonClicked` keeps working exactly as before.
 const onCreate = () => {
 	emit('addButtonClicked');
 	const url = props.tableColumns?.createUrl;
-	if (url && !props.createButtonTitle)
-	{
+	if (url) {
 		navigate(url);
 	}
 };

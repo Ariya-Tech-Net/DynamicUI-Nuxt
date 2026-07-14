@@ -1,6 +1,7 @@
 {
   "name": "@ariyatech/dynamic-ui",
-  "version": "1.1.0-beta.2",
+  "version": "1.1.0-beta.3",
+  "license": "UNLICENSED",
   "description": "Schema-driven forms, server-driven tables and show pages, plus the Nuxt panel shell (sidebar, language dropdown, dark-mode toggle).",
   "type": "module",
   "private": true,
@@ -18,6 +19,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "LICENSE",
     "app",
     "core",
     "assets",
@@ -30,14 +32,15 @@
     "NUXT_INTEGRATION.md"
   ],
   "dependencies": {
+    "vue-tel-input": "^9.1.1",
     "vue3-toastify": "^0.2.8"
   },
   "peerDependencies": {
     "@jd1378/tailwindcss-rtl": "^0.10.0",
     "@nuxtjs/i18n": "^10.0.0",
     "@nuxtjs/tailwindcss": "^6.0.0",
-    "firebase": "^10.0.0 || ^11.0.0",
-    "lucide-vue-next": "^0.400.0",
+    "firebase": "^10.0.0 || ^11.0.0 || ^12.0.0",
+    "lucide-vue-next": ">=0.400.0",
     "nuxt": "^4.0.0",
     "vue": "^3.4.0"
   },

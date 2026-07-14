@@ -56,14 +56,29 @@ const seed = () => {
 	});
 };
 
-watch(() => [props.items, props.modelValue], seed, { immediate: true, deep: true });
-
 const commit = () => {
+	// The FULL list, every time — every item's id with its index, not just the ones
+	// that moved. The server rewrites the whole order in one pass, so a partial list
+	// would leave the untouched rows holding stale positions.
 	emit(
 		"update:modelValue",
 		ordered.value.map((item, index) => ({ id: item.id, index })),
 	);
 };
+
+watch(
+	() => [props.items, props.modelValue],
+	() => {
+		seed();
+		// Publish the starting order immediately. Without this the field only ever
+		// emits after a drag — so a user who accepts the order as-is and hits Save
+		// submits NOTHING for this field, and the backend sees no order at all.
+		if (!props.modelValue || !(props.modelValue as any[]).length) {
+			commit();
+		}
+	},
+	{ immediate: true, deep: true },
+);
 
 const moveTo = (from: number, to: number) => {
 	if (props.disabled || to < 0 || to >= ordered.value.length || from === to) {
