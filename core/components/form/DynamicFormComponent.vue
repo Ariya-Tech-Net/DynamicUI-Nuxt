@@ -158,7 +158,7 @@ const handleCancel = () => emit('cancel')
         </template>
       </div>
 
-      <div class="flex justify-end space-x-4 pt-6 border-t border-gray-200 dark:border-gray-700">
+      <div class="flex justify-end gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
         <BaseButton
           v-if="dynamicForm.dynamicFormData.value.cancelButtonTitle"
           variant="secondary"

@@ -63,7 +63,10 @@ const handleClick = (event: MouseEvent) => {
     :type="type"
     @click="handleClick">
     <!-- Spinner -->
-    <div class="flex items-center space-x-2">
+    <!-- `gap-2`, not `space-x-2`. `space-x-*` sets margin-LEFT on the children, which
+         is a physical direction: under RTL the spinner and the label end up flush
+         against each other. `gap` is logical and flips with the writing direction. -->
+    <div class="flex items-center justify-center gap-2">
       <LoaderCircle
         v-if="isLoading"
         class="animate-spin" />

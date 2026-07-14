@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCookie, useRoute } from "#app";
-import { Menu, X, ChevronsUpDown } from "lucide-vue-next";
+import { Menu, X, ChevronsUpDown, ChevronDown } from "lucide-vue-next";
 
 // Collapsible-sidebar app shell: a responsive drawer on mobile, a persistent
 // column on desktop that collapses to an icon rail. Drives a back-office panel and
@@ -37,8 +37,18 @@ export interface DuiSidebarNavItem {
   icon: any;
   /** Use exact-active matching (e.g. the "/" or "/account" overview link). */
   exact?: boolean;
-  /** Optional unread badge count. */
+  /**
+   * Optional count badge (unread notifications, pending orders, …).
+   * A PARENT with children and no badge of its own shows the SUM of its children's —
+   * otherwise a collapsed group hides the very count it exists to surface.
+   */
   badge?: number;
+  /**
+   * Sub-items. A parent with children is a collapsible group: it is not itself a
+   * link, so `to` is ignored (pass "" or the first child's path — it is never
+   * navigated to).
+   */
+  children?: DuiSidebarNavItem[];
 }
 
 const props = withDefaults(
@@ -132,6 +142,58 @@ const linkClass = computed(
   () => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${t.value.link}`,
 );
 const initial = computed(() => (props.user.name || "?").charAt(0).toUpperCase());
+
+// --- Nav groups (items with `children`) --------------------------------------
+
+const openGroups = ref<Set<string>>(new Set());
+
+const groupKey = (item: DuiSidebarNavItem) => item.label || item.to;
+
+/** Does this group contain the current route? */
+const hasActiveChild = (item: DuiSidebarNavItem) =>
+  (item.children ?? []).some((c) => c.to && route.path.startsWith(c.to));
+
+/**
+ * A group's count. Its own badge wins; otherwise the children's are SUMMED.
+ *
+ * Without the rollup a collapsed group hides exactly the number it exists to show:
+ * "Orders (12)" collapses to "Orders", and the 12 pending orders become invisible
+ * until the user happens to expand it.
+ */
+const groupBadge = (item: DuiSidebarNavItem): number =>
+  item.badge ?? (item.children ?? []).reduce((sum, c) => sum + (c.badge ?? 0), 0);
+
+const isGroupOpen = (item: DuiSidebarNavItem) =>
+  openGroups.value.has(groupKey(item)) || hasActiveChild(item);
+
+const toggleGroup = (item: DuiSidebarNavItem) => {
+  // Collapsed rail: there is no room for a submenu, and a flyout would be a second
+  // popup layer to manage. Expand the rail and open the group in one click instead.
+  if (compact.value) {
+    sidebarCollapsed.value = false;
+  }
+  const key = groupKey(item);
+  const next = new Set(openGroups.value);
+  next.has(key) ? next.delete(key) : next.add(key);
+  openGroups.value = next;
+};
+
+// Open whichever group owns the current route, on load and on every navigation —
+// otherwise a deep link lands the user on a page whose nav entry is hidden inside a
+// shut group, and the sidebar looks like it has nothing selected.
+watch(
+  () => route.path,
+  () => {
+    const next = new Set(openGroups.value);
+    for (const item of props.nav) {
+      if (item.children?.length && hasActiveChild(item)) {
+        next.add(groupKey(item));
+      }
+    }
+    openGroups.value = next;
+  },
+  { immediate: true },
+);
 
 const i18n = useI18n();
 // Nav labels are either i18n keys (dashboard/projects/account.*) or plain resource
@@ -229,29 +291,92 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
 
       <!-- Nav -->
       <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        <NuxtLink
+        <template
           v-for="l in nav"
-          :key="l.to"
-          :to="l.to"
-          :class="[linkClass, compact ? 'justify-center' : '']"
-          :title="compact ? navLabel(l.label) : undefined"
-          :exact-active-class="l.exact ? t.linkActive : ''"
-          :active-class="l.exact ? '' : t.linkActive">
-          <span class="relative flex shrink-0">
-            <component
-              :is="l.icon"
-              class="h-5 w-5 shrink-0" />
-            <span
-              v-if="l.badge"
-              class="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
-              :class="t.badge">
-              {{ l.badge > 9 ? "9+" : l.badge }}
+          :key="l.label || l.to">
+          <!-- A GROUP: an item with children. Not a link itself — clicking it opens the
+               group. In the collapsed rail it expands the rail first, because there is
+               no room for a submenu there and a flyout would be a second popup layer. -->
+          <div v-if="l.children?.length">
+            <button
+              type="button"
+              :class="[linkClass, compact ? 'justify-center' : '', 'w-full']"
+              :title="compact ? navLabel(l.label) : undefined"
+              :aria-expanded="isGroupOpen(l)"
+              @click="toggleGroup(l)">
+              <span class="relative flex shrink-0">
+                <component
+                  :is="l.icon"
+                  class="h-5 w-5 shrink-0" />
+                <!-- The group's own badge, else the SUM of its children's — a shut
+                     group must not swallow the count it exists to surface. -->
+                <span
+                  v-if="groupBadge(l)"
+                  class="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                  :class="t.badge">
+                  {{ groupBadge(l) > 9 ? "9+" : groupBadge(l) }}
+                </span>
+              </span>
+              <template v-if="!compact">
+                <span class="flex-1 truncate text-start">{{ navLabel(l.label) }}</span>
+                <ChevronDown
+                  class="h-4 w-4 shrink-0 transition-transform"
+                  :class="isGroupOpen(l) ? 'rotate-180' : ''" />
+              </template>
+            </button>
+
+            <div
+              v-if="isGroupOpen(l) && !compact"
+              class="mt-1 space-y-1 border-s ps-3"
+              :class="t.footerBorder">
+              <NuxtLink
+                v-for="c in l.children"
+                :key="c.to"
+                :to="c.to"
+                :class="[linkClass, 'py-2 text-[13px]']"
+                :exact-active-class="c.exact ? t.linkActive : ''"
+                :active-class="c.exact ? '' : t.linkActive">
+                <span class="relative flex shrink-0">
+                  <component
+                    :is="c.icon"
+                    v-if="c.icon"
+                    class="h-4 w-4 shrink-0" />
+                </span>
+                <span class="flex-1 truncate">{{ navLabel(c.label) }}</span>
+                <span
+                  v-if="c.badge"
+                  class="flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                  :class="t.badge">
+                  {{ c.badge > 9 ? "9+" : c.badge }}
+                </span>
+              </NuxtLink>
+            </div>
+          </div>
+
+          <!-- A plain link. -->
+          <NuxtLink
+            v-else
+            :to="l.to"
+            :class="[linkClass, compact ? 'justify-center' : '']"
+            :title="compact ? navLabel(l.label) : undefined"
+            :exact-active-class="l.exact ? t.linkActive : ''"
+            :active-class="l.exact ? '' : t.linkActive">
+            <span class="relative flex shrink-0">
+              <component
+                :is="l.icon"
+                class="h-5 w-5 shrink-0" />
+              <span
+                v-if="l.badge"
+                class="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                :class="t.badge">
+                {{ l.badge > 9 ? "9+" : l.badge }}
+              </span>
             </span>
-          </span>
-          <span
-            v-if="!compact"
-            class="truncate">{{ navLabel(l.label) }}</span>
-        </NuxtLink>
+            <span
+              v-if="!compact"
+              class="truncate">{{ navLabel(l.label) }}</span>
+          </NuxtLink>
+        </template>
       </nav>
 
       <!-- Bottom: portal-specific controls (language / theme) + profile -->

@@ -14,6 +14,7 @@ import BaseTagsInput from './BaseTagsInput.vue'
 import BaseRange from './BaseRange.vue'
 import BaseSignaturePad from './BaseSignaturePad.vue'
 import BasePhoneInput from './BasePhoneInput.vue'
+import BaseEmojiInput from './BaseEmojiInput.vue'
 
 interface Props {
 	input: IDynamicFormInput
@@ -165,6 +166,16 @@ const colSpanClasses = computed(() => {
       :max="input.max"
       :step="typeof input.step === 'string' ? Number(input.step) : input.step"
       :unit="input.unit"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :error="error"
+      :helper="input.helper"
+      @update:model-value="handleInput" />
+    <BaseEmojiInput
+      v-else-if="input.type === 'emoji'"
+      :model-value="localValue"
+      :multiple="input.multiple"
       :label="input.label"
       :required="input.required"
       :disabled="input.disabled"

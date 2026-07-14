@@ -18,7 +18,7 @@ defineEmits(["submitButtonClicked"]);
 </script>
 
 <template>
-  <div class="flex items-center justify-between space-x-4 mb-4">
+  <div class="flex items-center justify-between gap-4 mb-4">
     <BaseButton variant="secondary"
                 @click="navigateBack()">
       <ArrowLeftIcon class="me-2 rtl:rotate-180" />

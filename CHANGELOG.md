@@ -12,6 +12,41 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.1] — 2026-07-14
+
+### Fixed
+
+- **The phone country dropdown opened *behind* the next field**, so its options were
+  unclickable. `backdrop-blur` on the tel wrapper was the cause: `backdrop-filter`
+  **creates a stacking context**, which trapped the dropdown's `z-index` inside the
+  control — the whole input then painted at its natural document order and the field
+  below it covered the open list. The wrapper is now opaque (same look, no stacking
+  context) and is raised on focus / while open, so the dropdown clears the fields after it.
+- **`BaseButton`'s spinner had no gap from its label in Arabic.** `space-x-2` sets
+  `margin-left` on the children — a *physical* direction, which does not flip under RTL.
+  Replaced with `gap-2` (logical) here and in `DynamicFormComponent` / `FormPageTopButtons`,
+  which had the same latent bug.
+
+### Added
+
+- **Emoji input** (`BaseEmojiInput`, form type `emoji`) — a searchable picker. It submits
+  the **glyph itself** (`"🍎"`), not a shortcode (`:apple:`) or a codepoint, so the value
+  renders anywhere a string renders — a table cell, a tree node, a show field — with no
+  decoding step and no lookup table to keep in sync.
+  The catalogue is inlined rather than pulled from an emoji package: the full sets are
+  1–2 MB of JSON, and this field exists to pick a category icon, not to write prose.
+  > Store it in a **utf8mb4** column. MySQL's "utf8" is three bytes per character and
+  > cannot hold an emoji: the insert either throws or silently truncates the row at it.
+- **`DuiSidebar` nav groups.** A `DuiSidebarNavItem` may now carry `children`, rendering
+  as a collapsible group. The group **auto-opens when it owns the current route** — a deep
+  link would otherwise land on a page whose nav entry is hidden inside a shut group, and
+  the sidebar would look like nothing was selected. In the collapsed rail, clicking a group
+  expands the rail rather than opening a flyout.
+  A group with no `badge` of its own shows the **sum of its children's**, so a shut group
+  cannot swallow the very count it exists to surface (e.g. `Orders (12)`).
+
+---
+
 ## [1.1.0] — 2026-07-14
 
 The stable release of everything in the `1.1.0-beta.*` line. No code changes since

@@ -49,6 +49,7 @@ export interface IDynamicFormInput {
     | "range" // slider → submits a number (NUXT_INTEGRATION.md §2.9)
     | "signature" // signature pad → submits a base64 PNG data URL (NUXT_INTEGRATION.md §2.10)
     | "phone" // international phone input → submits E.164 (NUXT_INTEGRATION.md §2.11)
+    | "emoji" // emoji picker → submits the glyph itself (NUXT_INTEGRATION.md §2.12)
     | "hidden"; // not rendered; its value is carried through and submitted
   value?:
     | string // also the signature: a `data:` URL when freshly signed, else the stored URL
@@ -105,6 +106,10 @@ export interface IDynamicFormInput {
   onlyCountries?: string[];     // restrict the list; empty ⇒ every country
   preferredCountries?: string[];// pinned to the top
   ignoredCountries?: string[];  // removed from the list
+
+  // Emoji (type: "emoji", §2.12) — `multiple` allows a short sequence rather than one
+  // glyph. NOTE: `multiple` is shared with the select field above; that is intentional,
+  // both mean "more than one".
 }
 
 /** One row of an `orderable_list` — what the backend sends. */

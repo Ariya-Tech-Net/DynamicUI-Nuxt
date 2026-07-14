@@ -11,9 +11,19 @@
    CSS silently repainted everything back.
    ========================================================================== */
 
+/* NO `backdrop-blur` here, deliberately.
+ *
+ * `backdrop-filter` CREATES A STACKING CONTEXT. With one on this wrapper, the country
+ * dropdown's z-index was trapped inside the control: the whole tel input then painted
+ * at its natural document order, so the next field below it (a select) covered the
+ * open dropdown and the country options were unreachable. An opaque background gets
+ * the same look with no stacking context.
+ *
+ * `position: relative` + a z-index raised on focus-within lifts the control — and the
+ * dropdown with it — above the fields that follow it in the grid. */
 .dui-tel.vue-tel-input {
-  @apply rounded-xl border-2 border-gray-200/70 bg-white/70 backdrop-blur transition-all duration-200
-    dark:border-gray-600/70 dark:bg-gray-800/70;
+  @apply relative z-0 rounded-xl border-2 border-gray-200/70 bg-white transition-all duration-200
+    dark:border-gray-600/70 dark:bg-gray-800;
   box-shadow: none;
 }
 
@@ -21,7 +31,13 @@
    number field are two elements inside one visual control, and ringing only the
    input makes the flag look detached from the box it belongs to. */
 .dui-tel.vue-tel-input:focus-within {
-  @apply border-primary ring-4 ring-primary/20;
+  @apply z-40 border-primary ring-4 ring-primary/20;
+}
+
+/* Clicking the flag opens the list without necessarily focusing the wrapper in every
+   browser, so raise it whenever the list is actually open too. */
+.dui-tel.vue-tel-input:has(.vti__dropdown.open) {
+  @apply z-40;
 }
 
 .dui-tel .vti__input {
@@ -41,8 +57,10 @@
   @apply bg-primary/10;
 }
 
+/* Opaque, and above everything inside the control. The vendor sheet ships z-index:1
+   here, which loses to the very next form field. */
 .dui-tel .vti__dropdown-list {
-  @apply z-30 rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800;
+  @apply z-50 rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800;
   width: 320px;
   max-width: calc(100vw - 2rem);
 }
