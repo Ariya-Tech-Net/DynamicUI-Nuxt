@@ -98,8 +98,13 @@ export interface IDynamicFormInput {
   penColor?: string;
   height?: number;
 
-  // Phone (type: "phone", §2.11) — ISO-2 country the picker starts on, e.g. "SY".
-  defaultCountry?: string;
+  // Phone (type: "phone", §2.11). The country list is server-managed, but the
+  // component ALSO strips its excluded codes itself — the schema is a convenience,
+  // the component is the guarantee.
+  defaultCountry?: string;      // ISO-2 the picker opens on, e.g. "SY"
+  onlyCountries?: string[];     // restrict the list; empty ⇒ every country
+  preferredCountries?: string[];// pinned to the top
+  ignoredCountries?: string[];  // removed from the list
 }
 
 /** One row of an `orderable_list` — what the backend sends. */

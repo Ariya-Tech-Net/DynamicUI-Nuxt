@@ -65,6 +65,16 @@ tags **are** `v`-prefixed. The JSON contract they share is
   every other column out of alignment as the tree deepened. Rows are table-like
   (dividers, matching cell padding), and children are tinted by depth via a CSS variable
   so one rule works in both light and dark.
+- **Phone country list is server-managed** — `onlyCountries` / `preferredCountries` /
+  `ignoredCountries` on the `phone` field, typically driven from your own settings table.
+- **`IL` is excluded from the phone country picker unconditionally, in both layers.**
+  The backend strips it at serialisation (from `onlyCountries`, `preferredCountries`
+  and even `defaultCountry`) and adds it to `ignoredCountries`; `BasePhoneInput`
+  hard-codes the same list and re-filters whatever it receives. Two layers, because
+  either alone is one forgotten line away from putting it back — and an allow-list built
+  from a database table would reintroduce it the moment someone inserted a row. The
+  component must filter `onlyCountries` too: vue-tel-input ignores `ignoredCountries`
+  entirely when an allow-list is set.
 - Proprietary `LICENSE`.
 
 ### Notes

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { VueTelInput } from "vue-tel-input";
 
 // International phone input (form type "phone") — country picker + per-country
@@ -18,6 +18,12 @@ const props = withDefaults(
 		modelValue?: string | null;
 		/** ISO-2, e.g. "SY". The country the picker starts on. */
 		defaultCountry?: string;
+		/** Restrict the picker to these ISO-2 codes. Empty ⇒ every country. */
+		onlyCountries?: string[];
+		/** Pinned to the top of the list. */
+		preferredCountries?: string[];
+		/** Removed from the list. */
+		ignoredCountries?: string[];
 		label?: string;
 		placeholder?: string;
 		required?: boolean;
@@ -25,7 +31,12 @@ const props = withDefaults(
 		error?: string;
 		helper?: string;
 	}>(),
-	{ defaultCountry: "SY" },
+	{
+		defaultCountry: "SY",
+		onlyCountries: () => [],
+		preferredCountries: () => [],
+		ignoredCountries: () => [],
+	},
 );
 
 const emit = defineEmits<{
@@ -35,6 +46,27 @@ const emit = defineEmits<{
 }>();
 
 const isValid = ref<boolean | null>(null);
+
+/**
+ * Countries removed from the picker unconditionally.
+ *
+ * Enforced HERE, in the component, and not only in the schema the backend sends. The
+ * server-side list is a convenience; this is the guarantee. A host that builds its own
+ * schema, an older cached payload, or a `PhoneInput` someone constructs by hand would
+ * otherwise each be one forgotten line away from putting the entry back in the list.
+ */
+const EXCLUDED = ["IL"];
+
+const isExcluded = (iso2: string) => EXCLUDED.includes(String(iso2).toUpperCase());
+
+// Filtered on BOTH ends: `ignoredCountries` alone is not enough, because vue-tel-input
+// ignores it entirely when `onlyCountries` is set — so an allow-list that happened to
+// contain an excluded code would put it straight back on screen.
+const only = computed(() => props.onlyCountries.filter((c) => !isExcluded(c)));
+const preferred = computed(() => props.preferredCountries.filter((c) => !isExcluded(c)));
+const ignored = computed(() => [
+	...new Set([...props.ignoredCountries.map((c) => c.toUpperCase()), ...EXCLUDED]),
+]);
 
 /**
  * vue-tel-input hands back the raw input plus a parsed object. Prefer the parsed
@@ -65,6 +97,9 @@ const onInput = (raw: string, phone: any) => {
       :class="[error || isValid === false ? 'dui-tel--error' : '', disabled ? 'dui-tel--disabled' : '']"
       mode="international"
       :default-country="defaultCountry"
+      :only-countries="only"
+      :preferred-countries="preferred"
+      :ignored-countries="ignored"
       :disabled="disabled"
       :auto-format="true"
       :valid-characters-only="true"
