@@ -427,6 +427,11 @@ value submits under the field's `name`:
 </DynamicFormComponent>
 ```
 
+The slot follows the form wherever it renders: a **tabbed form** forwards it into every
+tab (pass it to `DynamicFormComponent` as above), and a **show page's action form** is
+rendered by `DynamicShowComponent` itself — so pass `#custom` to *that* component, since
+the host has no inner form to reach.
+
 Backend: `DynamicInput::customComponent('coverage', __('Coverage'))->component('coverage-map')->componentProps([...])->value($v)`.
 Top-level fields only for now (not inside a repeatable container).
 

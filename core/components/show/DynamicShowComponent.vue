@@ -271,7 +271,16 @@ provide(SHOW_ACTION, handleAction);
       :hide-title="true"
       :show-cancel-button="false"
       @success="onActionFormSuccess"
-      @cancel="formModalOpen = false" />
+      @cancel="formModalOpen = false">
+      <!-- The action form is rendered by this component, not the host, so the host
+           cannot reach it directly — expose its #custom slot here and forward it,
+           or a `custom` field in an action form renders nothing (§2.13). -->
+      <template #custom="slotProps">
+        <slot
+          name="custom"
+          v-bind="slotProps" />
+      </template>
+    </DynamicFormComponent>
   </BaseModal>
 
   <!-- Shared delete confirmation modal (same as the tables) -->

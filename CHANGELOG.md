@@ -12,6 +12,25 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.3-beta] — 2026-07-17
+
+### Fixed
+
+- **Custom fields (`type: "custom"`) now render in tabbed forms and in a show page's action
+  form.** The host's `#custom` slot was only forwarded on the plain single-form path, so a
+  custom field rendered an empty `div` anywhere else. The slot was dropped at every hop of
+  `DynamicFormComponent` → `DynamicTabbedFormComponent` → `DynamicFormTab` → the tab's own
+  `DynamicFormComponent`, and `DynamicShowComponent` neither forwarded a slot to the modal
+  form it renders nor exposed one to its host.
+
+  **`DynamicShowComponent` gains a scoped `#custom` slot.** It owns the action-form modal
+  (§6.4), so the host has no inner form to hand a slot to and must pass `#custom` to the
+  show component itself. Tabbed forms need no host change — the slot still goes on
+  `DynamicFormComponent`, exactly as before.
+
+  Unchanged: top-level fields only (still not supported inside a repeatable container).
+  See NUXT_INTEGRATION §2.13.
+
 ## [1.1.2] — 2026-07-14
 
 ### Added

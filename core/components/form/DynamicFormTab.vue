@@ -28,5 +28,11 @@ watch(
 <template>
   <DynamicFormComponent
     :dynamic-form="dynamicForm"
-    :locale="locale ?? 'en'" />
+    :locale="locale ?? 'en'">
+    <template #custom="slotProps">
+      <slot
+        name="custom"
+        v-bind="slotProps" />
+    </template>
+  </DynamicFormComponent>
 </template>

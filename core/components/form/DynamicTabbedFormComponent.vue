@@ -91,7 +91,13 @@ watch(
         v-show="tab.key === activeTab?.key"
         :key="tab.key"
         :form="tab.form"
-        :locale="locale" />
+        :locale="locale">
+        <template #custom="slotProps">
+          <slot
+            name="custom"
+            v-bind="slotProps" />
+        </template>
+      </DynamicFormTab>
     </div>
   </div>
 </template>
