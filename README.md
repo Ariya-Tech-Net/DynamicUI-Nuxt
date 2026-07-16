@@ -366,7 +366,9 @@ onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
 
 Input `type`s: `string | number | email | password | tel | url | textarea | textEditor |
 select | multi-select | file | image | color | boolean | date | datetime-local | time |
-map | orderable_list | hidden`.
+map | rating | tags | range | signature | phone | emoji | orderable_list | custom | hidden`.
+A `custom` field renders through the host's `#custom` slot (§ below); an `emoji` field
+submits the glyph itself.
 A `select`/`multi-select` may use static `options` or remote search via
 `allowedValues.search_url` (the library calls `http(search_url, { query: { keyword } })`).
 
@@ -404,7 +406,28 @@ want it outside a dynamic form.
 | `signature` | a base64 PNG data URL | Pointer events → mouse, finger and stylus in one path. Canvas is sized to `devicePixelRatio`, or the archived PNG is permanently blurry on a retina screen. |
 
 Each is also exported standalone (`BaseRating`, `BaseTagsInput`, `BaseRange`,
-`BaseSignaturePad`).
+`BaseSignaturePad`, `BaseEmojiInput`).
+
+### Custom component (`type: "custom"`)
+
+The escape hatch: the server declares a field the library has no built-in for, and the
+host renders it through a scoped `#custom` slot. It keeps its position in the form and its
+value submits under the field's `name`:
+
+```vue
+<DynamicFormComponent :dynamic-form="form">
+  <template #custom="{ input, modelValue, update }">
+    <CoverageMap
+      v-if="input.component === 'coverage-map'"
+      :model-value="modelValue"
+      v-bind="input.componentProps"
+      @update:model-value="update" />
+  </template>
+</DynamicFormComponent>
+```
+
+Backend: `DynamicInput::customComponent('coverage', __('Coverage'))->component('coverage-map')->componentProps([...])->value($v)`.
+Top-level fields only for now (not inside a repeatable container).
 
 **The signature's edit story is the part to know.** On edit, `value` is the *stored
 URL*, not a data URL, and the pad shows it behind a "Sign again" button. Only a
@@ -785,7 +808,7 @@ via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
 `DynamicFormInput`, `DynamicTabbedFormComponent`, `BaseInput`, `BaseSelect`,
 `BaseToggle`, `BaseColorSelector`, `BaseImageInput`, `BaseTextEditor`,
 `BaseMapInput`, `BaseOrderableList`, `BaseRating`, `BaseTagsInput`, `BaseRange`,
-`BaseSignaturePad`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
+`BaseSignaturePad`, `BaseEmojiInput`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
 `LanguagesTapSelector`.
 
 **Table components:** `BaseTable`, `BasePaginator`, `BaseFilters`,

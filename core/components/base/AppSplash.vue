@@ -6,19 +6,28 @@ import { computed } from "vue";
 // while the app hydrates, then removed. Because the saved language is restored
 // before first paint (see the universal i18n-init plugin), this is purely a boot
 // screen — there's no locale swap left to hide.
-//   tone="gold"  → dark marketing site + client portal (gold accents)
-//   tone="panel" → light/dark admin panel (primary accents)
 //
-// Branding arrives as props, not a runtime-config read, so this component stays
-// in the framework-agnostic core.
+//   tone="gold"  → dark marketing site + client portal (gold accents)
+//   tone="panel" → light/dark admin panel (primary accents on white)
+//
+// Every colour is driven by these props + the `tone` classes below — nothing is
+// hardcoded, so a rebrand (the --dui-* hooks) flows through, and the `panel` tone
+// keeps its dark-on-white text instead of being force-painted white. `credit` pins
+// a small attribution line to the bottom (e.g. "Made by ariya-tech.net"); the OS PWA
+// splash can't carry text, so this is where a studio credit belongs. Omit it for none.
+//
+// Branding arrives as props, not a runtime-config read, so this component stays in
+// the framework-agnostic core.
 const props = withDefaults(
   defineProps<{
     tone?: "gold" | "panel";
     appName?: string;
     logo?: string;
+    credit?: string;
   }>(),
-  { tone: "gold", appName: "", logo: "/images/logo.png" },
+  { tone: "gold", appName: "", logo: "/images/logo.png", credit: "" },
 );
+
 const gold = computed(() => props.tone === "gold");
 </script>
 
@@ -60,17 +69,29 @@ const gold = computed(() => props.tone === "gold");
           ? 'bg-gradient-to-r from-primary-gold to-yellow-200'
           : 'bg-gradient-to-r from-primary to-primary-light'" />
     </div>
+
+    <!-- Attribution, pinned to the bottom (clears the iOS home indicator). -->
+    <p
+      v-if="credit"
+      class="absolute inset-x-0 text-center text-xs font-medium tracking-wider"
+      :class="gold ? 'text-white/60' : 'text-gray-400 dark:text-gray-500'"
+      style="bottom: max(1.75rem, env(safe-area-inset-bottom))">
+      {{ credit }}
+    </p>
   </div>
 </template>
 
 <style scoped>
+/* Only animations live here. Every colour, and the credit line, is driven by the
+   props + `tone` classes in the template above — no `!important` overrides fighting
+   them, no hardcoded credit. */
+
 /* No-JS last resort. The splash is SSR-painted and normally removed by client JS
-   (app.vue clears the flag on mount). If the client bundle ever fails to run — a
-   hydration crash, a failed chunk — that JS never fires and the overlay would
-   stick forever. This pure-CSS timeline runs without any JavaScript: after 7s it
-   fades the overlay out and makes it click-through, so the server-rendered page
-   underneath stays reachable. Healthy loads clear the splash in well under 7s, so
-   this only ever fires when JS is truly dead. */
+   (app.vue clears the flag on mount). If the client bundle never runs — a hydration
+   crash, a failed chunk — that JS never fires and the overlay would stick forever.
+   This pure-CSS timeline needs no JavaScript: after 7s it fades out and goes
+   click-through, so the server-rendered page underneath stays reachable. Healthy
+   loads clear the splash in well under 7s, so this only fires when JS is truly dead. */
 .at-splash {
   animation: at-autohide 600ms ease-out 7s forwards;
 }
@@ -81,6 +102,7 @@ const gold = computed(() => props.tone === "gold");
     pointer-events: none;
   }
 }
+
 .at-logo {
   animation: at-breathe 1.9s ease-in-out infinite;
 }
@@ -93,6 +115,7 @@ const gold = computed(() => props.tone === "gold");
     transform: scale(1.05);
   }
 }
+
 .at-bar {
   animation: at-slide 1.15s ease-in-out infinite;
 }

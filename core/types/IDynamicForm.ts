@@ -50,6 +50,7 @@ export interface IDynamicFormInput {
     | "signature" // signature pad → submits a base64 PNG data URL (NUXT_INTEGRATION.md §2.10)
     | "phone" // international phone input → submits E.164 (NUXT_INTEGRATION.md §2.11)
     | "emoji" // emoji picker → submits the glyph itself (NUXT_INTEGRATION.md §2.12)
+    | "custom" // host-rendered component via the #custom slot (NUXT_INTEGRATION.md §2.13)
     | "hidden"; // not rendered; its value is carried through and submitted
   value?:
     | string // also the signature: a `data:` URL when freshly signed, else the stored URL
@@ -110,6 +111,12 @@ export interface IDynamicFormInput {
   // Emoji (type: "emoji", §2.12) — `multiple` allows a short sequence rather than one
   // glyph. NOTE: `multiple` is shared with the select field above; that is intentional,
   // both mean "more than one".
+
+  // Custom (type: "custom", §2.13) — a host-rendered field. `component` is a free-form
+  // tag the host switches on inside its #custom slot; `componentProps` is arbitrary data
+  // the server attaches for it. Neither is interpreted by the library.
+  component?: string;
+  componentProps?: Record<string, any>;
 }
 
 /** One row of an `orderable_list` — what the backend sends. */

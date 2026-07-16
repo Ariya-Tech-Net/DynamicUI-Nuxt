@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { SearchIcon, XIcon } from "lucide-vue-next";
+import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-vue-next";
 import { useDynamicUi } from "../../context";
 
 // An emoji picker (form type "emoji"). Submits the glyph itself ("🍎") — not a
@@ -41,89 +41,240 @@ interface EmojiGroup {
 
 const GROUPS: EmojiGroup[] = [
 	{
-		name: "Food",
+		name: "Smileys",
 		emojis: [
-			["🍎", "apple fruit red"], ["🍌", "banana fruit"], ["🍇", "grapes fruit"],
-			["🍓", "strawberry fruit"], ["🍉", "watermelon fruit"], ["🍊", "orange fruit citrus"],
-			["🥑", "avocado"], ["🍅", "tomato vegetable"], ["🥕", "carrot vegetable"],
-			["🥦", "broccoli vegetable"], ["🌽", "corn vegetable"], ["🥔", "potato vegetable"],
-			["🍞", "bread bakery"], ["🥐", "croissant bakery pastry"], ["🥖", "baguette bread"],
-			["🧀", "cheese dairy"], ["🥚", "egg"], ["🥛", "milk dairy drink"],
-			["🍖", "meat"], ["🍗", "chicken poultry meat"], ["🥩", "steak meat"],
-			["🥓", "bacon meat"], ["🍔", "burger fastfood"], ["🍟", "fries fastfood"],
-			["🍕", "pizza fastfood"], ["🌭", "hotdog fastfood"], ["🌮", "taco"],
-			["🌯", "burrito wrap"], ["🥗", "salad healthy"], ["🍝", "pasta spaghetti"],
-			["🍜", "noodles ramen soup"], ["🍣", "sushi fish"], ["🍤", "shrimp seafood"],
-			["🍚", "rice"], ["🍲", "stew pot food"], ["🥘", "paella pan food"],
-			["🍰", "cake dessert"], ["🎂", "birthday cake dessert"], ["🍩", "donut dessert"],
-			["🍪", "cookie dessert"], ["🍫", "chocolate dessert"], ["🍬", "candy sweets"],
-			["🍦", "icecream dessert"], ["🍯", "honey"], ["🥜", "nuts peanut"],
+			["😀", "grin happy smile"], ["😃", "smile happy"], ["😄", "laugh happy"],
+			["😁", "beam grin"], ["😆", "laugh haha"], ["😅", "sweat laugh nervous"],
+			["🤣", "rofl laughing"], ["😂", "joy tears laugh"], ["🙂", "slight smile"],
+			["🙃", "upside down silly"], ["😉", "wink"], ["😊", "blush happy"],
+			["😇", "angel innocent halo"], ["🥰", "love hearts adore"], ["😍", "heart eyes love"],
+			["🤩", "star struck wow"], ["😘", "kiss"], ["😗", "kissing"],
+			["😋", "yum tasty"], ["😛", "tongue"], ["🤪", "zany silly"],
+			["🤨", "raised eyebrow suspicious"], ["🧐", "monocle inspect"], ["🤓", "nerd geek"],
+			["😎", "cool sunglasses"], ["🥳", "party celebrate"], ["😏", "smirk"],
+			["😒", "unamused meh"], ["😞", "sad disappointed"], ["😔", "pensive sad"],
+			["😟", "worried"], ["😕", "confused"], ["🙁", "frown slight"],
+			["😣", "persevere"], ["😖", "confounded"], ["😫", "tired"],
+			["😩", "weary"], ["🥺", "pleading puppy eyes"], ["😢", "cry sad tear"],
+			["😭", "sob crying"], ["😤", "huff triumph"], ["😠", "angry"],
+			["😡", "rage mad furious"], ["🤬", "swearing curse"], ["🤯", "mind blown"],
+			["😳", "flushed shocked"], ["🥵", "hot heat"], ["🥶", "cold freezing"],
+			["😱", "scream fear"], ["😨", "fearful scared"], ["😰", "anxious sweat"],
+			["😥", "sad relieved"], ["😓", "downcast sweat"], ["🤗", "hug"],
+			["🤔", "thinking hmm"], ["🤭", "hand over mouth giggle"], ["🤫", "shush quiet"],
+			["🤥", "lying liar"], ["😶", "no mouth speechless"], ["😐", "neutral"],
+			["😑", "expressionless"], ["😬", "grimace awkward"], ["🙄", "eye roll"],
+			["😯", "hushed"], ["😴", "sleep zzz"], ["🤤", "drool"],
+			["😪", "sleepy"], ["😷", "mask sick"], ["🤒", "sick thermometer"],
+			["🤕", "hurt injured"], ["🤢", "nauseous sick"], ["🤮", "vomit"],
+			["🥴", "woozy dizzy"], ["😵", "dizzy knocked out"], ["🤠", "cowboy"],
+			["🥸", "disguise"], ["😈", "devil mischief"], ["👻", "ghost boo"],
+			["💀", "skull dead"], ["👽", "alien"], ["🤖", "robot bot"],
+			["💩", "poop"], ["🤡", "clown"], ["👀", "eyes look"],
 		],
 	},
 	{
-		name: "Drink",
+		name: "Gestures & People",
 		emojis: [
-			["☕", "coffee hot drink"], ["🍵", "tea hot drink"], ["🧃", "juice box drink"],
-			["🥤", "soda cup drink"], ["🧋", "bubble tea drink"], ["🍺", "beer drink"],
-			["🍷", "wine drink"], ["🥂", "champagne celebrate drink"], ["🍸", "cocktail drink"],
-			["💧", "water drop"], ["🧊", "ice cube"],
+			["👍", "thumbs up like approve"], ["👎", "thumbs down dislike"], ["👌", "ok perfect"],
+			["✌️", "peace victory"], ["🤞", "fingers crossed luck"], ["🤟", "love you"],
+			["🤘", "rock horns"], ["🤙", "call me shaka"], ["👈", "point left"],
+			["👉", "point right"], ["👆", "point up"], ["👇", "point down"],
+			["☝️", "index up"], ["✋", "raise hand stop"], ["🤚", "back hand"],
+			["🖐️", "hand fingers"], ["🖖", "vulcan spock"], ["👋", "wave hello hi bye"],
+			["🤝", "handshake deal"], ["🙏", "pray thanks please"], ["✍️", "writing"],
+			["💪", "muscle strong"], ["🫶", "heart hands"], ["👏", "clap applause"],
+			["🙌", "raise hands celebrate"], ["👐", "open hands"], ["🤲", "palms up"],
+			["🫡", "salute"], ["🤌", "pinched fingers"], ["👶", "baby"],
+			["🧒", "child"], ["👦", "boy"], ["👧", "girl"],
+			["🧑", "person adult"], ["👨", "man"], ["👩", "woman"],
+			["🧓", "old person"], ["👴", "old man grandpa"], ["👵", "old woman grandma"],
+			["👮", "police officer"], ["🕵️", "detective spy"], ["👷", "worker builder"],
+			["👨‍🍳", "chef cook"], ["👨‍⚕️", "doctor"], ["👨‍🏫", "teacher"],
+			["👨‍💻", "developer programmer"], ["🧑‍🌾", "farmer"], ["🤵", "tuxedo groom"],
+			["👰", "bride"], ["🦸", "superhero"], ["🎅", "santa"],
 		],
 	},
 	{
-		name: "Shop",
+		name: "Animals & Nature",
+		emojis: [
+			["🐶", "dog puppy"], ["🐱", "cat kitten"], ["🐭", "mouse"],
+			["🐹", "hamster"], ["🐰", "rabbit bunny"], ["🦊", "fox"],
+			["🐻", "bear"], ["🐼", "panda"], ["🐨", "koala"],
+			["🐯", "tiger"], ["🦁", "lion"], ["🐮", "cow"],
+			["🐷", "pig"], ["🐸", "frog"], ["🐵", "monkey"],
+			["🐔", "chicken"], ["🐧", "penguin"], ["🐦", "bird"],
+			["🐤", "chick"], ["🦆", "duck"], ["🦅", "eagle"],
+			["🦉", "owl"], ["🐺", "wolf"], ["🐗", "boar"],
+			["🐴", "horse"], ["🦄", "unicorn"], ["🐝", "bee"],
+			["🐛", "bug caterpillar"], ["🦋", "butterfly"], ["🐌", "snail"],
+			["🐞", "ladybug"], ["🐜", "ant"], ["🕷️", "spider"],
+			["🐢", "turtle"], ["🐍", "snake"], ["🦎", "lizard"],
+			["🐙", "octopus"], ["🦑", "squid"], ["🦐", "shrimp"],
+			["🦀", "crab"], ["🐠", "fish tropical"], ["🐟", "fish"],
+			["🐬", "dolphin"], ["🐳", "whale"], ["🦈", "shark"],
+			["🐊", "crocodile"], ["🐘", "elephant"], ["🦒", "giraffe"],
+			["🐪", "camel"], ["🐑", "sheep"], ["🐐", "goat"],
+			["🌸", "blossom flower"], ["🌷", "tulip flower"], ["🌹", "rose flower"],
+			["🌻", "sunflower"], ["🌼", "daisy flower"], ["🌵", "cactus"],
+			["🌲", "evergreen tree"], ["🌳", "tree"], ["🌴", "palm tree"],
+			["🍀", "clover luck"], ["🍁", "maple leaf autumn"], ["🍄", "mushroom"],
+			["🌊", "wave ocean sea"], ["🔥", "fire flame"], ["❄️", "snowflake cold"],
+			["☀️", "sun sunny"], ["🌙", "moon night"], ["⭐", "star"],
+			["🌈", "rainbow"], ["☁️", "cloud"], ["⛅", "partly cloudy"],
+			["🌧️", "rain"], ["⛈️", "storm thunder"], ["🌍", "earth globe world"],
+		],
+	},
+	{
+		name: "Food & Drink",
+		emojis: [
+			["🍎", "apple fruit red"], ["🍏", "green apple fruit"], ["🍐", "pear fruit"],
+			["🍊", "orange fruit citrus"], ["🍋", "lemon citrus"], ["🍌", "banana fruit"],
+			["🍉", "watermelon fruit"], ["🍇", "grapes fruit"], ["🍓", "strawberry fruit"],
+			["🫐", "blueberries fruit"], ["🍈", "melon fruit"], ["🍒", "cherries fruit"],
+			["🍑", "peach fruit"], ["🥭", "mango fruit"], ["🍍", "pineapple fruit"],
+			["🥥", "coconut"], ["🥝", "kiwi fruit"], ["🍅", "tomato vegetable"],
+			["🍆", "eggplant aubergine"], ["🥑", "avocado"], ["🥦", "broccoli vegetable"],
+			["🥬", "leafy greens lettuce"], ["🥒", "cucumber"], ["🌶️", "pepper chili spicy"],
+			["🌽", "corn"], ["🥕", "carrot"], ["🧄", "garlic"],
+			["🧅", "onion"], ["🥔", "potato"], ["🍠", "sweet potato"],
+			["🥐", "croissant pastry"], ["🥖", "baguette bread"], ["🍞", "bread bakery"],
+			["🥨", "pretzel"], ["🧀", "cheese dairy"], ["🥚", "egg"],
+			["🍳", "cooking fried egg"], ["🥞", "pancakes"], ["🧇", "waffle"],
+			["🥓", "bacon"], ["🍗", "chicken poultry meat"], ["🍖", "meat bone"],
+			["🥩", "steak meat"], ["🌭", "hotdog"], ["🍔", "burger"],
+			["🍟", "fries"], ["🍕", "pizza"], ["🥪", "sandwich"],
+			["🌮", "taco"], ["🌯", "burrito wrap"], ["🥙", "falafel pita"],
+			["🥗", "salad healthy"], ["🍝", "pasta spaghetti"], ["🍜", "noodles ramen soup"],
+			["🍲", "stew hotpot"], ["🍣", "sushi"], ["🍤", "shrimp fried"],
+			["🍱", "bento box"], ["🍚", "rice"], ["🍛", "curry"],
+			["🥘", "paella pan"], ["🍢", "oden skewer"], ["🍡", "dango sweet"],
+			["🍦", "icecream soft"], ["🍨", "ice cream"], ["🍧", "shaved ice"],
+			["🍰", "cake slice dessert"], ["🎂", "birthday cake"], ["🧁", "cupcake"],
+			["🥧", "pie"], ["🍮", "custard pudding"], ["🍩", "donut"],
+			["🍪", "cookie"], ["🍫", "chocolate"], ["🍬", "candy sweets"],
+			["🍭", "lollipop"], ["🍯", "honey"], ["🥜", "peanuts nuts"],
+			["☕", "coffee hot drink"], ["🍵", "tea hot drink"], ["🧃", "juice box"],
+			["🥤", "soda cup drink"], ["🧋", "bubble tea"], ["🍺", "beer"],
+			["🍻", "beers cheers"], ["🍷", "wine"], ["🥂", "champagne toast"],
+			["🍸", "cocktail"], ["🥃", "whisky"], ["🍾", "champagne bottle"],
+			["💧", "water drop"], ["🧊", "ice cube"], ["🥛", "milk"],
+		],
+	},
+	{
+		name: "Activity & Travel",
+		emojis: [
+			["⚽", "football soccer"], ["🏀", "basketball"], ["🏈", "american football"],
+			["⚾", "baseball"], ["🎾", "tennis"], ["🏐", "volleyball"],
+			["🏉", "rugby"], ["🎱", "billiards pool"], ["🏓", "ping pong"],
+			["🏸", "badminton"], ["🥅", "goal net"], ["⛳", "golf"],
+			["🏒", "hockey"], ["🥊", "boxing"], ["🥋", "martial arts"],
+			["🎿", "ski"], ["⛸️", "skating"], ["🛹", "skateboard"],
+			["🏆", "trophy winner"], ["🥇", "gold medal first"], ["🥈", "silver medal second"],
+			["🥉", "bronze medal third"], ["🎖️", "medal military"], ["🏅", "sports medal"],
+			["🎯", "target dart goal"], ["🎲", "dice game"], ["🎮", "gamepad game"],
+			["🕹️", "joystick arcade"], ["🎰", "slot machine"], ["🎳", "bowling"],
+			["🎨", "art paint"], ["🎭", "theatre drama"], ["🎬", "movie clapper film"],
+			["🎤", "microphone sing"], ["🎧", "headphones music"], ["🎸", "guitar"],
+			["🎹", "piano keyboard"], ["🥁", "drums"], ["🎺", "trumpet"],
+			["🎻", "violin"], ["🎷", "saxophone"], ["🚗", "car"],
+			["🚕", "taxi"], ["🚙", "suv car"], ["🚌", "bus"],
+			["🚎", "trolleybus"], ["🏎️", "race car"], ["🚓", "police car"],
+			["🚑", "ambulance"], ["🚒", "fire engine"], ["🚚", "truck delivery"],
+			["🚛", "lorry truck"], ["🚜", "tractor"], ["🏍️", "motorcycle"],
+			["🛵", "scooter delivery"], ["🚲", "bicycle bike"], ["🛴", "kick scooter"],
+			["✈️", "plane flight"], ["🚀", "rocket"], ["🚁", "helicopter"],
+			["⛵", "sailboat"], ["🚤", "speedboat"], ["🚢", "ship"],
+			["🚂", "train steam"], ["🚆", "train"], ["🚇", "metro subway"],
+			["🗽", "statue liberty"], ["🗼", "tower tokyo"], ["🏰", "castle"],
+			["⛲", "fountain"], ["🎡", "ferris wheel"], ["🎢", "roller coaster"],
+			["🎪", "circus tent"], ["🏖️", "beach"], ["⛰️", "mountain"],
+			["🏕️", "camping"], ["🏝️", "island"], ["🗺️", "map"],
+		],
+	},
+	{
+		name: "Shop & Money",
 		emojis: [
 			["🛒", "cart grocery shop"], ["🛍️", "bags shopping"], ["🏪", "convenience store shop"],
-			["🏬", "department store shop"], ["🏦", "bank"], ["💳", "card payment"],
-			["💰", "money bag"], ["💵", "cash money"], ["🧾", "receipt invoice"],
+			["🏬", "department store shop"], ["🏦", "bank"], ["🏧", "atm"],
+			["💳", "card payment"], ["💰", "money bag"], ["💵", "cash dollar money"],
+			["💴", "yen money"], ["💶", "euro money"], ["💷", "pound money"],
+			["🪙", "coin"], ["💸", "money wings spend"], ["🧾", "receipt invoice"],
 			["🎁", "gift present"], ["🏷️", "tag label price"], ["📦", "box package parcel"],
+			["🛎️", "bell service"], ["🧺", "basket"], ["💎", "diamond premium gem"],
 		],
 	},
 	{
-		name: "Transport",
-		emojis: [
-			["🚗", "car"], ["🚕", "taxi"], ["🚙", "suv car"], ["🚚", "truck delivery"],
-			["🚛", "lorry truck"], ["🏍️", "motorcycle"], ["🛵", "scooter delivery"],
-			["🚲", "bicycle bike"], ["✈️", "plane flight"], ["🚀", "rocket"],
-			["🚌", "bus"], ["🚑", "ambulance"], ["⛵", "boat sail"],
-		],
-	},
-	{
-		name: "Tech",
+		name: "Tech & Objects",
 		emojis: [
 			["📱", "phone mobile"], ["💻", "laptop computer"], ["🖥️", "desktop computer"],
-			["⌨️", "keyboard"], ["🖨️", "printer"], ["📷", "camera photo"],
-			["🎧", "headphones audio"], ["🔌", "plug power"], ["🔋", "battery"],
-			["💡", "bulb idea light"], ["🕹️", "joystick game"], ["🎮", "gamepad game"],
-			["📺", "tv television"], ["⌚", "watch time"],
+			["⌨️", "keyboard"], ["🖱️", "mouse computer"], ["🖨️", "printer"],
+			["💾", "floppy save disk"], ["💿", "disc cd"], ["📷", "camera photo"],
+			["📹", "video camera"], ["🎥", "movie camera film"], ["📞", "telephone call"],
+			["☎️", "phone landline"], ["📟", "pager"], ["📠", "fax"],
+			["📺", "tv television"], ["📻", "radio"], ["🎙️", "microphone studio"],
+			["⏰", "alarm clock"], ["⌚", "watch time"], ["🔋", "battery"],
+			["🔌", "plug power"], ["💡", "bulb idea light"], ["🔦", "flashlight torch"],
+			["🕯️", "candle"], ["🧯", "extinguisher fire"], ["🛢️", "oil drum"],
+			["🔧", "wrench tool fix"], ["🔨", "hammer"], ["🛠️", "tools"],
+			["⚙️", "gear settings cog"], ["🧰", "toolbox"], ["🧲", "magnet"],
+			["🔬", "microscope science"], ["🔭", "telescope"], ["📡", "satellite antenna"],
+			["💉", "syringe injection"], ["💊", "pill medicine pharmacy"], ["🩺", "stethoscope doctor"],
+			["🩹", "bandage plaster"], ["🚪", "door"], ["🪟", "window"],
+			["🛏️", "bed"], ["🚽", "toilet"], ["🚿", "shower"],
+			["🛁", "bath tub"], ["🧴", "lotion bottle"], ["🧼", "soap"],
+			["🧻", "toilet paper roll"], ["🪥", "toothbrush"], ["🧹", "broom clean"],
+			["🔑", "key"], ["🗝️", "old key"], ["🔒", "lock secure"],
+			["🔓", "unlock open"], ["📌", "pin"], ["📎", "paperclip"],
+			["✂️", "scissors cut"], ["📏", "ruler"], ["📐", "triangle ruler"],
+			["🖊️", "pen"], ["✏️", "pencil"], ["📝", "memo note write"],
+			["📅", "calendar date"], ["📆", "calendar"], ["📊", "bar chart"],
+			["📈", "chart up growth"], ["📉", "chart down loss"], ["📋", "clipboard"],
+			["📁", "folder"], ["📂", "open folder"], ["🗂️", "dividers files"],
+			["📚", "books"], ["📖", "book open read"], ["🔖", "bookmark"],
+			["✉️", "envelope mail"], ["📧", "email"], ["📨", "incoming mail"],
+			["📮", "postbox"], ["📢", "loudspeaker announce"], ["📣", "megaphone"],
 		],
 	},
 	{
-		name: "Health",
+		name: "Places & Buildings",
 		emojis: [
-			["💊", "pill medicine pharmacy"], ["💉", "syringe injection"], ["🩺", "stethoscope doctor"],
-			["🏥", "hospital"], ["🚑", "ambulance emergency"], ["🩹", "bandage plaster"],
-			["🧬", "dna science"], ["🦷", "tooth dental"], ["🧴", "lotion bottle care"],
-			["🧼", "soap clean"], ["🧻", "toilet paper"], ["🪥", "toothbrush"],
+			["🏠", "home house"], ["🏡", "house garden"], ["🏢", "office building"],
+			["🏣", "post office"], ["🏥", "hospital"], ["🏦", "bank"],
+			["🏨", "hotel"], ["🏪", "convenience store"], ["🏫", "school"],
+			["🏛️", "classical building museum"], ["🏭", "factory"], ["⛪", "church"],
+			["🕌", "mosque"], ["🛕", "temple hindu"], ["🕍", "synagogue"],
+			["🏟️", "stadium"], ["🍽️", "restaurant dining fork knife"], ["📍", "pin location"],
+			["🗺️", "map"], ["🧭", "compass"], ["🌆", "cityscape dusk"],
+			["🌃", "night city"], ["🌉", "bridge"], ["🏙️", "city skyline"],
 		],
 	},
 	{
-		name: "Place",
+		name: "Symbols",
 		emojis: [
-			["🏠", "home house"], ["🏢", "office building"], ["🏭", "factory"],
-			["🏫", "school"], ["🏨", "hotel"], ["🍽️", "restaurant dining"],
-			["🌍", "globe world earth"], ["📍", "pin location"], ["🗺️", "map"],
-			["🏖️", "beach"], ["⛰️", "mountain"], ["🌳", "tree nature"],
-		],
-	},
-	{
-		name: "Symbol",
-		emojis: [
-			["⭐", "star favourite"], ["🔥", "fire hot trending"], ["⚡", "zap flash deal"],
-			["❤️", "heart love"], ["✅", "check done tick"], ["❌", "cross no"],
-			["⚠️", "warning alert"], ["🔔", "bell notification"], ["📣", "megaphone announce"],
-			["🎉", "party celebrate"], ["🏆", "trophy winner"], ["🎯", "target goal"],
-			["🔒", "lock secure"], ["🔑", "key"], ["♻️", "recycle eco"],
-			["🆕", "new"], ["🔥", "hot"], ["💎", "diamond premium"],
+			["❤️", "heart love red"], ["🧡", "orange heart"], ["💛", "yellow heart"],
+			["💚", "green heart"], ["💙", "blue heart"], ["💜", "purple heart"],
+			["🖤", "black heart"], ["🤍", "white heart"], ["💔", "broken heart"],
+			["❣️", "heart exclamation"], ["💕", "two hearts"], ["💖", "sparkling heart"],
+			["💯", "hundred perfect"], ["✅", "check done tick green"], ["☑️", "checkbox"],
+			["✔️", "check mark"], ["❌", "cross no wrong"], ["❎", "cross mark button"],
+			["➕", "plus add"], ["➖", "minus subtract"], ["➗", "divide"],
+			["✖️", "multiply times"], ["❓", "question"], ["❗", "exclamation"],
+			["⚠️", "warning alert caution"], ["🚫", "no forbidden prohibited"], ["⛔", "no entry"],
+			["🔞", "18 age restricted"], ["♻️", "recycle eco"], ["✳️", "asterisk"],
+			["🌟", "glowing star"], ["⭐", "star favourite"], ["✨", "sparkles shine"],
+			["⚡", "zap flash deal lightning"], ["🔥", "fire hot trending"], ["💥", "boom collision"],
+			["🎉", "party popper celebrate"], ["🎊", "confetti"], ["🎈", "balloon"],
+			["🔔", "bell notification"], ["🔕", "mute bell off"], ["📣", "megaphone announce"],
+			["🏆", "trophy winner"], ["🎯", "target goal"], ["🚩", "flag red"],
+			["🏁", "checkered flag finish"], ["🔒", "lock secure"], ["🔑", "key"],
+			["💎", "diamond premium"], ["♾️", "infinity"], ["🆕", "new badge"],
+			["🆓", "free"], ["🆗", "ok button"], ["🆙", "up level"],
+			["🔝", "top"], ["🔙", "back"], ["🔜", "soon"],
+			["➡️", "arrow right"], ["⬅️", "arrow left"], ["⬆️", "arrow up"],
+			["⬇️", "arrow down"], ["🔄", "refresh sync cycle"], ["▶️", "play"],
+			["⏸️", "pause"], ["⏹️", "stop"], ["🔀", "shuffle"],
+			["#️⃣", "hash number"], ["🔟", "ten"], ["🔢", "numbers"],
 		],
 	},
 ];
@@ -180,34 +331,40 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
         class="text-red-500">*</span>
     </label>
 
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        class="ui-input flex h-12 w-16 items-center justify-center text-2xl leading-none disabled:cursor-not-allowed"
-        :class="error ? 'ui-input--error' : ''"
-        :disabled="disabled"
-        @click="isOpen = !isOpen">
-        <span v-if="modelValue">{{ modelValue }}</span>
+    <!-- Full-width trigger, so it lines up with every other input in the form grid.
+         The chosen emoji sits at the start; the clear button and chevron at the end. -->
+    <button
+      type="button"
+      class="ui-input flex w-full items-center gap-2 text-start disabled:cursor-not-allowed"
+      :class="error ? 'ui-input--error' : ''"
+      :disabled="disabled"
+      @click="isOpen = !isOpen">
+      <span
+        v-if="modelValue"
+        class="text-2xl leading-none">{{ modelValue }}</span>
+      <span
+        v-else
+        class="text-sm text-gray-400">{{ t("ui.pick_emoji", "Pick an emoji") }}</span>
+
+      <span class="ms-auto flex items-center gap-1">
         <span
-          v-else
-          class="text-sm text-gray-400">{{ t("ui.pick", "Pick") }}</span>
-      </button>
+          v-if="modelValue && !disabled"
+          class="flex h-6 w-6 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-500/10 hover:text-red-500"
+          :aria-label="t('ui.clear', 'Clear')"
+          @click.stop="clear">
+          <XIcon class="h-4 w-4" />
+        </span>
+        <ChevronDownIcon
+          class="h-4 w-4 shrink-0 text-gray-400 transition-transform"
+          :class="isOpen ? 'rotate-180' : ''" />
+      </span>
+    </button>
 
-      <button
-        v-if="modelValue && !disabled"
-        type="button"
-        class="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-500/10 hover:text-red-500"
-        :aria-label="t('ui.clear', 'Clear')"
-        @click="clear">
-        <XIcon class="h-4 w-4" />
-      </button>
-    </div>
-
-    <!-- The panel. z-40 so it sits over the fields that follow it in the grid — the
-         same reason the phone and select dropdowns need one. -->
+    <!-- The panel spans the field's full width. z-40 so it sits over the fields that
+         follow it in the grid — the same reason the phone and select dropdowns need one. -->
     <div
       v-if="isOpen"
-      class="absolute z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-gray-800">
+      class="absolute z-40 mt-2 w-full max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-gray-800">
       <div class="relative mb-2">
         <SearchIcon class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
         <input

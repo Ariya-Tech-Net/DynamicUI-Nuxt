@@ -228,6 +228,20 @@ const colSpanClasses = computed(() => {
       :error="error"
       :helper="input.helper"
       @update:model-value="handleMapInput" />
+    <!-- Custom component (type "custom", §2.13). The library renders nothing itself —
+         it exposes a scoped slot, forwarded up to the host, carrying the server's input
+         (label, `component` tag name, any `componentProps`), the current value, and an
+         `update` callback. The host drops in whatever component it likes; the value it
+         reports through `update` is submitted with the form under the field's `name`,
+         and the field keeps its position in the server-declared order because it renders
+         right here, inline in the loop. -->
+    <div v-else-if="input.type === 'custom'">
+      <slot
+        name="custom"
+        :input="input"
+        :model-value="localValue"
+        :update="handleInput" />
+    </div>
     <BaseInput
       v-else
       :model-value="localValue"

@@ -153,7 +153,17 @@ const handleCancel = () => emit('cancel')
               :locale="locale"
               :error="formState.errors[element.name]"
               @update:model-value="(value) => handleInputChange(element.name, value)"
-              @update:fields="handleFieldsChange" />
+              @update:fields="handleFieldsChange">
+              <!-- Forward the host's #custom slot down to the input, so a `custom`
+                   field renders the host's component inline at its position (§2.13).
+                   The `update` callback flows the value back through the normal
+                   change handler, so it submits like any other field. -->
+              <template #custom="slotProps">
+                <slot
+                  name="custom"
+                  v-bind="slotProps" />
+              </template>
+            </DynamicFormInputComponent>
           </div>
         </template>
       </div>

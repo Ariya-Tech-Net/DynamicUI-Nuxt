@@ -12,6 +12,31 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.2] — 2026-07-14
+
+### Added
+
+- **Custom component input** (`type: "custom"`). A field the **server declares** but the
+  **host renders** — the escape hatch for anything the library has no built-in for.
+  `DynamicFormComponent` exposes a scoped `#custom` slot carrying the input, its value and
+  an `update` callback; the host drops in whatever component it likes and switches on
+  `input.component`. It renders **inline at its server-declared position** (so it keeps its
+  order in the form), and whatever the host reports through `update` **submits under the
+  field's `name`**, like any input. Top-level fields only (not yet inside a repeatable
+  container). See NUXT_INTEGRATION §2.13.
+- **~500 emoji** in `BaseEmojiInput`, up from ~140 — nine groups now (Smileys, Gestures &
+  People, Animals & Nature, Food & Drink, Activity & Travel, Shop & Money, Tech & Objects,
+  Places & Buildings, Symbols), each keyword-searchable. Still inlined, no emoji package.
+
+### Changed
+
+- **`AppSplash` organised.** Its `<style>` block had `!important` overrides that fought the
+  component's own `tone` prop — forcing a primary background and white text on *every* tone,
+  so the `panel` tone rendered white text on white, and a hardcoded `::after` credit
+  duplicated (and overrode) the `credit` prop. Colours are now driven entirely by the `tone`
+  classes and props; the credit is a prop again (default empty); the style block is
+  animations only.
+
 ## [1.1.1] — 2026-07-14
 
 ### Fixed
