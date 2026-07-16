@@ -366,7 +366,7 @@ onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
 
 Input `type`s: `string | number | email | password | tel | url | textarea | textEditor |
 select | multi-select | file | image | color | boolean | date | datetime-local | time |
-map | rating | tags | range | signature | phone | emoji | orderable_list | custom | hidden`.
+map | rating | tags | list | range | signature | phone | emoji | orderable_list | custom | hidden`.
 A `custom` field renders through the host's `#custom` slot (§ below); an `emoji` field
 submits the glyph itself.
 A `select`/`multi-select` may use static `options` or remote search via
@@ -403,10 +403,11 @@ want it outside a dynamic form.
 | `rating` | a number | `max` stars (default 5), `allowHalf` for 4.5. Clicking the current score clears it — otherwise an optional rating can never be emptied once touched. |
 | `tags` | `string[]` | Free-text chips. `suggestions` are hints, **not** a constraint — when the options are known, use a `multiple` select. Enter/comma commits, Backspace deletes the last, dupes are folded case-insensitively. |
 | `range` | a number | `min`/`max`/`step`/`unit`. Uses `accent-primary`, so the native slider follows the brand in light, dark and RTL for free. |
+| `list` | an array of scalars | The `features[]` field — a column of input rows. `itemType` picks the row control; blank rows are never submitted. **Not `tags`**: tags are deduped chips for keywords, a list is real input boxes for content, keeps duplicates, and its order is data. |
 | `signature` | a base64 PNG data URL | Pointer events → mouse, finger and stylus in one path. Canvas is sized to `devicePixelRatio`, or the archived PNG is permanently blurry on a retina screen. |
 
 Each is also exported standalone (`BaseRating`, `BaseTagsInput`, `BaseRange`,
-`BaseSignaturePad`, `BaseEmojiInput`).
+`BaseSignaturePad`, `BaseEmojiInput`, `BaseListInput`).
 
 ### Custom component (`type: "custom"`)
 
@@ -808,7 +809,8 @@ via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
 `DynamicFormInput`, `DynamicTabbedFormComponent`, `BaseInput`, `BaseSelect`,
 `BaseToggle`, `BaseColorSelector`, `BaseImageInput`, `BaseTextEditor`,
 `BaseMapInput`, `BaseOrderableList`, `BaseRating`, `BaseTagsInput`, `BaseRange`,
-`BaseSignaturePad`, `BaseEmojiInput`, `BaseButton`, `GoogleSignInButton`, `FormPageTopButtons`,
+`BaseSignaturePad`, `BaseEmojiInput`, `BaseListInput`, `BaseButton`, `GoogleSignInButton`,
+`FormPageTopButtons`,
 `LanguagesTapSelector`.
 
 **Table components:** `BaseTable`, `BasePaginator`, `BaseFilters`,

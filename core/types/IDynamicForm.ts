@@ -46,6 +46,7 @@ export interface IDynamicFormInput {
     | "orderable_list" // drag-sortable list → submits [{id, index}] (NUXT_INTEGRATION.md §2.6)
     | "rating" // star rating → submits a number (NUXT_INTEGRATION.md §2.7)
     | "tags" // free-text chips → submits string[] (NUXT_INTEGRATION.md §2.8)
+    | "list" // a list of single values → submits an array of scalars (NUXT_INTEGRATION.md §2.14)
     | "range" // slider → submits a number (NUXT_INTEGRATION.md §2.9)
     | "signature" // signature pad → submits a base64 PNG data URL (NUXT_INTEGRATION.md §2.10)
     | "phone" // international phone input → submits E.164 (NUXT_INTEGRATION.md §2.11)
@@ -90,7 +91,13 @@ export interface IDynamicFormInput {
   // Tags (type: "tags", §2.8) — `suggestions` are autocomplete hints, NOT a constraint.
   suggestions?: string[];
   maxTags?: number | null;
-  maxLength?: number;
+  maxLength?: number; // shared with `list` — max characters per item/row
+
+  // List (type: "list", §2.14) — `features[]`. `itemType` picks the row control.
+  itemType?: "string" | "number" | "email" | "url" | "textAria";
+  maxItems?: number | null;
+  minItems?: number;
+  addLabel?: string;
 
   // Range (type: "range", §2.9) — `step` is shared with the number input above.
   min?: number;

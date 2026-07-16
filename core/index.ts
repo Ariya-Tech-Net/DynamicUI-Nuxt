@@ -42,6 +42,7 @@ export { default as BaseRange } from "./components/form/BaseRange.vue";
 export { default as BaseSignaturePad } from "./components/form/BaseSignaturePad.vue";
 export { default as BasePhoneInput } from "./components/form/BasePhoneInput.vue";
 export { default as BaseEmojiInput } from "./components/form/BaseEmojiInput.vue";
+export { default as BaseListInput } from "./components/form/BaseListInput.vue";
 export { default as DynamicFormInput } from "./components/form/DynamicFormInput.vue";
 export { default as DynamicFormContainer } from "./components/form/DynamicFormContainer.vue";
 export { default as DynamicFormComponent } from "./components/form/DynamicFormComponent.vue";

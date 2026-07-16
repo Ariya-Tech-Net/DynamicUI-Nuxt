@@ -16,6 +16,19 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ### Added
 
+- **List input** (`type: "list"`) — the classic `features[]` / `names[]` field: a column of
+  input rows submitting a plain **array of scalars**. `itemType` picks the row control
+  (`string` / `number` / `email` / `url` / `textAria`), with `minItems` / `maxItems` /
+  `maxLength` and move up/down per row (order is data in a list).
+
+  It is **not** `tags`, which it superficially resembles: tags are deduped chips for short
+  keywords typed inline; a list is real input boxes, so each item can be a sentence, is
+  editable in place, and duplicates are kept. Keywords ⇒ tags, content ⇒ list.
+
+  Blank rows are never submitted — an empty row is the affordance for typing the next
+  item, so sending it would put `""` in the column and let `required` pass on a list the
+  user never filled in. See NUXT_INTEGRATION §2.14.
+
 - **Custom component input** (`type: "custom"`). A field the **server declares** but the
   **host renders** — the escape hatch for anything the library has no built-in for.
   `DynamicFormComponent` exposes a scoped `#custom` slot carrying the input, its value and
