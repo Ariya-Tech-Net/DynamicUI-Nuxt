@@ -70,7 +70,10 @@ const firstHeaderInset = computed(() => {
 
 const gridTemplate = computed(() => {
 	const rest = Math.max(columns.value.length - 1, 0);
-	const tracks = ["minmax(0, 1fr)"];
+	// The first track keeps a floor (not `minmax(0, …)`) so the name column can't be
+	// crushed to nothing on a narrow screen — instead the grid grows past the viewport
+	// and the scroll wrapper below takes over. On desktop the 1fr still expands freely.
+	const tracks = ["minmax(8rem, 1fr)"];
 	for (let i = 0; i < rest; i++) {
 		tracks.push("minmax(4rem, 10rem)");
 	}
@@ -248,6 +251,13 @@ provide(TREE_CONTEXT, {
     </div>
 
     <template v-else>
+      <!-- Horizontal scroll wrapper. The tree is a grid with fixed column floors, so on
+           a narrow screen its columns sum past the viewport. The shell is
+           `overflow-hidden`, which would CLIP the right-hand columns (including the
+           actions) out of reach on mobile — exactly as a real table would, this scrolls
+           instead. Header and rows both live in here and share one grid template, so
+           they scroll together and stay column-aligned. -->
+      <div class="overflow-x-auto">
       <!-- Column headers. Same `grid-template-columns` as every node row (from the
            shared context), so a value always sits under its own header no matter how
            deep its node is. The first header is offset by the width of the grip +
@@ -293,6 +303,7 @@ provide(TREE_CONTEXT, {
           :node="node"
           :schema="schema" />
       </ul>
+      </div>
     </template>
 
     <DynamicDeleteModal

@@ -66,7 +66,7 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
   <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900/40">
     <header
       v-if="section.title || section.actions?.length"
-      class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-white/10">
+      class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5 dark:border-white/10">
       <div class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
         <LucideIcon
           v-if="section.icon"
@@ -99,7 +99,7 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
             <th
               v-for="col in section.columns"
               :key="col.key"
-              class="px-5 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              class="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-500 sm:px-5 dark:text-gray-400">
               {{ col.label }}
             </th>
           </tr>
@@ -112,7 +112,7 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
             <td
               v-for="col in section.columns"
               :key="col.key"
-              class="px-5 py-3 text-sm text-gray-700 dark:text-gray-200">
+              class="px-4 py-3 text-sm text-gray-700 sm:px-5 dark:text-gray-200">
               <!-- actions cell: the row's ColumnAction[] as buttons (delete is handled
                    by the shared SHOW_ACTION flow — confirm modal + refresh). -->
               <div

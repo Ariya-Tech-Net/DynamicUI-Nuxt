@@ -8,7 +8,7 @@ defineProps<{ section: ShowListSection }>();
 </script>
 
 <template>
-  <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900/40">
+  <section class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-gray-900/40">
     <header
       v-if="section.title"
       class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">

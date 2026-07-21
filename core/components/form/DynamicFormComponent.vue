@@ -123,13 +123,13 @@ const handleCancel = () => emit('cancel')
 
     <BaseErrorMessage
       v-if="Object.keys(formState.errors).length > 0"
-      class="px-5 pb-3 !mt-0"
+      class="px-3 pb-3 !mt-0 sm:px-5"
       :errors="formState.errors"
       :message="formState.errors?.general ?? 'Please fix the following errors:'" />
 
     <form
       v-if="dynamicForm.dynamicFormData.value?.submitLink"
-      class="px-5 pb-3"
+      class="px-3 pb-3 sm:px-5"
       :action="dynamicForm.dynamicFormData.value?.submitLink"
       :method="dynamicForm.dynamicFormData.value?.formMethod"
       @submit.prevent="handleSubmit">

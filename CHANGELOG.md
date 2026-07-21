@@ -12,9 +12,26 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
-## [1.1.3-beta] — 2026-07-17
+## [1.1.3] — 2026-07-21
 
 ### Fixed
+
+- **Mobile: the tree view no longer clips its columns out of reach.** The tree is a
+  fixed-track grid inside an `overflow-hidden` shell, so on a narrow viewport the columns
+  summed past the screen and the right-hand ones — including the **actions** column —
+  were clipped away with no way to reach them. The grid now scrolls horizontally (the
+  same treatment a real table already gets), and the first (name) column keeps a floor so
+  it can't be crushed to nothing instead of scrolling. Header and rows share one grid
+  template, so they scroll together and stay column-aligned.
+
+- **Mobile: forms sat too far from the screen edge.** `.ui-form-shell` (`mx-5`) and the
+  form body (`px-5`) stacked ~40px of horizontal spacing on each side. Both are now
+  tighter below the `sm` breakpoint (`mx-2` / `px-3`) and unchanged from `sm` up, so the
+  desktop layout is identical.
+
+- **Mobile: show pages sat too far from the screen edge, too.** Section cards used a flat
+  `p-5` (and the table section `px-5`); they now use `p-4` / `px-4` below `sm`, `p-5` /
+  `px-5` from `sm` up.
 
 - **Custom fields (`type: "custom"`) now render in tabbed forms and in a show page's action
   form.** The host's `#custom` slot was only forwarded on the plain single-form path, so a
