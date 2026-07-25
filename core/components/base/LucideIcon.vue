@@ -17,8 +17,8 @@ const props = defineProps({
 		default: 'text-primary'
 	},
 	size: {
-		type: String,
-		default: '3'
+		type: [Number, String],
+		default: 20
 	}
 })
 
@@ -28,7 +28,7 @@ const icon = computed(() => icons[props.name]);
 <template>
   <component
     :is="icon"
-    class="h-5 w-5"
+    :size="Number(size)"
     :class="iconClasses"
     :stroke-width="strokeWidth" />
 </template>
