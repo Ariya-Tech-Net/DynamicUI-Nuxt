@@ -32,7 +32,10 @@ const runAction = inject(SHOW_ACTION, () => {});
 // same "never stringify a structure" rule DynamicCell follows.
 const looksLikeActions = (value: unknown): boolean => {
 	const list = getActions(value as any);
-	return list.length > 0 && list.every((a) => a && (a.link != null || a.emitName != null));
+	return (
+		list.length > 0 &&
+		list.every((a) => a && typeof a === "object" && (a.link != null || a.emitName != null))
+	);
 };
 const isActionsCell = (col: ShowColumn, row: Record<string, unknown>): boolean =>
 	col.type === "actions" || (col.type === "text" && looksLikeActions(row[col.key]));
@@ -48,6 +51,18 @@ const trigger = (action: ColumnAction) => runAction(action as unknown as ShowAct
 // ShowField renderer. Badge colours come from the column's badge_colors map; a
 // `link` column resolves its ":id" URL template against the row's `id`; a `money`
 // column carries its currency; a `rating` column its star count.
+// A row may carry its own background colour from the server under the reserved
+// `_row_color` key (a hex string). When absent — or not a valid hex — the row keeps
+// the default surface and hover. The value is VALIDATED, never interpolated raw, so a
+// stray server value can't inject arbitrary CSS into the style attribute.
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const rowStyle = (row: Record<string, unknown>): Record<string, string> | undefined => {
+	const color = row._row_color;
+	return typeof color === "string" && HEX_COLOR.test(color)
+		? { backgroundColor: color }
+		: undefined;
+};
+
 const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType => ({
 	label: col.label,
 	value: row[col.key],
@@ -108,6 +123,7 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
           <tr
             v-for="(row, ri) in section.rows"
             :key="ri"
+            :style="rowStyle(row)"
             class="hover:bg-gray-50/60 dark:hover:bg-white/5">
             <td
               v-for="col in section.columns"

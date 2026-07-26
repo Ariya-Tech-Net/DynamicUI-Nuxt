@@ -67,6 +67,14 @@ export function getActions(
 	if (Array.isArray(value)) {
 		return value;
 	}
+	// A scalar (plain text / number / boolean) is never an action collection.
+	// Guard it BEFORE the Object.values() fallback: `Object.values("Homs")` yields
+	// ['H','o','m','s'], and every single-char string still carries the legacy
+	// `String.prototype.link` method — so a downstream `a.link != null` check would
+	// misread ordinary text as action-shaped and blank the cell.
+	if (typeof value !== "object") {
+		return [];
+	}
 	if (isColumnAction(value)) {
 		return [value];
 	}

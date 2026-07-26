@@ -41,10 +41,15 @@ const expanded = ref<Set<string>>(new Set());
 
 // --- Columns ------------------------------------------------------------------
 
+// EVERY visible column, in the order the schema declares them — an actions column
+// included. It is NOT split out and pushed to the end: a `has_action` column stays
+// exactly where it was declared (first, middle or last), and its cell renders the
+// action buttons through DynamicCell's own `has_action` branch, precisely as a real
+// table row does. Pulling it out was what shoved the action to the row's end and slid
+// every column after it under the wrong header ("the whole row is messed up").
 const columns = computed(() =>
-	props.schema.columns.filter((c) => !c.has_action && c.show_in_table !== false),
+	props.schema.columns.filter((c) => c.show_in_table !== false),
 );
-const actionColumn = computed(() => props.schema.columns.find((c) => c.has_action));
 
 /**
  * One track list, shared by the header row and every node row — that is what keeps a
@@ -68,20 +73,25 @@ const firstHeaderInset = computed(() => {
 	return `${chevron + grip}rem`;
 });
 
-const gridTemplate = computed(() => {
-	const rest = Math.max(columns.value.length - 1, 0);
-	// The first track keeps a floor (not `minmax(0, …)`) so the name column can't be
-	// crushed to nothing on a narrow screen — instead the grid grows past the viewport
-	// and the scroll wrapper below takes over. On desktop the 1fr still expands freely.
-	const tracks = ["minmax(8rem, 1fr)"];
-	for (let i = 0; i < rest; i++) {
-		tracks.push("minmax(4rem, 10rem)");
-	}
-	if (actionColumn.value) {
-		tracks.push("minmax(0, auto)");
-	}
-	return tracks.join(" ");
-});
+const gridTemplate = computed(() =>
+	columns.value
+		.map((column, index) => {
+			// The first track keeps a floor (not `minmax(0, …)`) so the name column can't
+			// be crushed to nothing on a narrow screen — instead the grid grows past the
+			// viewport and the scroll wrapper below takes over. On desktop the 1fr still
+			// expands freely, and it also absorbs the indentation of nested nodes.
+			if (index === 0) {
+				return "minmax(8rem, 1fr)";
+			}
+			// An actions column is only ever a couple of icons — size it to its content so
+			// it doesn't reserve a wide data-column track it never fills.
+			if (column.has_action) {
+				return "minmax(0, auto)";
+			}
+			return "minmax(4rem, 10rem)";
+		})
+		.join(" "),
+);
 
 const tree = computed(() => buildTree(props.rows, props.schema.idKey, props.schema.parentKey));
 
@@ -216,7 +226,6 @@ provide(TREE_CONTEXT, {
 	onDrop,
 	drag,
 	columns,
-	actionColumn,
 	gridTemplate,
 });
 </script>
@@ -288,11 +297,6 @@ provide(TREE_CONTEXT, {
           :key="column.search_key"
           class="table-header !px-3 text-start">
           {{ column.display_name }}
-        </div>
-        <div
-          v-if="actionColumn"
-          class="table-header !px-3 text-start">
-          {{ actionColumn.display_name }}
         </div>
       </div>
 

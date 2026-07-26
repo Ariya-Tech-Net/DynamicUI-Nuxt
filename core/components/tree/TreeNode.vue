@@ -113,9 +113,12 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
       </div>
 
-      <!-- Remaining columns. `px-3 text-start` is EXACTLY what the header cells use —
-           same padding, same alignment — which is the only way a value sits under its
-           own header instead of merely near it. -->
+      <!-- Remaining columns, in declared order. `px-3 text-start` is EXACTLY what the
+           header cells use — same padding, same alignment — which is the only way a
+           value sits under its own header instead of merely near it. An actions column
+           is just another column here: DynamicCell renders its buttons in place, so the
+           action lands under its own header wherever the schema declared it, rather than
+           being yanked to the row's end. -->
       <div
         v-for="column in ctx.columns.value.slice(1)"
         :key="column.search_key"
@@ -123,17 +126,6 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
         <DynamicCell
           :entity="node.row"
           :column="column"
-          @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
-      </div>
-
-      <!-- Actions stay VISIBLE. Hiding them until hover makes them undiscoverable —
-           and unreachable entirely on a touch device, which has no hover at all. -->
-      <div
-        v-if="ctx.actionColumn.value"
-        class="flex items-center px-3 text-start">
-        <DynamicCell
-          :entity="node.row"
-          :column="ctx.actionColumn.value"
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
       </div>
     </div>

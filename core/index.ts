@@ -86,6 +86,9 @@ export { default as BaseErrorMessage } from "./components/base/BaseErrorMessage.
 export { default as BaseModal } from "./components/base/BaseModal.vue";
 export { default as LucideIcon } from "./components/base/LucideIcon.vue";
 export { default as DynamicCell } from "./components/base/DynamicCell.vue";
+// Full-screen image viewer (zoom / rotate / pan / download) — shared by the image
+// input and the `image` show field so "click to view" behaves the same everywhere.
+export { default as ImageLightbox } from "./components/base/ImageLightbox.vue";
 // Gold stars out of `max` — shared by the rating input, the `rating` cell and the
 // `rating` show field, so 3-of-5 looks the same everywhere.
 export { default as StarRating } from "./components/base/StarRating.vue";

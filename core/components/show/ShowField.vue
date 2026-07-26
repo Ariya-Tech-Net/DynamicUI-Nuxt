@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { ShowField } from "../../types/DynamicShow";
 import LucideIcon from "../base/LucideIcon.vue";
 import StarRating from "../base/StarRating.vue";
+import ImageLightbox from "../base/ImageLightbox.vue";
 import MapTracker from "../map/MapTracker.vue";
 import { useDynamicUi } from "../../context";
 
@@ -18,6 +19,10 @@ const props = withDefaults(
 const { formatDate, navigate, tr } = useDynamicUi();
 
 const value = computed(() => props.field.value);
+
+// Click an image field to open it in the full-screen viewer (zoom / rotate /
+// download) — the same lightbox the edit form's image input uses.
+const lightboxOpen = ref(false);
 
 // A `map` field's value is a { lat, lng } point — only render the map when it's
 // a valid pair (null/invalid ⇒ hide the map, per §6.3).
@@ -171,12 +176,30 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
           :href="`tel:${value}`"
           class="font-medium text-primary hover:underline">{{ value }}</a>
 
-        <!-- image -->
-        <img
-          v-else-if="field.type === 'image'"
-          :src="String(value)"
-          :alt="field.label"
-          class="h-16 w-16 rounded-lg object-cover ring-1 ring-black/5">
+        <!-- image — click to open the full-screen viewer (same as the edit form) -->
+        <template v-else-if="field.type === 'image'">
+          <button
+            type="button"
+            class="group relative block h-16 w-16 overflow-hidden rounded-lg ring-1 ring-black/5 transition hover:ring-primary/40"
+            :title="tr('common.view', 'View')"
+            @click="lightboxOpen = true">
+            <img
+              :src="String(value)"
+              :alt="field.label"
+              class="h-full w-full object-cover">
+            <span class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
+              <LucideIcon
+                name="Eye"
+                icon-classes="text-white"
+                class="h-5 w-5" />
+            </span>
+          </button>
+          <ImageLightbox
+            :open="lightboxOpen"
+            :src="String(value)"
+            :name="field.label"
+            @close="lightboxOpen = false" />
+        </template>
 
         <!-- color -->
         <span

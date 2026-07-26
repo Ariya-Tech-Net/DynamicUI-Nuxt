@@ -17,10 +17,12 @@ export interface TreeContext {
 	onDrop: (event: DragEvent) => void;
 	drag: ReturnType<typeof useDragOrder>;
 
-	/** The value columns, in order. The first one shares its cell with the chevron. */
+	/**
+	 * Every visible column, in declared order — actions column included, rendered in
+	 * place (not split out and pushed to the end). The first one shares its cell with
+	 * the chevron/indent; the rest each get their own grid track.
+	 */
 	columns: ComputedRef<TableColumn[]>;
-	/** The actions column, if the schema declares one. */
-	actionColumn: ComputedRef<TableColumn | undefined>;
 	/**
 	 * The shared `grid-template-columns`. The header row and EVERY node row use the
 	 * exact same track list — that is the only way a value stays under its header

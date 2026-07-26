@@ -12,6 +12,44 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.4] — 2026-07-26
+
+### Fixed
+
+- **Show-page table cells lost their text — only booleans and links survived.** A text
+  cell rendered blank while the same row's boolean and action columns showed fine. The
+  cause was `String.prototype.link`: a legacy built-in that exists on *every* string, so
+  the actions-detection check (`a.link != null`) was true for any non-empty text, and
+  `looksLikeActions` misclassified an ordinary text cell as an empty actions cell and
+  rendered nothing. `getActions` now returns `[]` for any scalar *before* the
+  `Object.values()` fallback (so `"Homs"` no longer becomes `['H','o','m','s']`), and
+  `looksLikeActions` additionally requires each element to be an object — so a plain
+  string can never again be read as action-shaped.
+
+- **Tree: a column with `has_action` broke the whole row and shoved the action to the
+  end.** The tree pulled the `has_action` column out of the column list and always
+  appended it as the last grid track and the last header — so an action declared first or
+  second jumped to the row's end and every column after it slid under the wrong header.
+  The action column is no longer split out: it stays in its **declared position**, and its
+  cell renders the buttons through `DynamicCell`'s own `has_action` branch, exactly as a
+  real table row does. The grid sizes an action track to its content (`minmax(0, auto)`)
+  wherever it sits.
+
+### Added
+
+- **Click an `image` show field to open it full-screen.** The `image` field was a static
+  thumbnail; it is now a button that opens the same zoom / rotate / pan / download
+  lightbox the edit form's image input uses. Extracted that viewer into a shared
+  `ImageLightbox` component (exported from the package) so "click to view" behaves
+  identically in the form and the show page.
+
+- **Per-row background colour from the server.** A row may carry a reserved `_row_color`
+  hex string (`#rgb` / `#rrggbb`); the table row (`DynamicTableRow`) and the show-page
+  `TableSection` tint that row's background with it, and fall back to the default surface
+  when the key is absent or not a valid hex. The value is **validated, never interpolated
+  raw**, so a stray server value can't inject CSS. Emitted by the backend's
+  `TableSection::row($row, $color)` (see `ariya-tech/dynamic-ui` v1.1.4).
+
 ## [1.1.3] — 2026-07-21
 
 ### Fixed
