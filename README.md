@@ -1016,3 +1016,55 @@ extends: ["../dynamic-ui"],   // or "./dynamic-ui" while vendored in-repo
 breaking change** even if `index.ts` still re-exports it. The `app/` tier is
 additive: new `Dui*` components and plugins reach consumers on upgrade without any
 config change — which also means a rename there breaks their templates.
+
+---
+
+## 14. Claude Code skills
+
+This repo includes **Claude Code skills** (`.claude/skills/`) — structured prompts
+that teach [Claude Code](https://docs.anthropic.com/en/docs/claude-code) how to
+perform repo-specific tasks correctly. When Claude Code is opened in this directory
+it loads the skills automatically. You can invoke them by name with the `/` command
+or just describe what you want and Claude will match the right skill.
+
+### Available skills
+
+| Skill | Trigger | What it does |
+|---|---|---|
+| **`release`** | `/release`, or "bump the version", "push 1.1.x" | Bumps `package.json`, updates `CHANGELOG.md`, commits, tags **unprefixed** (`1.1.4`), and pushes. |
+| **`using-dynamic-ui`** | `/using-dynamic-ui`, or "how do I render a form/table" | Explains how to install, extend, and wire the layer in a host Nuxt app — setup, HTTP adapter, forms, tables, show pages, trees. |
+
+### How it works
+
+Each skill lives in its own directory under `.claude/skills/` with a `SKILL.md`
+file. The frontmatter (`name`, `description`) tells Claude when to activate the
+skill. The body is the instruction set Claude follows.
+
+```
+.claude/
+└── skills/
+    ├── release/
+    │   └── SKILL.md        # release checklist (version bump → tag → push)
+    └── using-dynamic-ui/
+        └── SKILL.md        # integration guide for host apps
+```
+
+### Writing your own skill
+
+Create a new directory under `.claude/skills/` with a `SKILL.md`:
+
+```markdown
+---
+name: my-skill
+description: One-line description of when this skill should activate.
+---
+
+# Instructions for Claude
+
+Step-by-step instructions Claude will follow when the skill is invoked.
+```
+
+The `description` field is what Claude uses to decide whether a user's request
+matches the skill, so make it specific. See the
+[Claude Code docs](https://docs.anthropic.com/en/docs/claude-code) for the full
+skill authoring guide.
