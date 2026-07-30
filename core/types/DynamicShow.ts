@@ -95,7 +95,21 @@ export interface ShowTableSection {
 	actions?: ShowAction[];
 }
 
-export type ShowSection = ShowKeyValueSection | ShowListSection | ShowTableSection;
+// A section the SERVER declares but the HOST renders — the show-page counterpart of
+// the form's `type: "custom"` field (§2.13). The library renders nothing itself; it
+// exposes a scoped `#custom-section` slot carrying the section object (with its
+// `component` tag and any `componentProps`). The host drops in whatever component it
+// likes, switching on `component`. Use it for domain-specific visualisations (charts,
+// maps, timelines, …) that the library has no built-in for.
+export interface ShowCustomSection {
+	type: "custom";
+	title?: string;
+	icon?: string;
+	component: string;
+	componentProps?: Record<string, any>;
+}
+
+export type ShowSection = ShowKeyValueSection | ShowListSection | ShowTableSection | ShowCustomSection;
 
 export interface ShowTab {
 	key: string;

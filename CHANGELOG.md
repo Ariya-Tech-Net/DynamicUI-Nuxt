@@ -50,6 +50,17 @@ tags **are** `v`-prefixed. The JSON contract they share is
   raw**, so a stray server value can't inject CSS. Emitted by the backend's
   `TableSection::row($row, $color)` (see `ariya-tech/dynamic-ui` v1.1.4).
 
+- **Custom show-page sections (`type: "custom"`, §6.2).** The show-page counterpart of
+  the form's custom component field (§2.13). A section the **server declares** but the
+  **host renders** — the escape hatch for domain-specific visualisations (charts, maps,
+  timelines, …) the library has no built-in for. `DynamicShowComponent` exposes a scoped
+  `#custom-section` slot carrying the section object (`component` tag name and any
+  `componentProps`); the host drops in whatever component it likes and switches on
+  `section.component`. It keeps its **position** in the tab's section list — between two
+  built-in sections if that is where the server placed it — and works across tabs. The
+  `#custom` slot (for action-form fields) is unchanged. Backend counterpart:
+  `CustomSection::make('my-widget')` (see `ariya-tech/dynamic-ui` v1.1.4).
+
 - **Schema-driven sidebar (`DynamicSidebar`, §9).** The backend can now define the app
   shell's navigation — brand, logo, variant, and the full nav tree — and return it as
   JSON. The frontend's `<DuiSidebar>` resolves Lucide icon name strings from the payload

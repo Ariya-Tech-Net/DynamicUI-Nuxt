@@ -60,8 +60,10 @@ The library always calls **complete URLs it got from the backend** (`submitLink`
   `deleteButtonClicked` opens the delete modal; other `emitName`s bubble via
   `@dynamic-emit`. `DynamicCardGrid` is prop-for-prop compatible — swap the tag for cards.
 - **Show** — `<DynamicShowComponent :config-url="…" />` renders a read-only detail page
-  (tabs + KeyValue / List / Table sections). Owns its action-form modal, so pass `#custom`
-  to it directly. A table section row may carry a `_row_color` hex to tint its background.
+  (tabs + KeyValue / List / Table / Custom sections). Owns its action-form modal, so pass
+  `#custom` to it for form fields. Custom sections use `#custom-section` — the host renders
+  domain-specific components (charts, timelines, …) switching on `section.component`.
+  A table section row may carry a `_row_color` hex to tint its background.
 - **Tree** — `<DynamicTreeComponent :schema :rows />` nests flat `parent_id` rows client
   side (serve them UNPAGINATED); search, drag re-order/re-parent, node actions. A
   `has_action` column renders in its declared position.

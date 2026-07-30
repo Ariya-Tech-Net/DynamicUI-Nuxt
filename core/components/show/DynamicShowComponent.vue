@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from "vue";
-import type { DynamicShow, ShowAction } from "../../types/DynamicShow";
+import type { DynamicShow, ShowAction, ShowCustomSection } from "../../types/DynamicShow";
 import { SHOW_ACTION } from "../../composables/useDynamicShow";
 import { useDynamicUi } from "../../context";
 import LucideIcon from "../base/LucideIcon.vue";
@@ -243,6 +243,13 @@ provide(SHOW_ACTION, handleAction);
           v-else-if="section.type === 'table'"
           :section="section"
           @cell-emit="(name, value, row) => emit('cellEmit', name, value, row)" />
+        <!-- Custom section (type "custom"): the library renders nothing — it exposes
+             a scoped slot carrying the section (its `component` tag and any
+             `componentProps`). The host drops in whatever component it likes. -->
+        <slot
+          v-else-if="section.type === 'custom'"
+          name="custom-section"
+          :section="(section as ShowCustomSection)" />
       </template>
     </div>
   </div>
