@@ -169,4 +169,5 @@ export * from "./types/IDynamicForm";
 export * from "./types/SearchableTable";
 export * from "./types/DynamicShow";
 export * from "./types/DynamicTree";
+export * from "./types/DynamicSidebar";
 export * from "./types/AvailableLanguage";

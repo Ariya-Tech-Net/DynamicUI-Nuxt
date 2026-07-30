@@ -2,7 +2,9 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCookie, useRoute } from "#app";
-import { Menu, X, ChevronsUpDown, ChevronDown } from "lucide-vue-next";
+import * as lucideIcons from "lucide-vue-next";
+
+const { Menu, X, ChevronsUpDown, ChevronDown } = lucideIcons;
 
 // Collapsible-sidebar app shell: a responsive drawer on mobile, a persistent
 // column on desktop that collapses to an icon rail. Drives a back-office panel and
@@ -200,6 +202,12 @@ const i18n = useI18n();
 // labels ("Clients", "Roles", …). Only translate the ones that exist as keys — a
 // bare $t("Clients") otherwise logs "[intlify] Not found 'Clients' key in 'en'".
 const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
+
+// Resolve an icon that may be a Lucide name string (from PHP/JSON) or a Vue
+// component reference (from a host layout). String → component lookup so
+// <component :is> works uniformly.
+const resolveIcon = (icon: any) =>
+  typeof icon === "string" ? (lucideIcons as any)[icon] ?? null : icon;
 </script>
 
 <template>
@@ -306,7 +314,7 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
               @click="toggleGroup(l)">
               <span class="relative flex shrink-0">
                 <component
-                  :is="l.icon"
+                  :is="resolveIcon(l.icon)"
                   class="h-5 w-5 shrink-0" />
                 <!-- The group's own badge, else the SUM of its children's — a shut
                      group must not swallow the count it exists to surface. -->
@@ -338,7 +346,7 @@ const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
                 :active-class="c.exact ? '' : t.linkActive">
                 <span class="relative flex shrink-0">
                   <component
-                    :is="c.icon"
+                    :is="resolveIcon(c.icon)"
                     v-if="c.icon"
                     class="h-4 w-4 shrink-0" />
                 </span>

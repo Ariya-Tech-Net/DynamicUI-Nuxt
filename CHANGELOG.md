@@ -12,7 +12,7 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
-## [1.1.4] — 2026-07-26
+## [1.1.4] — 2026-07-30
 
 ### Fixed
 
@@ -49,6 +49,12 @@ tags **are** `v`-prefixed. The JSON contract they share is
   when the key is absent or not a valid hex. The value is **validated, never interpolated
   raw**, so a stray server value can't inject CSS. Emitted by the backend's
   `TableSection::row($row, $color)` (see `ariya-tech/dynamic-ui` v1.1.4).
+
+- **Schema-driven sidebar (`DynamicSidebar`, §9).** The backend can now define the app
+  shell's navigation — brand, logo, variant, and the full nav tree — and return it as
+  JSON. The frontend's `<DuiSidebar>` resolves Lucide icon name strings from the payload
+  automatically (alongside direct component references for host-built nav arrays). New
+  TypeScript types: `SidebarNavItem`, `DynamicSidebar`, `IDynamicSidebarResponse`.
 
 ## [1.1.3] — 2026-07-21
 
