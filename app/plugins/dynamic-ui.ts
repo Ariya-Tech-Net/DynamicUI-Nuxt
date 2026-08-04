@@ -75,7 +75,15 @@ export default defineNuxtPlugin({
           error: (m: string) => (nuxtApp.$toast as any)?.error?.(m),
         },
 
-        navigate: (to) => navigateTo(to),
+        navigate: (to) => {
+          try {
+            const url = new URL(to, window.location.origin);
+            if (url.origin === window.location.origin) {
+              return navigateTo(url.pathname + url.search + url.hash);
+            }
+          } catch {}
+          return navigateTo(to, { external: true });
+        },
         navigateBack: () => useRouter().back(),
         loadLocaleMessages: (code) => i18n?.loadLocaleMessages?.(code),
         formatDate,
