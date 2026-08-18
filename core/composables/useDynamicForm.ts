@@ -1,9 +1,9 @@
 import {ref} from 'vue'
-import type {IDynamicFormData, IDynamicFormState, ITabbedForm} from '../types/IDynamicForm'
+import type {IDynamicFormData, IDynamicFormState, IRedirectOption, ITabbedForm, RedirectTarget} from '../types/IDynamicForm'
 import {extractLaravelErrors} from '../utils/extractLaravelErrors'
 import {useInputValidator} from './useInputValidator'
 import {useFormDataConverter} from './useFormDataConverter'
-import {isContainer, isTabbedForm} from '../types/IDynamicForm'
+import {isContainer, isTabbedForm, redirectOptions} from '../types/IDynamicForm'
 import {useDynamicUi} from '../context'
 
 export const useDynamicForm = () => {
@@ -12,6 +12,15 @@ export const useDynamicForm = () => {
     // Set instead of `dynamicFormData` when a `…/form` endpoint returns a tabbed
     // form (several independent forms in tabs — NUXT_INTEGRATION.md §7).
     const tabbedFormData = ref<ITabbedForm | null>(null)
+    // Non-null while the "where do you want to go?" prompt is open. Set INSTEAD
+    // of navigating when the saved form's `redirectTo` is a list of destinations
+    // rather than one URL (§2.15) — DynamicFormComponent renders the prompt.
+    const redirectChoices = ref<IRedirectOption[] | null>(null)
+    // Where the LAST successful submit resolved to: the response's `redirect_to`
+    // when it sent one, else the schema's `redirectTo`. Recorded even when the
+    // caller suppressed the navigation (`redirect: false`), so a batch save
+    // ("Save all" on a tabbed form, §7) can honour it once every tab is in.
+    const lastRedirectTarget = ref<RedirectTarget | null>(null)
     const formState = ref<IDynamicFormState>({
         formData: {},
         errors: {},
@@ -26,6 +35,10 @@ export const useDynamicForm = () => {
     // -----------------------------
     const fetchFormConfig = async (url: string): Promise<IDynamicFormData | null> => {
         formState.value.isLoading = true
+        // A new schema invalidates the previous submit's destination — and any
+        // prompt still open belongs to that submit, not this form.
+        redirectChoices.value = null
+        lastRedirectTarget.value = null
 
         try
         {
@@ -62,10 +75,50 @@ export const useDynamicForm = () => {
     // each tab of a TabbedForm (§7) with its own independent form state.
     const setFormConfig = (formData: IDynamicFormData): IDynamicFormData => {
         tabbedFormData.value = null
+        redirectChoices.value = null
+        lastRedirectTarget.value = null
         dynamicFormData.value = formData
         initializeFormData(formData)
         formState.value.isLoading = false
         return formData
+    }
+
+    // -----------------------------
+    // Post-submit destination (§2.15)
+    // -----------------------------
+
+    /**
+     * Go where a saved form says to: a plain URL navigates straight away, a LIST
+     * of destinations opens the prompt instead so the user picks one — or stays
+     * put. Returns true when a prompt was opened, i.e. the caller should NOT
+     * assume the page is about to unload.
+     *
+     * Defaults to the loaded schema's `redirectTo`; pass a target to override it
+     * (that's how a response's `redirect_to` wins — see submitForm).
+     */
+    const resolveRedirect = (
+        to: RedirectTarget | null | undefined = dynamicFormData.value?.redirectTo,
+    ): boolean => {
+        const options = redirectOptions(to)
+        if (options)
+        {
+            redirectChoices.value = options
+            return true
+        }
+        if (typeof to === 'string' && to)
+        {
+            navigate(to)
+        }
+        return false
+    }
+
+    /** Answer the destination prompt: go to `url`, or stay on the page for null. */
+    const chooseRedirect = (url: string | null) => {
+        redirectChoices.value = null
+        if (url)
+        {
+            navigate(url)
+        }
     }
 
     // `redirect` defaults to true (navigate to redirectTo on success). Pass
@@ -147,11 +200,21 @@ export const useDynamicForm = () => {
                 contentType: containsFile(payload) ? 'multipart/form-data' : 'application/json',
             })
 
-            if (redirect && dynamicFormData.value.redirectTo)
-            {
-                navigate(dynamicFormData.value.redirectTo)
-            }
             notify.success(response?.message || tr('ui.saved', 'Saved successfully'))
+
+            // A `redirect_to` in the RESPONSE beats the schema's `redirectTo`:
+            // the endpoint decides at run time, when it finally knows things the
+            // schema couldn't (the new record's id, which branch the save took).
+            // Same two shapes as the schema key — a URL, or a list of destinations
+            // to choose from (§2.15).
+            lastRedirectTarget.value = response?.redirect_to ?? formData.redirectTo ?? null
+
+            // Only AFTER the server confirmed the save: a plain URL navigates, a
+            // list of destinations opens the picker.
+            if (redirect)
+            {
+                resolveRedirect(lastRedirectTarget.value)
+            }
             return response
         }
         catch (error)
@@ -358,9 +421,13 @@ export const useDynamicForm = () => {
         formState,
         dynamicFormData,
         tabbedFormData,
+        redirectChoices,
+        lastRedirectTarget,
         fetchFormConfig,
         setFormConfig,
         submitForm,
+        resolveRedirect,
+        chooseRedirect,
         validateForm,
         setErrors,
         initializeFormData,

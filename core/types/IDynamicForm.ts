@@ -147,15 +147,54 @@ export interface OrderedItem {
   index: number;
 }
 
+/**
+ * One destination offered after a successful submit when `redirectTo` is a LIST
+ * instead of a single URL (NUXT_INTEGRATION.md §2.15) — the user picks where to
+ * go next, or stays on the page.
+ */
+export interface IRedirectOption {
+  name: string; // button label
+  url: string; // where the button goes
+  icon?: string; // Lucide name or image URL (§6.0); OMITTED when not set
+}
+
+/** A form's post-submit destination: one URL, or a list to choose from (§2.15). */
+export type RedirectTarget = string | IRedirectOption[];
+
 export interface IDynamicFormData {
   submitLink: string;
   formTitle: string;
   cancelButtonTitle: string;
   actionButtonTitle: string;
   formMethod: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  redirectTo:string
+  redirectTo: RedirectTarget;
   inputs: IDynamicFormInput[];
 }
+
+/**
+ * The destination LIST of a `redirectTo`, or null when it is a plain URL (or an
+ * empty/unusable list — the caller then navigates as before).
+ *
+ * Entries are filtered, not trusted: the payload is JSON a client can put
+ * anything into, so an option without a usable string `url`/`name` is dropped
+ * rather than rendered into a button that navigates somewhere undefined.
+ */
+export function redirectOptions(
+  to: RedirectTarget | null | undefined,
+): IRedirectOption[] | null {
+  if (!Array.isArray(to)) return null;
+  const options = to.filter(
+    (o): o is IRedirectOption =>
+      !!o &&
+      typeof o === "object" &&
+      typeof (o as IRedirectOption).url === "string" &&
+      (o as IRedirectOption).url !== "" &&
+      typeof (o as IRedirectOption).name === "string" &&
+      (o as IRedirectOption).name !== "",
+  );
+  return options.length > 0 ? options : null;
+}
+
 export interface IDynamicFormContainer {
   type: 'container'
   name: string
@@ -187,6 +226,10 @@ export interface ITabbedForm {
   title: string;
   subtitle?: string;
   icon?: string; // Lucide icon name
+  // Show the batch "Save all" button above the tabs (§7). Server-controlled and
+  // ON by default — only an explicit `false` hides it, so an older backend that
+  // doesn't send the key still gets the button.
+  saveAll?: boolean;
   tabs: IFormTab[];
 }
 

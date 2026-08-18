@@ -12,6 +12,92 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.1.5] — 2026-08-19
+
+Pairs with `ariya-tech/dynamic-ui` **v1.1.5** — `redirectTo` as a list, `redirect_to`
+in a submit response, `TabbedForm::saveAll()` and icon-as-URL are all shared payload
+changes (`NUXT_INTEGRATION.md` §2.15, §6.0, §7).
+
+### Fixed
+
+- **"Edit" from a show tab dropped you on tab #1.** Reading a customer's *Orders* tab
+  and hitting **Edit** opened the edit form on *Details*, so the first thing the user
+  did was hunt for the tab they were already on. The open tab already lived in the show
+  page's URL hash (`…/show#orders`) but stopped there: the edit link was navigated to
+  bare, and `DynamicTabbedFormComponent` unconditionally selected `tabs[0]`. Now a show
+  action that navigates internally **forwards the hash** and the tabbed form **reads
+  it** — `…/show#orders` → `…/edit#orders` — and the tabbed form keeps the hash in step
+  as the user switches tabs, so a reload comes back to the same place. A key the
+  destination doesn't have falls back to its first tab, so forwarding is always safe. A
+  link that carries its own hash keeps it. The helpers are shared and exported:
+  `readTabHash`, `writeTabHash`, `initialTabKey`, `withTabHash`.
+
+- **Switching the language left every server-rendered string stale.** `DuiLangDropdown`
+  swapped the vue-i18n locale in place, which only retranslates strings the *frontend*
+  owns — form labels, table headers and show fields had been translated by the API for
+  the *previous* locale and stayed that way until each one happened to re-fetch. It now
+  persists the `i18n_locale` cookie and hard-reloads: the layer's `i18n-init` plugin
+  restores the new locale before hydration, so the whole page comes back translated in
+  one go. (The cookie write is flushed with `nextTick()` first — otherwise the reload
+  can race the watcher and return in the old language.)
+
+- **A show page kept rendering pre-action state.** After an action the component
+  performed itself — a `method` link, or an action form that submitted — the page only
+  refreshed if the host happened to wire `@refresh`, so a status badge or a `count`
+  could sit there lying. `useDynamicShow()` now publishes its own `refresh()` through
+  the new `SHOW_REFRESH` injection key and the component calls it directly; the
+  `@refresh` emit still fires for hosts that load the schema another way. `emitName`
+  actions remain the host's to refresh, since the host owns that call.
+
+### Added
+
+- **`redirectTo` can be a LIST of destinations, not just a URL** (§2.15). Send
+  `[{ name, url, icon? }, …]` and the form stops deciding for the user: once the server
+  confirms the save it opens a prompt of those destinations plus **"Stay on this
+  page"**. The record is already stored by then, so every way out — a choice, ✕,
+  backdrop, Esc — is safe. Entries are filtered rather than trusted: anything without a
+  usable string `name`/`url` is dropped, and a list with nothing left simply means "no
+  redirect". A form in a modal (`redirect-on-success="false"`) never prompts.
+  `useDynamicForm` gained `redirectChoices`, `resolveRedirect()` and
+  `chooseRedirect(url | null)`; the prompt itself is the exported
+  `RedirectChoiceModal`.
+
+- **A `redirect_to` in the submit response overrides the schema's `redirectTo`.** The
+  schema is built *before* the save, so it can't name a route that depends on the
+  result — the new record's id, or which branch the save took. `{"id": 91,
+  "redirect_to": "/invoices/91"}` now wins, and takes the same two shapes, so the
+  backend can answer with a choice too.
+
+- **"Save all" on a tabbed form.** One button above the tabs submits every tab **in
+  order** (serial, not parallel: tabs of a page often depend on each other, and it
+  makes progress readable), marks each tab header **✓** stored / **✗** failed as it
+  resolves, doesn't stop at a failure, and opens the first failing tab so its inline
+  errors are on screen. **A second click re-sends only what's still missing** — a tab
+  already ✓ is skipped rather than POSTed twice — and a tab saved through its own
+  submit button counts as ✓. The redirect fires only once every tab is in, honouring
+  that tab's `redirect_to`/`redirectTo` (prompting when it's a list). Server-controlled
+  via `saveAll` on the `TabbedForm`: **default true**, only an explicit `false` hides
+  it, so a backend that predates the flag still gets the button.
+
+- **A show-page `icon` may be an image URL instead of a Lucide name** (§6.0) — an
+  uploaded category icon, a tenant logo. `LucideIcon` now renders an `<img>` for an
+  absolute `http(s)` URL, an inline `data:image/…`, or a same-origin `/path`, and falls
+  back to the name lookup otherwise. Because every icon slot on the page already went
+  through that one component, the header, tabs, actions, sections, list items and
+  fields all gained it at once.
+
+### Security
+
+- **`LucideIcon` no longer resolves inherited members.** `icons[name]` was a bare
+  property read on the imported module, and icon names come from the server — so
+  `"constructor"` returned a function that `<component :is>` would try to render. The
+  lookup now requires a **PascalCase own property**, and the image branch accepts only
+  `http(s)`, `data:image/…`, or a leading `/`: a `javascript:` string, or a
+  protocol-relative `//host/x.png` that quietly leaves the origin, renders nothing
+  rather than reaching an `src`.
+
+---
+
 ## [1.1.4] — 2026-07-30
 
 ### Fixed

@@ -1,4 +1,4 @@
-import { ref, type InjectionKey } from "vue";
+import { getCurrentInstance, provide, ref, type InjectionKey } from "vue";
 import type {
 	DynamicShow,
 	IDynamicShowResponse,
@@ -14,6 +14,21 @@ import { extractLaravelErrors } from "../utils/extractLaravelErrors";
  */
 export const SHOW_ACTION: InjectionKey<(action: ShowAction) => void> =
 	Symbol("dynamic-show-action");
+
+/**
+ * Published by {@link useDynamicShow} so the DynamicShowComponent rendered below
+ * it can re-fetch THIS page after an action changed the record — without every
+ * host page having to wire `@refresh` by hand.
+ *
+ * `Symbol.for`, not `Symbol()`, for the same reason as `DYNAMIC_UI_KEY` (see
+ * context.ts): this key is provided from the HOST (which imports the composable
+ * by its bare specifier, i.e. Vite's pre-bundled chunk) and injected inside the
+ * package (whose `.vue` files import this module relatively, as source). Those
+ * are two module instances in a dev server, so a plain Symbol would hand each
+ * side its own key and the injection would silently miss.
+ */
+export const SHOW_REFRESH: InjectionKey<() => Promise<DynamicShow | null>> =
+	Symbol.for("dynamic-show-refresh");
 
 /**
  * Fetches and holds a read-only `DynamicShow` detail page (doc §6).
@@ -49,6 +64,14 @@ export const useDynamicShow = () => {
 	/** Re-fetch the last loaded page (e.g. after an action mutates the resource). */
 	const refresh = (): Promise<DynamicShow | null> =>
 		lastUrl ? fetchShowConfig(lastUrl) : Promise.resolve(null);
+
+	// Hand `refresh` down to the DynamicShowComponent the host renders, so an
+	// action the LIBRARY performs (a method link, an action form) pulls fresh data
+	// on its own. Guarded: a composable may legally be called outside setup(),
+	// where provide() would only log a warning.
+	if (getCurrentInstance()) {
+		provide(SHOW_REFRESH, refresh);
+	}
 
 	return { show, state, fetchShowConfig, refresh };
 };

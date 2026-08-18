@@ -176,8 +176,15 @@ Three components are auto-imported by the layer — no `import` needed:
 | Component | Purpose |
 |---|---|
 | `<DuiSidebar>` | collapsible app shell: mobile drawer, desktop icon rail, profile popup |
-| `<DuiLangDropdown>` | locale switcher; writes the `i18n_locale` cookie |
+| `<DuiLangDropdown>` | locale switcher; writes the `i18n_locale` cookie, then reloads |
 | `<DuiDarkModeToggle>` | flips `useDark()`; writes the `theme` cookie |
+
+> **Why the language switch reloads the page.** Swapping the vue-i18n locale in
+> place only retranslates strings the *frontend* owns. Every schema on screen —
+> form labels, table headers, show fields — was translated by the API for the
+> previous locale and would stay stale until its next fetch. So `DuiLangDropdown`
+> persists the cookie and hard-reloads: the layer's `i18n-init` plugin restores
+> the new locale *before* hydration, and every request goes back out translated.
 
 `app/layouts/dynamic-panel.vue` wires all three and is registered as the
 `dynamic-panel` layout, so you can point a route at it to confirm the layer is
@@ -326,6 +333,43 @@ onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
    `schema.submitLink`. **If any field holds a `File`, it is sent as
    `multipart/form-data`** (with `_method` spoofing for PUT/PATCH). On success it
    calls `notify.success(message)` then `navigate(schema.redirectTo)`.
+
+**Choosing where to go after a save.** `redirectTo` may also be a **list** of
+destinations instead of a URL. The form then asks — a modal of
+`{ name, url, icon? }` buttons plus **"Stay on this page"** — and only *after* the
+server confirmed the save, so every way out of it is safe:
+
+```jsonc
+"redirectTo": [
+  { "name": "Back to invoices", "url": "/invoices",             "icon": "List" },
+  { "name": "Add a payment",    "url": "/invoices/91/pay",      "icon": "CreditCard" },
+  { "name": "Create another",   "url": "/invoices/create" }
+]
+```
+
+An empty/unusable list means "no redirect" — the user just stays. A form rendered
+in a modal (`redirect-on-success="false"`) never shows the prompt.
+
+**The response wins.** If the submit response body carries a **`redirect_to`**, it
+overrides the schema's `redirectTo` — the schema is built before the save, so it
+can't name a route that depends on the result (`{"id": 91, "redirect_to":
+"/invoices/91"}`). It takes the same two shapes, so the server can answer with a
+choice too. Contract: [`NUXT_INTEGRATION.md` §2.15](NUXT_INTEGRATION.md).
+
+### Tabbed forms (`data.tabs`)
+
+A `…/form` endpoint may return a **`TabbedForm`** — several independent forms in
+tabs — and `DynamicFormComponent` switches to `DynamicTabbedFormComponent`
+automatically. Beyond rendering the tab bar it handles two things:
+
+- **The open tab lives in the URL hash** (`…/patients/9/edit#records`), so a
+  reload comes back to it — and a show page's **Edit** action forwards its own
+  hash, which is how "I was on tab #3, I hit Edit" opens tab #3 of the form.
+- **"Save all"** submits every tab in order, marks each header **✓**/**✗** as it
+  resolves, opens the first failing tab, and on a second click re-sends **only
+  what's still missing**. It redirects once every tab is in. The server controls
+  the button with `saveAll` on the `TabbedForm` (default `true`; send `false` to
+  hide it). See [`NUXT_INTEGRATION.md` §7](NUXT_INTEGRATION.md).
 
 ### Form schema (returned by your backend)
 
@@ -677,6 +721,27 @@ onMounted(() => show.fetch("/admin/orders/42/show"));
 </template>
 ```
 
+Three behaviours worth knowing:
+
+- **An `icon` may be a URL, not just a Lucide name.** Every icon slot (header,
+  tab, action, section, list item, field) goes through `LucideIcon`, which renders
+  an `<img>` for an absolute `http(s)` URL, a `data:image/…`, or a same-origin
+  `/path`, and looks the value up as a Lucide name otherwise. Anything else — a
+  `javascript:` string, a protocol-relative `//host/x.png`, a name that isn't a
+  real icon — renders nothing, so a server-supplied string can't become a sink.
+
+- **Actions re-fetch the page.** After an action the component performed itself —
+  a `method` link, or an action form that submitted — it calls `useDynamicShow`'s
+  `refresh()` directly (published through the `SHOW_REFRESH` injection key), so
+  the page never keeps rendering the state it had *before* the action. The
+  `@refresh` emit still fires for hosts that load the schema some other way.
+  `emitName` actions stay the host's to refresh, since the host owns that call.
+- **The open tab lives in the URL hash** — `…/orders/42/show#items` — so a reload
+  returns to it, and an action that navigates away carries it along: **Edit** from
+  `#items` opens the `items` tab of the edit form (§7). An unknown key falls back
+  to the first tab. The helpers are exported (`readTabHash`, `writeTabHash`,
+  `initialTabKey`, `withTabHash`) if you render your own tab chrome.
+
 ---
 
 ## 7. The panel shell & page header
@@ -865,8 +930,11 @@ the `rating` cell and the `rating` show field).
 `DynamicShow`, and `AvailableLanguage`.
 
 ### `useDynamicForm()` returns
-`dynamicFormData`, `formState` (`{ formData, errors, isLoading, isSubmitting }`),
-`fetchFormConfig(url)`, `submitForm()`, `validateForm()`, `setErrors(e)`,
+`dynamicFormData`, `tabbedFormData`, `formState`
+(`{ formData, errors, isLoading, isSubmitting }`), `redirectChoices` (non-null
+while the §2.15 destination prompt is open), `fetchFormConfig(url)`,
+`setFormConfig(schema)`, `submitForm()`, `resolveRedirect()`,
+`chooseRedirect(url | null)`, `validateForm()`, `setErrors(e)`,
 `initializeFormData(schema)`.
 
 ### `useFormDataConverter()` returns

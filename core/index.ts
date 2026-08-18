@@ -47,6 +47,9 @@ export { default as DynamicFormInput } from "./components/form/DynamicFormInput.
 export { default as DynamicFormContainer } from "./components/form/DynamicFormContainer.vue";
 export { default as DynamicFormComponent } from "./components/form/DynamicFormComponent.vue";
 export { default as DynamicTabbedFormComponent } from "./components/form/DynamicTabbedFormComponent.vue";
+// The "where do you want to go?" prompt shown after a save when the form's
+// `redirectTo` is a LIST of destinations instead of one URL (§2.15).
+export { default as RedirectChoiceModal } from "./components/form/RedirectChoiceModal.vue";
 export { default as GoogleSignInButton } from "./components/form/GoogleSignInButton.vue";
 export { default as FormPageTopButtons } from "./components/form/FormPageTopButtons.vue";
 export { default as LanguagesTapSelector } from "./components/form/LanguagesTapSelector.vue";
@@ -114,7 +117,7 @@ export { useFormDataConverter } from "./composables/useFormDataConverter";
 export { useTableData } from "./composables/useTableData";
 export { useDragOrder } from "./composables/useDragOrder";
 export type { DropPosition, DropTarget, UseDragOrderOptions } from "./composables/useDragOrder";
-export { useDynamicShow, SHOW_ACTION } from "./composables/useDynamicShow";
+export { useDynamicShow, SHOW_ACTION, SHOW_REFRESH } from "./composables/useDynamicShow";
 export { useTableExport } from "./composables/useTableExport";
 export { useInputValidator } from "./composables/useInputValidator";
 export { useModal } from "./composables/useModal";
@@ -135,6 +138,9 @@ export {
 	linkTemplate,
 	toInternalPath,
 } from "./utils/columnCell";
+// The open tab of a show page / tabbed form, carried in the URL hash — so a
+// reload comes back to it and "Edit" opens the same tab (§6, §7).
+export { initialTabKey, readTabHash, withTabHash, writeTabHash } from "./utils/tabHash";
 // Flat rows (parent_id) → nested nodes, plus tree search and drop guards.
 export { buildTree, collectIds, findNode, idsToDepth, isAncestor, searchTree } from "./utils/buildTree";
 export type { TreeSearchResult } from "./utils/buildTree";

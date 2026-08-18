@@ -12,6 +12,12 @@ const props = defineProps<{
   locale?: string
 }>()
 
+const emit = defineEmits<{
+  // This tab was saved through its OWN submit button. The parent marks it done
+  // so a later "Save all" skips it instead of re-sending an already-stored tab.
+  (e: 'saved'): void
+}>()
+
 // useDynamicForm() runs during this child's setup, so its inject() of the
 // dynamic-ui services resolves correctly (unlike a per-tab instance created
 // lazily after the parent's async fetch).
@@ -23,12 +29,36 @@ watch(
   () => props.form,
   (form) => form && dynamicForm.setFormConfig(form),
 )
+
+/**
+ * How the parent's "Save all" button (§7) drives this tab. Two differences from
+ * the tab's own submit button:
+ *
+ *   • `redirect: false` — the batch decides where to go once EVERY tab is in,
+ *     otherwise the first saved tab would navigate away mid-run, and
+ *   • the outcome comes back as a boolean instead of throwing, so one failing
+ *     tab doesn't abort the tabs queued behind it.
+ *
+ * false also covers "client-side validation blocked it" — submitForm resolves
+ * undefined in that case and the field errors are already on screen.
+ */
+const submit = async (): Promise<boolean> => {
+  try {
+    return !!(await dynamicForm.submitForm({ redirect: false }))
+  }
+  catch {
+    return false
+  }
+}
+
+defineExpose({ submit, dynamicForm })
 </script>
 
 <template>
   <DynamicFormComponent
     :dynamic-form="dynamicForm"
-    :locale="locale ?? 'en'">
+    :locale="locale ?? 'en'"
+    @success="emit('saved')">
     <template #custom="slotProps">
       <slot
         name="custom"

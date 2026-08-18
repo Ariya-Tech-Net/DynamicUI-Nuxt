@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCookie } from "#app";
 import { Globe, Check, ChevronDown } from "lucide-vue-next";
@@ -19,7 +19,7 @@ const props = withDefaults(
   { tone: "panel", label: "Language" },
 );
 
-const { locale, locales, loadLocaleMessages } = useI18n();
+const { locale, locales } = useI18n();
 const localeCookie = useCookie<string>("i18n_locale");
 const open = ref(false);
 
@@ -33,12 +33,21 @@ const current = computed(() =>
 );
 
 async function select(code: string) {
-  if (code !== locale.value) {
-    await loadLocaleMessages(code);
-    locale.value = code as any;
-    localeCookie.value = code;
-  }
   open.value = false;
+  if (code === locale.value) return;
+
+  // Swapping the vue-i18n locale in place only retranslates strings the FRONTEND
+  // owns. Every schema on screen — form labels, table headers, show fields — was
+  // translated by the API for the previous locale and would stay stale until the
+  // next fetch. So persist the choice and hard-reload: the layer's i18n-init
+  // plugin restores the cookie's locale before hydration, and every request goes
+  // back out with the new language.
+  localeCookie.value = code;
+  // useCookie's ref writes through to document.cookie in a watcher, so let it
+  // flush before we tear the page down — otherwise the reload can race it and
+  // come back in the OLD language.
+  await nextTick();
+  if (typeof window !== "undefined") window.location.reload();
 }
 
 const cls = computed(() =>

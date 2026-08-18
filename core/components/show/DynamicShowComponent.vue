@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from "vue";
+import { computed, inject, provide, ref, watch } from "vue";
 import type { DynamicShow, ShowAction, ShowCustomSection } from "../../types/DynamicShow";
-import { SHOW_ACTION } from "../../composables/useDynamicShow";
+import { SHOW_ACTION, SHOW_REFRESH } from "../../composables/useDynamicShow";
+import { initialTabKey, withTabHash, writeTabHash } from "../../utils/tabHash";
 import { useDynamicUi } from "../../context";
 import LucideIcon from "../base/LucideIcon.vue";
 import BaseModal from "../base/BaseModal.vue";
@@ -42,30 +43,33 @@ const activeTab = computed(
 );
 
 // Deep-link support: the URL hash selects the open tab, e.g.
-// `/stores/9/show#orders` opens the "orders" tab. Read it on load and keep it in
-// sync as the user switches tabs (replaceState → no history spam / navigation).
-const hashKey = (): string =>
-	typeof window !== "undefined"
-		? decodeURIComponent(window.location.hash.replace(/^#/, ""))
-		: "";
-
+// `/stores/9/show#orders` opens the "orders" tab (utils/tabHash.ts). Keeping it
+// in sync also lets an action that navigates away carry the tab with it, so
+// "Edit" opens the SAME tab of the edit form.
 const selectTab = (key: string | null) => {
 	activeKey.value = key;
-	if (typeof window !== "undefined" && key) {
-		window.history.replaceState(window.history.state, "", `#${key}`);
-	}
+	writeTabHash(key);
 };
 
 // On (re)load, open the tab named in the hash if it exists, else the first tab.
 watch(
 	() => props.show,
 	(val) => {
-		const list = val?.tabs ?? [];
-		const wanted = list.find((t) => t.key === hashKey());
-		activeKey.value = wanted?.key ?? list[0]?.key ?? null;
+		activeKey.value = initialTabKey(val?.tabs ?? []);
 	},
 	{ immediate: true },
 );
+
+// `useDynamicShow()` publishes its own re-fetch (see SHOW_REFRESH). When the
+// host used the composable — the documented wiring — every action that mutates
+// the record can pull fresh data itself, so the page never sits on the state it
+// had BEFORE the action. The `refresh` emit is still fired for hosts that fetch
+// the page some other way.
+const injectedRefresh = inject(SHOW_REFRESH, null);
+const requestRefresh = () => {
+	emit("refresh");
+	void injectedRefresh?.();
+};
 
 const isExternal = (link: string) =>
 	/^https?:\/\//.test(link) &&
@@ -136,23 +140,26 @@ const handleAction = async (action: ShowAction) => {
 		if (isExternal(action.link)) {
 			window.open(action.link, "_blank", "noopener,noreferrer");
 		} else {
-			navigate(toInternal(action.link));
+			// Carry the open tab onto the destination: "Edit" from `…/show#records`
+			// goes to `…/edit#records`, so the edit form opens the tab the user was
+			// on rather than tab #1. A link with its own hash wins (utils/tabHash.ts).
+			navigate(withTabHash(toInternal(action.link)));
 		}
 		return;
 	}
 	try {
 		await http(action.link, { method });
 		notify.success(tr("ui.done", "Done"));
-		emit("refresh");
+		requestRefresh();
 	} catch {
 		notify.error(tr("ui.error", "Something went wrong"));
 	}
 };
 
-// Modal form submitted successfully → close and let the host re-fetch the page.
+// Modal form submitted successfully → close and re-fetch the page.
 const onActionFormSuccess = () => {
 	formModalOpen.value = false;
-	emit("refresh");
+	requestRefresh();
 };
 provide(SHOW_ACTION, handleAction);
 </script>

@@ -3,6 +3,7 @@ import { defineAsyncComponent } from 'vue'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
 import DynamicFormContainer from './DynamicFormContainer.vue'
 import BaseButton from './BaseButton.vue'
+import RedirectChoiceModal from './RedirectChoiceModal.vue'
 import { useDynamicForm } from '../../composables/useDynamicForm'
 import BaseErrorMessage from '../base/BaseErrorMessage.vue'
 import { useDynamicUi } from '../../context'
@@ -193,5 +194,14 @@ const handleCancel = () => emit('cancel')
           :disabled="formState.isSubmitting" />
       </div>
     </form>
+
+    <!-- Destination prompt (§2.15): opened INSTEAD of navigating when the saved
+         form's `redirectTo` is a list of choices rather than one URL. Only ever
+         set when the submit ran with `redirectOnSuccess`, so a modal form (which
+         submits with redirect:false) never sees it. -->
+    <RedirectChoiceModal
+      v-if="dynamicForm.redirectChoices.value"
+      :options="dynamicForm.redirectChoices.value"
+      @choose="dynamicForm.chooseRedirect" />
   </main>
 </template>
