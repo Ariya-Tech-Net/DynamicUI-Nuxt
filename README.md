@@ -356,6 +356,13 @@ can't name a route that depends on the result (`{"id": 91, "redirect_to":
 "/invoices/91"}`). It takes the same two shapes, so the server can answer with a
 choice too. Contract: [`NUXT_INTEGRATION.md` §2.15](NUXT_INTEGRATION.md).
 
+**`file` and `image` are different widgets.** `image` renders the thumbnail picker
+(`BaseImageInput`) and accepts images only; `file` renders `BaseFileInput` — any
+type, with an extension icon, name, size and a link to the already-stored file.
+They share the same `file-selected` contract, so both drop a `File` into
+`formData` and flip the submit to `multipart/form-data`. Send `image` only for
+fields that really are images.
+
 ### Tabbed forms (`data.tabs`)
 
 A `…/form` endpoint may return a **`TabbedForm`** — several independent forms in

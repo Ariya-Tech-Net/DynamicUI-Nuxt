@@ -41,6 +41,18 @@ changes (`NUXT_INTEGRATION.md` §2.15, §6.0, §7).
   one go. (The cookie write is flushed with `nextTick()` first — otherwise the reload
   can race the watcher and return in the old language.)
 
+- **A `file` field rendered as an image picker — and silently ate non-images.**
+  `DynamicFormInput` routed `type: "file"` and `type: "image"` to the same
+  `BaseImageInput`, so a "Contract (PDF)" field showed a drag-an-image dropzone
+  and, worse, `handleFile()`'s `file.type.startsWith('image/')` guard **returned
+  early without a word** for the PDF the user picked: no error, no filename, an
+  empty field, and a form that submitted without the attachment. `file` now gets
+  its own **`BaseFileInput`** — any type accepted, an extension-appropriate icon,
+  the name and size, a download link for the already-stored file, and the same
+  drag-and-drop, replace, remove and `file-selected` contract as the image picker,
+  so nothing else in the form path changes. `image` keeps the thumbnail picker and
+  its image-only filter, which is correct *there*.
+
 - **A show page kept rendering pre-action state.** After an action the component
   performed itself — a `method` link, or an action form that submitted — the page only
   refreshed if the host happened to wire `@refresh`, so a status badge or a `count`

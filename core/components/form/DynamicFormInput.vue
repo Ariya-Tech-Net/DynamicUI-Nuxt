@@ -4,6 +4,7 @@ import type { IDynamicFormInput, SelectInputOption } from '../../types/IDynamicF
 import BaseInput from './BaseInput.vue'
 import BaseSelect from './BaseSelect.vue'
 import BaseImageInput from './BaseImageInput.vue'
+import BaseFileInput from './BaseFileInput.vue'
 import BaseToggle from './BaseToggle.vue'
 import BaseColorSelector from './BaseColorSelector.vue'
 import BaseTextEditor from './BaseTextEditor.vue'
@@ -81,8 +82,22 @@ const colSpanClasses = computed(() => {
 
 <template>
   <div :class="colSpanClasses">
+    <!-- `image` gets the thumbnail/lightbox picker; `file` gets the generic one.
+         They used to share BaseImageInput, which hard-filters non-images — so a
+         `file` field looked like an image field AND silently swallowed any PDF or
+         spreadsheet the user picked. -->
     <BaseImageInput
-      v-if="input.type === 'image' || input.type === 'file'"
+      v-if="input.type === 'image'"
+      :model-value="localValue"
+      :label="input.label"
+      :required="input.required"
+      :error="error"
+      :helper="input.helper"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      @file-selected="handleInput" />
+    <BaseFileInput
+      v-else-if="input.type === 'file'"
       :model-value="localValue"
       :label="input.label"
       :required="input.required"

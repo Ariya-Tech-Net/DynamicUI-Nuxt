@@ -70,7 +70,10 @@ const DEFAULT_MESSAGES: Record<string, string> = {
 	"ui.yes": "Yes",
 	"ui.no": "No",
 	"common.DragImageHere": "Drag image here",
+	"common.DragFileHere": "Drag file here",
 	"common.OrClickToUpload": "or click to upload",
+	"common.file": "File",
+	"common.download": "Download",
 };
 
 /**

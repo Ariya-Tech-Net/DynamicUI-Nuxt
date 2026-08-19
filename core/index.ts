@@ -33,6 +33,9 @@ export { default as BaseSelect } from "./components/form/BaseSelect.vue";
 export { default as BaseToggle } from "./components/form/BaseToggle.vue";
 export { default as BaseColorSelector } from "./components/form/BaseColorSelector.vue";
 export { default as BaseImageInput } from "./components/form/BaseImageInput.vue";
+// Generic file picker for `type: "file"` — BaseImageInput's sibling, without the
+// image-only filter that made a `file` field reject everything else.
+export { default as BaseFileInput } from "./components/form/BaseFileInput.vue";
 export { default as BaseTextEditor } from "./components/form/BaseTextEditor.vue";
 export { default as BaseMapInput } from "./components/form/BaseMapInput.vue";
 export { default as BaseOrderableList } from "./components/form/BaseOrderableList.vue";
