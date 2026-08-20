@@ -141,6 +141,11 @@ export {
 	linkTemplate,
 	toInternalPath,
 } from "./utils/columnCell";
+// A validated page/form backdrop (hex colour or image URL) for the `style` sink.
+export { backgroundStyle } from "./utils/background";
+// A schema `icon` is either a Lucide name or an image URL (§6.0) — these decide
+// which, rejecting anything that is neither.
+export { iconImageSrc, iconLucideName } from "./utils/iconSource";
 // The open tab of a show page / tabbed form, carried in the URL hash — so a
 // reload comes back to it and "Edit" opens the same tab (§6, §7).
 export { initialTabKey, readTabHash, withTabHash, writeTabHash } from "./utils/tabHash";

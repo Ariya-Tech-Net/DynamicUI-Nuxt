@@ -20,21 +20,27 @@ const emit = defineEmits<{
   (e: 'choose', url: string | null): void
 }>()
 
-const { tr } = useDynamicUi()
+// Aliased to `t` like the other form components: every chrome string here is a
+// plain `ui.*` key, translated by the host's i18n exactly like `t('ui.save')`.
+const { tr: t } = useDynamicUi()
 </script>
 
 <template>
   <BaseModal
     :model-value="true"
     size="md"
-    :title="title ?? tr('ui.where_to_next', 'Where do you want to go?')"
+    :title="title ?? t('ui.where_to_next')"
     @close="emit('choose', null)">
-    <div class="grid gap-2 sm:grid-cols-2">
+    <!-- One destination per row, each spanning the full width: the labels are
+         server-supplied and of unpredictable length, so a two-up grid left short
+         ones stranded next to wrapped ones. A stack also reads as an ordered
+         list of choices, which is what this is. -->
+    <div class="flex flex-col gap-2">
       <button
         v-for="(option, i) in options"
         :key="i"
         type="button"
-        class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-start text-sm font-semibold text-gray-700 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
+        class="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-start text-sm font-semibold text-gray-700 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
         @click="emit('choose', option.url)">
         <span
           v-if="option.icon"
@@ -51,7 +57,7 @@ const { tr } = useDynamicUi()
       <div class="flex justify-end">
         <BaseButton
           variant="secondary"
-          :title="tr('ui.stay_here', 'Stay on this page')"
+          :title="t('ui.stay_here')"
           @click="emit('choose', null)" />
       </div>
     </template>

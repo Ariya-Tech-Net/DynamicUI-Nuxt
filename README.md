@@ -363,6 +363,14 @@ They share the same `file-selected` contract, so both drop a `File` into
 `formData` and flip the submit to `multipart/form-data`. Send `image` only for
 fields that really are images.
 
+**Backdrops.** A form, a tabbed form and a show page each accept an optional
+`background` — a hex colour (`#0f172a`) or an image URL (absolute `http(s)`, a
+base64 `data:image/…`, or a same-origin `/path`), cover-fitted when it's an image.
+The value is validated by `backgroundStyle()` before it reaches the `style`
+attribute, so an unrecognised one degrades to the default surface instead of
+injecting CSS. Show pages and tabbed forms become a padded, rounded panel when one
+is set. See `NUXT_INTEGRATION.md` §2.16 / §6.7.
+
 ### Tabbed forms (`data.tabs`)
 
 A `…/form` endpoint may return a **`TabbedForm`** — several independent forms in

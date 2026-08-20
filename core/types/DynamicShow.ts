@@ -122,9 +122,34 @@ export interface ShowTab {
 export interface DynamicShow {
 	title: string;
 	subtitle?: string;
+	// EITHER a Lucide name ("User") OR an image URL — the backend types this
+	// `LucideIcons|string|null` and sends whichever it was given. Both render in
+	// the same header avatar slot (§6).
 	icon?: string;
+	// A page backdrop: a hex colour or an image URL, same sources as `icon` (§6.7).
+	// Validated before it reaches the style attribute; anything else is ignored.
+	background?: string;
 	actions?: ShowAction[];
 	tabs: ShowTab[];
+	/**
+	 * A conventional bag for extra server data, when you'd rather keep the custom
+	 * keys grouped than loose on the root.
+	 */
+	meta?: Record<string, any>;
+	/**
+	 * Anything else the backend attaches to the page. A show payload is whatever
+	 * the server sends, and portals routinely bolt on domain-specific keys the
+	 * library knows nothing about — rendered by the HOST, above or beside the
+	 * standard chrome:
+	 *
+	 *   <p v-for="w in show.infectious_warning" :key="w.value"
+	 *      :style="{ backgroundColor: w.badge.background_color }">{{ w.value }}</p>
+	 *
+	 * `any` rather than `unknown` on purpose: `unknown` type-checks the read but
+	 * makes it unusable without a cast at every hop, which is the exact friction
+	 * this removes. The declared keys above keep their real types.
+	 */
+	[key: string]: any;
 }
 
 // The `show` endpoint envelope.

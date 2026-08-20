@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+// `computed` was previously relied on via Nuxt's auto-import, which breaks the
+// core/ rule that nothing here may depend on a framework being present.
+import { computed, defineAsyncComponent } from 'vue'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
 import DynamicFormContainer from './DynamicFormContainer.vue'
 import BaseButton from './BaseButton.vue'
@@ -8,6 +10,7 @@ import { useDynamicForm } from '../../composables/useDynamicForm'
 import BaseErrorMessage from '../base/BaseErrorMessage.vue'
 import { useDynamicUi } from '../../context'
 import { isContainer } from '../../types/IDynamicForm'
+import { backgroundStyle } from '../../utils/background'
 
 // Lazily imported to break the DynamicFormComponent ↔ DynamicFormTab cycle:
 // each tab body of a TabbedForm is itself a DynamicFormComponent.
@@ -51,6 +54,13 @@ const emit = defineEmits<{
 }>()
 
 const formState = computed(() => props.dynamicForm.formState.value)
+
+// Optional form backdrop — a hex colour or an image (§2.16), validated in
+// utils/background before it reaches the style attribute. `ui-form-shell` already
+// supplies the padding, so unlike the show page nothing extra is needed here.
+const formBackground = computed(() =>
+	backgroundStyle(props.dynamicForm.dynamicFormData.value?.background),
+)
 
 const handleInputChange = (fieldName: string, value: any) => {
 	formState.value.formData[fieldName] = value
@@ -116,7 +126,8 @@ const handleCancel = () => emit('cancel')
   </DynamicTabbedFormComponent>
   <main
     v-else
-    class="ui-form-shell">
+    class="ui-form-shell"
+    :style="formBackground">
     <p
       v-if="!hideTitle && dynamicForm?.dynamicFormData?.value?.formTitle"
       class="ui-form-title"

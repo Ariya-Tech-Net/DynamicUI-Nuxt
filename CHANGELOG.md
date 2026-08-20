@@ -12,6 +12,71 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.2.0] — 2026-08-21
+
+Pairs with `ariya-tech/dynamic-ui` **v1.2.0** — `background` is a shared payload key
+(`NUXT_INTEGRATION.md` §2.16, §6.7).
+
+### Added
+
+- **Page backdrops: `background` on a form, a tabbed form and a show page.** One
+  optional key paints the surface behind the content — a tenant's brand colour, a
+  watermark behind a certificate form. It takes a hex colour (`#0f172a`, `#fff`) or an
+  image URL under the same sources §6.0 allows for an `icon` (absolute `http(s)`, a
+  base64 `data:image/…`, or a root-relative path); an image is cover-fitted and centred.
+  A show page or tabbed form with a backdrop renders as a padded, rounded panel rather
+  than a tint bleeding to the viewport edge. Omitted from the payload when unset, so
+  nothing changes for a page that doesn't ask for one.
+
+  The value is **validated, never interpolated** — the same rule the `_row_color` row
+  tint follows, and for the same reason: it lands in a `style` attribute, where a raw
+  `"` or `)` would close the `url()` and let the rest of the string be parsed as further
+  CSS declarations. `backgroundStyle()` accepts a hex colour or an allowed image source
+  and refuses any candidate still carrying a quote, paren, backslash or whitespace;
+  anything unrecognised yields no style at all and the default surface is kept. A `;` is
+  deliberately still allowed — it can't terminate anything from inside the quoted
+  `url("…")` once those are gone, and every base64 data URL contains one.
+
+### Fixed
+
+- **A show header's image floated in the avatar slot instead of filling it.** The
+  `icon`-or-image dispatch shipped in 1.1.5 made a logo *render*, but at glyph size — a
+  28px image centred on a 56px primary-tinted square, which read as a mis-sized icon
+  rather than an avatar. An image now bleeds to the full 14×14 slot with `object-cover`
+  on a neutral backdrop, while a Lucide glyph keeps the tinted box it was designed for,
+  so the two line up at the same size.
+
+- **`DynamicShow`, `IDynamicFormData` and `ITabbedForm` accept extra server keys.**
+  These payloads are whatever the backend sends, and portals routinely attach
+  domain-specific keys the library knows nothing about (`infectious_warning`,
+  `credit_status`, …) for the *host* to render beside the standard chrome. Reading one
+  was a type error, so hosts were casting at every hop. Each root now carries an index
+  signature (plus a conventional `meta?: Record<string, any>` for keeping extras
+  grouped); the declared fields keep their real types.
+
+- **The destination prompt's options are full width.** They were a two-up grid, but the
+  labels are server-supplied and of unpredictable length, so a short option sat stranded
+  beside a wrapped one. One per row also reads as the ordered list of choices it is.
+
+- **`DynamicFormComponent` imported `computed`.** It had been relying on Nuxt's
+  auto-import, which breaks the `core/` rule that nothing here may assume a framework is
+  present — the file would not have compiled in the plain-Vite consumption path.
+
+### Changed
+
+- **The batch-save and destination-prompt strings are declared translation keys.** They
+  always went through the host's `t()`, but nothing listed them, so a host had no way to
+  know what to translate. `ui.save_all`, `ui.saved`, `ui.save_failed`, `ui.where_to_next`
+  and `ui.stay_here` now sit in the built-in dictionary alongside `ui.save`/`ui.back`,
+  and both components call them bare (`t('ui.save_all')`) exactly like every other
+  button. Define the same keys in your locale files to override them.
+
+  While aliasing `tr` to `t` in the tabbed form, four `(t) => t.key` callbacks turned out
+  to shadow the translate function. Nothing broke, but a future `t('…')` added inside one
+  would have silently resolved to the tab object; the parameters are now named `tab`.
+
+---
+
 ## [1.1.5] — 2026-08-19
 
 Pairs with `ariya-tech/dynamic-ui` **v1.1.5** — `redirectTo` as a list, `redirect_to`

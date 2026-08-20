@@ -7,6 +7,7 @@ import RedirectChoiceModal from './RedirectChoiceModal.vue'
 import { useDynamicUi } from '../../context'
 import { redirectOptions, type IRedirectOption, type ITabbedForm, type RedirectTarget } from '../../types/IDynamicForm'
 import { initialTabKey, writeTabHash } from '../../utils/tabHash'
+import { backgroundStyle } from '../../utils/background'
 
 // Renders a TabbedForm (NUXT_INTEGRATION.md §7): a header + a tab bar whose
 // bodies are each a standalone DynamicForm. Mirrors DynamicShowComponent's tab
@@ -20,12 +21,18 @@ const props = withDefaults(
   { locale: 'en' },
 )
 
-const { navigate, tr } = useDynamicUi()
+// Aliased to `t` like the other form components, so every chrome string here
+// reads the same way as `t('ui.save')` on a plain form's submit button.
+const { navigate, tr: t } = useDynamicUi()
+
+// Optional backdrop for the whole tabbed page (§2.16) — each tab's own form may
+// still carry its own, which DynamicFormComponent applies inside the tab body.
+const pageBackground = computed(() => backgroundStyle(props.tabbedForm?.background))
 
 const tabs = computed(() => props.tabbedForm?.tabs ?? [])
 const activeKey = ref<string | null>(null)
 const activeTab = computed(
-  () => tabs.value.find((t) => t.key === activeKey.value) ?? tabs.value[0],
+  () => tabs.value.find((tab) => tab.key === activeKey.value) ?? tabs.value[0],
 )
 
 const selectTab = (key: string | null) => {
@@ -64,10 +71,10 @@ const showSaveAll = computed(
 )
 
 const savedCount = computed(
-  () => tabs.value.filter((t) => statuses.value[t.key] === 'saved').length,
+  () => tabs.value.filter((tab) => statuses.value[tab.key] === 'saved').length,
 )
 const hasFailure = computed(() =>
-  tabs.value.some((t) => statuses.value[t.key] === 'failed'),
+  tabs.value.some((tab) => statuses.value[tab.key] === 'failed'),
 )
 
 // A list-valued `redirectTo` (§2.15) reached through "Save all" — the picker is
@@ -130,7 +137,7 @@ const saveAll = async () => {
 
   // Something didn't go through: open the first offending tab so its inline
   // errors are on screen, and leave the markers up as a record of what's done.
-  const failed = tabs.value.find((t) => statuses.value[t.key] === 'failed')
+  const failed = tabs.value.find((tab) => statuses.value[tab.key] === 'failed')
   if (failed) {
     selectTab(failed.key)
     return
@@ -155,7 +162,9 @@ watch(
 <template>
   <div
     v-if="tabbedForm"
-    class="space-y-6">
+    class="space-y-6"
+    :class="pageBackground ? 'rounded-2xl p-4 sm:p-6' : ''"
+    :style="pageBackground">
     <!-- Header -->
     <header
       v-if="tabbedForm.title || tabbedForm.icon"
@@ -211,13 +220,13 @@ watch(
             name="CircleCheck"
             icon-classes="text-emerald-500"
             class="h-4 w-4"
-            :aria-label="tr('ui.saved', 'Saved successfully')" />
+            :aria-label="t('ui.saved')" />
           <LucideIcon
             v-else-if="statuses[tab.key] === 'failed'"
             name="CircleX"
             icon-classes="text-red-500"
             class="h-4 w-4"
-            :aria-label="tr('ui.save_failed', 'Could not save. Please try again.')" />
+            :aria-label="t('ui.save_failed')" />
           <LucideIcon
             v-else-if="statuses[tab.key] === 'saving'"
             name="LoaderCircle"
@@ -238,7 +247,7 @@ watch(
         <BaseButton
           variant="primary"
           size="sm"
-          :title="tr('ui.save_all', 'Save all')"
+          :title="t('ui.save_all')"
           :is-loading="savingAll"
           :disabled="savingAll"
           @click="saveAll" />

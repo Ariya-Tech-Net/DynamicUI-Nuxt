@@ -69,6 +69,14 @@ const DEFAULT_MESSAGES: Record<string, string> = {
 	"ui.filter": "Filter",
 	"ui.yes": "Yes",
 	"ui.no": "No",
+	// Tabbed-form batch save (§7) + the post-save destination prompt (§2.15).
+	// Listed here — like every other chrome string — so a host translates them by
+	// defining the same keys in its own message files; `t()` is consulted first.
+	"ui.save_all": "Save all",
+	"ui.saved": "Saved successfully",
+	"ui.save_failed": "Could not save. Please try again.",
+	"ui.where_to_next": "Where do you want to go?",
+	"ui.stay_here": "Stay on this page",
 	"common.DragImageHere": "Drag image here",
 	"common.DragFileHere": "Drag file here",
 	"common.OrClickToUpload": "or click to upload",

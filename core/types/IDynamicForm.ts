@@ -168,7 +168,20 @@ export interface IDynamicFormData {
   actionButtonTitle: string;
   formMethod: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   redirectTo: RedirectTarget;
+  // A form backdrop: a hex colour or an image URL (§2.16). Validated before it
+  // reaches the style attribute; anything else is ignored.
+  background?: string;
   inputs: IDynamicFormInput[];
+  /** A conventional bag for extra server data, kept off the root. */
+  meta?: Record<string, any>;
+  /**
+   * Anything else the backend attaches. The payload is whatever the server sends,
+   * and portals bolt on domain-specific keys the library knows nothing about —
+   * read by the HOST alongside the standard fields. `any` rather than `unknown`
+   * so the read is usable without a cast at every hop; the declared keys above
+   * keep their real types.
+   */
+  [key: string]: any;
 }
 
 /**
@@ -230,7 +243,19 @@ export interface ITabbedForm {
   // ON by default — only an explicit `false` hides it, so an older backend that
   // doesn't send the key still gets the button.
   saveAll?: boolean;
+  // A backdrop for the whole tabbed page (§2.16); each tab's form may carry its own.
+  background?: string;
   tabs: IFormTab[];
+  /** A conventional bag for extra server data, kept off the root. */
+  meta?: Record<string, any>;
+  /**
+   * Anything else the backend attaches. The payload is whatever the server sends,
+   * and portals bolt on domain-specific keys the library knows nothing about —
+   * read by the HOST alongside the standard fields. `any` rather than `unknown`
+   * so the read is usable without a cast at every hop; the declared keys above
+   * keep their real types.
+   */
+  [key: string]: any;
 }
 
 export interface ITabbedFormResponse {

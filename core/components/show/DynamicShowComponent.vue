@@ -3,6 +3,8 @@ import { computed, inject, provide, ref, watch } from "vue";
 import type { DynamicShow, ShowAction, ShowCustomSection } from "../../types/DynamicShow";
 import { SHOW_ACTION, SHOW_REFRESH } from "../../composables/useDynamicShow";
 import { initialTabKey, withTabHash, writeTabHash } from "../../utils/tabHash";
+import { iconImageSrc, iconLucideName } from "../../utils/iconSource";
+import { backgroundStyle } from "../../utils/background";
 import { useDynamicUi } from "../../context";
 import LucideIcon from "../base/LucideIcon.vue";
 import BaseModal from "../base/BaseModal.vue";
@@ -35,6 +37,20 @@ const emit = defineEmits<{
 }>();
 
 const { navigate, http, notify, tr } = useDynamicUi();
+
+// The page's `icon` carries EITHER a Lucide name or an image URL (§6.0) — the
+// backend types it `LucideIcons|string|null` and emits whichever it was given.
+// Only the Lucide branch was ever rendered, so a page handed a photo URL showed
+// an empty avatar box. Both now feed the SAME 14×14 slot, so a page with a
+// product photo and a page with a glyph line up identically.
+const headerImage = computed(() => iconImageSrc(props.show?.icon));
+const headerIcon = computed(() => iconLucideName(props.show?.icon));
+
+// An optional page backdrop — a brand colour or an image (§6.7). The value is
+// validated in utils/background before it reaches the style attribute. When one
+// IS set the page becomes a padded, rounded panel: content sitting flush against
+// a coloured edge reads as a rendering bug rather than a design.
+const pageBackground = computed(() => backgroundStyle(props.show?.background));
 
 const tabs = computed(() => props.show?.tabs ?? []);
 const activeKey = ref<string | null>(null);
@@ -176,15 +192,28 @@ provide(SHOW_ACTION, handleAction);
 
   <div
     v-else-if="show"
-    class="space-y-6">
+    class="space-y-6"
+    :class="pageBackground ? 'rounded-2xl p-4 sm:p-6' : ''"
+    :style="pageBackground">
     <!-- Header -->
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex items-center gap-4">
+        <!-- Avatar slot: an image URL or a Lucide glyph, same 14×14 box either way.
+             The primary tint exists to sit BEHIND a glyph; an image fills the slot
+             itself, so it gets a neutral backdrop that only shows through a
+             transparent logo's edges. -->
         <div
-          v-if="show.icon"
-          class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          v-if="headerImage || headerIcon"
+          class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+          :class="headerImage ? 'bg-gray-100 dark:bg-white/5' : 'bg-primary/10 text-primary'">
+          <img
+            v-if="headerImage"
+            :src="headerImage"
+            alt=""
+            class="h-full w-full object-cover">
           <LucideIcon
-            :name="show.icon"
+            v-else-if="headerIcon"
+            :name="headerIcon"
             class="h-7 w-7" />
         </div>
         <div>
