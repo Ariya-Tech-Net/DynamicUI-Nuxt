@@ -1,3 +1,4 @@
+import {watch} from 'vue'
 import type {AllowedSearchMethod} from '../types/SearchableTable'
 
 export interface TableData {
@@ -47,4 +48,37 @@ export function useTableData(seed: string | TableDataSeed = 'created_at'): Table
     }
 
     return {totalPages, totalItems, filters}
+}
+
+/**
+ * Refetch a table whenever its filters, sort or page change — the one line a
+ * resource store's `init()` ends with, instead of hand-writing the watcher:
+ *
+ * ```ts
+ * watchTableFilters(() => this.tableData!.filters, () => this.fetchDoctors())
+ * ```
+ *
+ * Watches `filters` and NOT the whole `tableData`. A fetch writes `totalPages`
+ * and `totalItems` back onto that same object, so a deep watch on all of it
+ * retriggers itself into a loop — the mistake this helper exists to stop every
+ * store from having to remember.
+ *
+ * Deliberately not scope-bound: stores outlive components, and `init()` is
+ * expected to guard against running twice, so the watcher is created once and
+ * lives as long as the store.
+ *
+ * @param getFilters reactive getter for the store's `tableData.filters`
+ * @param fetch      the store's own list request
+ */
+export function watchTableFilters(
+    getFilters: () => TableFilter | null | undefined,
+    fetch: () => unknown,
+): void {
+    watch(
+        getFilters,
+        () => {
+            fetch()
+        },
+        {deep: true},
+    )
 }

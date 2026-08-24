@@ -117,7 +117,7 @@ export { default as NotificationsBell } from "./components/notification/Notifica
 // --- Composables ---
 export { useDynamicForm } from "./composables/useDynamicForm";
 export { useFormDataConverter } from "./composables/useFormDataConverter";
-export { useTableData } from "./composables/useTableData";
+export { useTableData, watchTableFilters } from "./composables/useTableData";
 export { useDragOrder } from "./composables/useDragOrder";
 export type { DropPosition, DropTarget, UseDragOrderOptions } from "./composables/useDragOrder";
 export { useDynamicShow, SHOW_ACTION, SHOW_REFRESH } from "./composables/useDynamicShow";

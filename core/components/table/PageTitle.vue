@@ -84,7 +84,12 @@ const columnLabel = (key: string): string => {
 	return col?.display_name ?? key;
 };
 
-const methodLabel = (method: string): string => tr(`filters.methods.${method}`, method);
+// `method` can be null on a row the user never completed. Guard it, or the
+// key becomes `filters.methods.null` with a null fallback and `tr` returns
+// that key verbatim. TableFilterModal no longer emits such rows, but a chip
+// showing an i18n key is a bad enough failure mode to defend against twice.
+const methodLabel = (method: string): string =>
+	method ? tr(`filters.methods.${method}`, method) : '';
 
 // Remove one filter / clear all — mutate the array in place (it's the store's
 // reactive tableFilters by reference), which the store's deep watch picks up and
@@ -208,9 +213,13 @@ const handleExport = async () => {
         v-for="(f, i) in activeFilters"
         :key="i"
         class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-1 ps-3 pe-1.5 text-xs font-medium text-primary">
-        <span>
-          <span class="font-semibold mx-1">{{ columnLabel(f.column) }}</span>
-          <span class="opacity-70"> {{ methodLabel(f.method) }} </span>
+        <!-- inline-flex + gap, NOT whitespace between the spans: Vue's default
+             `whitespace: "condense"` deletes a whitespace-only text node that
+             contains a newline, so source formatting can't be relied on to
+             separate them — the chip rendered as "الرمزيساويش". -->
+        <span class="inline-flex items-center gap-1">
+          <span class="font-semibold">{{ columnLabel(f.column) }}</span>
+          <span class="opacity-70">{{ methodLabel(f.method) }}</span>
           <span class="font-semibold">{{ f.value }}</span>
         </span>
         <button

@@ -58,7 +58,15 @@ const setColumn = (filter: ColumnFilter, column: string) => {
 }
 
 const applyFilters = () => {
-	emit('updateFilters', filters.value)
+	// Only complete rows leave this modal. The modal seeds a blank starter row
+	// when it opens with nothing set, and `addFilter` adds more — so applying
+	// without filling one in used to emit `{column: '', method: null, value: ''}`
+	// as a real filter. That reached the host's query untouched, and PageTitle
+	// rendered a chip reading "filters.methods.null" for it.
+	//
+	// `value` is NOT required: a method like "is empty" is a complete filter with
+	// an empty value box. A row is meaningless only without a column or a method.
+	emit('updateFilters', filters.value.filter((f) => f.column && f.method))
 	emit('close')
 }
 

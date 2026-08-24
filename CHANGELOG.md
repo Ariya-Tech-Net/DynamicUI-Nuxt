@@ -12,6 +12,43 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.2.2] — 2026-08-24
+
+### Added
+
+- **`watchTableFilters(getFilters, fetch)`** (exported from the package root and
+  `composables/useTableData`). Every resource store ends `init()` with the same
+  deep watcher, and every one of them has to remember to watch `filters` rather
+  than the whole `tableData` — a fetch writes `totalPages`/`totalItems` back onto
+  that object, so a deep watch on the parent retriggers itself into a loop. One
+  line now covers it:
+
+  ```ts
+  watchTableFilters(() => this.tableData!.filters, () => this.fetchDoctors())
+  ```
+
+### Fixed
+
+- **`TableFilterModal`: applying with an unfilled row sent it as a real filter.**
+  The modal seeds a blank starter row when it opens with nothing set, and
+  `applyFilters` emitted every row it held — so pressing Apply without touching
+  that row emitted `{column: '', method: null, value: ''}`. The host passed it
+  straight into its query, and `PageTitle` rendered a chip for it reading
+  **`filters.methods.null`** (the key `filters.methods.${method}` with `method`
+  null, whose fallback is also null, so `tr` returns the key verbatim). Only rows
+  with both a column and a method are emitted now. `value` is deliberately not
+  required — a method like "is empty" is a complete filter with an empty value
+  box.
+- **`PageTitle`: filter chips ran their words together** — a chip read
+  `الرمزيساويش` instead of `الرمز يساوي ش`. Column, method and value are three
+  sibling `<span>`s on separate template lines, and Vue's default
+  `whitespace: "condense"` deletes a whitespace-only text node containing a
+  newline, so nothing separated them at runtime; only the first carried a margin.
+  The wrapper is now `inline-flex items-center gap-1`, which doesn't depend on
+  source formatting surviving compilation.
+- **`PageTitle`: `methodLabel` no longer renders a raw i18n key** when a filter
+  row has no method — belt-and-braces alongside the modal fix above.
+
 ## [1.2.1] — 2026-08-24
 
 ### Added
