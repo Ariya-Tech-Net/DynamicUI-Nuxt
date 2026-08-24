@@ -47,8 +47,26 @@ const filters = ref<ColumnFilter[]>([...(unref(props.currentFilters) || [])])
 const addFilter = () => filters.value.push({column: '', method: null, value: ''})
 const removeFilter = (i: number) => filters.value.splice(i, 1)
 
+// Changing a row's column must drop its method/value — they belong to the
+// previous column's allowedSearchMethods/allowed_values and can be invalid
+// for the new one (stale method silently sent to the backend, or a value
+// input left showing the wrong control).
+const setColumn = (filter: ColumnFilter, column: string) => {
+	filter.column = column
+	filter.method = null
+	filter.value = ''
+}
+
 const applyFilters = () => {
 	emit('updateFilters', filters.value)
+	emit('close')
+}
+
+// Empty every row and apply immediately — the one-click way to drop all
+// active filters, rather than removing rows one at a time then applying.
+const clearAllFilters = () => {
+	filters.value = []
+	emit('updateFilters', [])
 	emit('close')
 }
 
@@ -57,7 +75,7 @@ const getColumn = (searchKey: string) =>
 
 function getMethodOptions(columnKey: string) {
 	const col = getColumn(columnKey)
-	const methodOptions = col?.allowedSearchMethods.map((method) => ({
+	const methodOptions = col?.allowedSearchMethods?.map((method) => ({
 		// Translate the operator label (equals/contains/…), falling back to the raw
 		// method string when a locale key isn't defined.
 		text: tr(`filters.methods.${method}`, method),
@@ -67,7 +85,14 @@ function getMethodOptions(columnKey: string) {
 }
 
 onMounted(()=>{
-	addFilter()
+	// Seed one blank row only when there's nothing to show yet — the modal
+	// remounts (v-if) every time it's reopened, so unconditionally adding a
+	// row here was stacking an extra blank filter on top of the existing
+	// ones each time.
+	if (!filters.value.length)
+	{
+		addFilter()
+	}
 })
 
 </script>
@@ -84,11 +109,12 @@ onMounted(()=>{
         :key="i"
         class="flex flex-wrap items-end gap-3 rounded-xl border border-gray-100 p-4 dark:border-white/10">
         <BaseSelect
-          v-model="filter.column"
+          :model-value="filter.column"
           class="min-w-[11rem] flex-1"
           :label="tr('filters.field', 'Field')"
           :placeholder="tr('filters.select_field', 'Select field')"
-          :options="filterableColumnsOptions" />
+          :options="filterableColumnsOptions"
+          @update:model-value="(v) => setColumn(filter, v as string)" />
         <BaseSelect
           v-if="filter.column"
           v-model="filter.method"
@@ -128,17 +154,25 @@ onMounted(()=>{
       </div>
     </div>
 
-    <!-- ADD / APPLY BUTTONS -->
+    <!-- ADD / CLEAR / APPLY BUTTONS -->
     <template #footer>
       <div class="flex items-center justify-between gap-2">
-        <BaseButton
-          variant="primary"
-          @click="addFilter">
-          <span class="flex items-center gap-1">
-            <BadgePlusIcon class="h-5 w-5" />
-            {{ tr('filters.add', 'Add filter') }}
-          </span>
-        </BaseButton>
+        <div class="flex items-center gap-2">
+          <BaseButton
+            variant="primary"
+            @click="addFilter">
+            <span class="flex items-center gap-1">
+              <BadgePlusIcon class="h-5 w-5" />
+              {{ tr('filters.add', 'Add filter') }}
+            </span>
+          </BaseButton>
+          <BaseButton
+            v-if="filters.length"
+            variant="danger"
+            @click="clearAllFilters">
+            {{ tr('filters.clear', 'Clear filters') }}
+          </BaseButton>
+        </div>
         <BaseButton
           variant="success"
           @click="applyFilters">

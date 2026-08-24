@@ -57,8 +57,20 @@ const columns = computed(() =>
  *
  * The first track is flexible and absorbs the indentation (which is padding inside
  * that cell, never a margin on the row — a margin would shove every other column
- * right and shear the alignment the deeper a node sat). The rest are fixed-ish, and
- * the actions column gets a narrow fixed track only when the schema declares one.
+ * right and shear the alignment the deeper a node sat). The rest are FIXED lengths,
+ * deliberately not a `minmax(min, max)` RANGE.
+ *
+ * The header and every node row are each their OWN `display: grid` — there's no
+ * single shared grid tying them together, just the same template STRING applied to
+ * each. A range track (`minmax(4rem, 10rem)`, `minmax(0, auto)`) resolves its actual
+ * width from the max-content size of whatever landed in THAT column in THAT
+ * particular grid instance — so the header (short label) and each row (its own
+ * value's length) independently compute a DIFFERENT width for "the same" column the
+ * moment cell content lengths differ, and the header stops lining up with the body
+ * ("head and cells are not lined"). A fixed length has nothing to resolve from
+ * content, so it comes out byte-for-byte identical everywhere the template string is
+ * used — trading content-hugging width for guaranteed alignment, same trade-off a
+ * `table-layout: fixed` HTML table makes.
  */
 /**
  * How far the first header must be inset to land over the first cell's VALUE.
@@ -83,12 +95,12 @@ const gridTemplate = computed(() =>
 			if (index === 0) {
 				return "minmax(8rem, 1fr)";
 			}
-			// An actions column is only ever a couple of icons — size it to its content so
-			// it doesn't reserve a wide data-column track it never fills.
+			// An actions column is only ever a couple of icons, so it gets a narrower
+			// fixed track than a data column — but still fixed, for the same reason.
 			if (column.has_action) {
-				return "minmax(0, auto)";
+				return "6rem";
 			}
-			return "minmax(4rem, 10rem)";
+			return "8rem";
 		})
 		.join(" "),
 );
@@ -288,14 +300,14 @@ provide(TREE_CONTEXT, {
              gutter is precisely why the headers sat off to one side of their own
              columns. Same padding, same alignment, or they cannot line up. -->
         <div
-          class="table-header !px-0 text-start"
+          class="table-header !px-0 truncate text-start"
           :style="{ paddingInlineStart: firstHeaderInset }">
           {{ columns[0]?.display_name }}
         </div>
         <div
           v-for="column in columns.slice(1)"
           :key="column.search_key"
-          class="table-header !px-3 text-start">
+          class="table-header !px-3 truncate text-start">
           {{ column.display_name }}
         </div>
       </div>

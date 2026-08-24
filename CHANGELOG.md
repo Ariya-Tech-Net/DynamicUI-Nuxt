@@ -12,6 +12,43 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.2.1] — 2026-08-24
+
+### Added
+
+- **`TableFilterModal`: "Clear filters" button.** Empties every filter row and
+  applies immediately (closing the modal with no active filters), rather than
+  requiring rows to be removed one at a time then applied. Only shown when
+  there's at least one row. New locale key: `filters.clear`.
+
+### Fixed
+
+- **`TableFilterModal`: reopening the filter modal stacked a duplicate blank row.**
+  `onMounted` unconditionally pushed a blank filter row, even when `currentFilters`
+  already had entries — every reopen of the modal added one more blank row on top
+  of the existing filters. Now the blank starter row is only added when there are
+  no filters yet.
+- **`TableFilterModal`: switching a filter's column kept the previous column's
+  method/value.** A row's `method` and `value` belong to whichever column was
+  selected when they were set — `allowedSearchMethods` and `allowed_values`
+  usually differ per column. Changing the column now resets `method`/`value` on
+  that row, instead of silently sending a method/value combination that's invalid
+  for the newly selected column.
+- **`TableFilterModal`: `getMethodOptions` could throw** for a searchable column
+  whose schema omits `allowedSearchMethods` (`Cannot read properties of undefined
+  (reading 'map')`). Now falls back to no method options instead of crashing.
+- **`DynamicTreeComponent`: header and cell columns drifted out of alignment.**
+  The header row and every node row are independent `display: grid` elements —
+  applying the same `grid-template-columns` STRING to each doesn't make them one
+  grid. A range track (`minmax(4rem, 10rem)`, `minmax(0, auto)`) resolves its width
+  from the max-content size of whatever's in that column in that particular grid
+  instance, so the header (its own short label) and each row (its own value's
+  length) landed on different widths for "the same" column whenever content length
+  varied — the header visibly sat off from the body. Non-first columns are now
+  fixed lengths (`8rem` data, `6rem` actions), which can't vary by content and so
+  resolve identically everywhere; header labels also truncate instead of wrapping
+  now that their track no longer grows to fit them.
+
 ## [1.2.0] — 2026-08-21
 
 Pairs with `ariya-tech/dynamic-ui` **v1.2.0** — `background` is a shared payload key
