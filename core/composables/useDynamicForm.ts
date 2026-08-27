@@ -26,6 +26,7 @@ export const useDynamicForm = () => {
         errors: {},
         isLoading: true,
         isSubmitting: false,
+        uploadProgress: null,
     })
 
     const {convertToNestedDeep, containsFile, toFormData} = useFormDataConverter()
@@ -144,6 +145,7 @@ export const useDynamicForm = () => {
         try
         {
             formState.value.isSubmitting = true
+            formState.value.uploadProgress = null
 
             // Image/file fields must only submit an actual File (new upload) or null
             // (explicit clear) — never a plain string. An untouched field still holds
@@ -181,7 +183,8 @@ export const useDynamicForm = () => {
 
             // When the form carries an uploaded image/file, it must be sent as
             // multipart/form-data (a JSON body silently drops File objects).
-            if (containsFile(payload))
+            const isUpload = containsFile(payload)
+            if (isUpload)
             {
                 const multipart = toFormData(payload)
                 // Laravel can't read PUT/PATCH multipart bodies, so spoof the
@@ -192,12 +195,18 @@ export const useDynamicForm = () => {
                     method = 'POST'
                 }
                 body = multipart
+                formState.value.uploadProgress = 0
             }
 
             const response = await http(formData.submitLink, {
                 method,
                 body,
-                contentType: containsFile(payload) ? 'multipart/form-data' : 'application/json',
+                contentType: isUpload ? 'multipart/form-data' : 'application/json',
+                ...(isUpload ? {
+                    onUploadProgress: (pct: number) => {
+                        formState.value.uploadProgress = pct
+                    },
+                } : {}),
             })
 
             notify.success(response?.message || tr('ui.saved', 'Saved successfully'))
@@ -230,6 +239,7 @@ export const useDynamicForm = () => {
         finally
         {
             formState.value.isSubmitting = false
+            formState.value.uploadProgress = null
         }
     }
 

@@ -10,6 +10,8 @@ interface Props {
   fullWidth?: boolean
   title?: string | boolean
   isLoading?: boolean
+  /** 0-100 while a file upload is in flight. Shows a fill bar + "N%" instead of the plain spinner. */
+  progress?: number | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -20,14 +22,17 @@ const props = withDefaults(defineProps<Props>(), {
   fullWidth: false,
   title: false,
   isLoading: false,
+  progress: null,
 })
+
+const showProgress = computed(() => props.isLoading && typeof props.progress === 'number')
 
 const emit = defineEmits<{
   click: [event: MouseEvent]
 }>()
 
 const buttonClasses = computed(() => {
-  const baseClasses = 'ui-btn mx-1'
+  const baseClasses = 'ui-btn mx-1 relative overflow-hidden'
 
   const variantClasses = {
     primary: 'ui-btn--primary',
@@ -62,18 +67,31 @@ const handleClick = (event: MouseEvent) => {
     :disabled="disabled || isLoading"
     :type="type"
     @click="handleClick">
+    <!-- Upload fill, drawn behind the label. `start-0`, not `left-0`, so it
+         fills from the writing direction's start under RTL too. -->
+    <div
+      v-if="showProgress"
+      class="ui-btn__progress"
+      :style="{ width: `${progress}%` }" />
+
     <!-- Spinner -->
     <!-- `gap-2`, not `space-x-2`. `space-x-*` sets margin-LEFT on the children, which
          is a physical direction: under RTL the spinner and the label end up flush
          against each other. `gap` is logical and flips with the writing direction. -->
-    <div class="flex items-center justify-center gap-2">
+    <div class="relative flex items-center justify-center gap-2">
       <LoaderCircle
-        v-if="isLoading"
+        v-if="isLoading && !showProgress"
         class="animate-spin" />
       <p v-if="title">
-        {{ title }}
+        {{ showProgress ? `${title} ${progress}%` : title }}
       </p>
     </div>
     <slot />
   </button>
 </template>
+
+<style scoped>
+.ui-btn__progress {
+  @apply absolute inset-y-0 start-0 bg-white/20 pointer-events-none transition-[width] duration-150 ease-out;
+}
+</style>

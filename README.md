@@ -131,6 +131,54 @@ enough for public, unauthenticated forms.
 Everything else the layer wires from what it finds: `$i18n` for `t`, `$toast` for
 `notify`, `navigateTo`/`useRouter` for navigation.
 
+#### Real upload progress
+
+When a submit carries a File/Blob, `useDynamicForm.submitForm()` calls your adapter
+with `contentType: "multipart/form-data"` **and** an `onUploadProgress(percent)`
+callback in the options. Call it with `0-100` as the body uploads and the form's
+submit button fills in live (`BaseButton`'s `progress` prop, wired automatically by
+`DynamicFormComponent` from `formState.uploadProgress`) — ignore it and nothing
+breaks, the button just falls back to its plain spinner.
+
+`fetch`/`ofetch` (and therefore `$fetch`) have **no upload-progress hook** — only
+`XMLHttpRequest` does — so honouring the callback means routing that one call
+through XHR instead of your usual client. The package ships a small wrapper for
+exactly this, `xhrUpload` (`@ariyatech/dynamic-ui/utils/xhrUpload`), which the
+package's own `$fetch` fallback already uses. Reuse it in your adapter:
+
+```ts
+// app/plugins/dynamic-ui-http.ts
+import type { DynamicUiHttp } from "@ariyatech/dynamic-ui";
+import { xhrUpload } from "@ariyatech/dynamic-ui/utils/xhrUpload";
+
+export default defineNuxtPlugin(() => {
+  const dynamicUiHttp: DynamicUiHttp = (url, o = {}) => {
+    // Only the file-carrying path needs the XHR side-channel — everything
+    // else keeps going through your normal client (ofetch/$fetch/axios/…).
+    if (o.contentType === "multipart/form-data" && o.onUploadProgress) {
+      return xhrUpload({
+        url: resolveUrl(url),           // your own baseURL join
+        method: o.method,
+        body: o.body,                   // a FormData instance
+        headers: { Authorization: `Bearer ${token}`, ...o.headers },
+        onUploadProgress: o.onUploadProgress,
+      });
+    }
+
+    const { api } = usePanelAPI(o.contentType ?? "application/json");
+    return api(url, {
+      method: o.method, body: o.body, query: o.query,
+      responseType: o.responseType, headers: o.headers,
+    });
+  };
+  return { provide: { dynamicUiHttp } };
+});
+```
+
+`xhrUpload` rejects with an `ofetch`-`FetchError`-shaped object
+(`{ response: { status, _data, data } }`), so `extractLaravelErrors()` keeps working
+unchanged on an upload failure — a 422 still populates `formState.errors` per field.
+
 ### 2.4 Runtime config
 
 ```ts
@@ -430,6 +478,12 @@ A `custom` field renders through the host's `#custom` slot (§ below); an `emoji
 submits the glyph itself.
 A `select`/`multi-select` may use static `options` or remote search via
 `allowedValues.search_url` (the library calls `http(search_url, { query: { keyword } })`).
+
+A `repeatable` container (`values` above) renders an "add" button both in its header
+**and** below the last row — the same `addGroup()` either way — and smooth-scrolls
+the newly added row into view, so adding to a long list doesn't leave the user
+looking at an unchanged screen. Purely presentational: no schema key controls it, and
+the submitted bracket-indexed payload (`values[0][…]`, `values[1][…]`, …) is unchanged.
 
 ### Orderable list (`type: "orderable_list"`)
 
@@ -946,7 +1000,9 @@ the `rating` cell and the `rating` show field).
 
 ### `useDynamicForm()` returns
 `dynamicFormData`, `tabbedFormData`, `formState`
-(`{ formData, errors, isLoading, isSubmitting }`), `redirectChoices` (non-null
+(`{ formData, errors, isLoading, isSubmitting, uploadProgress }` — `uploadProgress`
+is `0-100` while a file-carrying submit is uploading, `null` otherwise; see §2.3 for
+wiring a host adapter that reports it), `redirectChoices` (non-null
 while the §2.15 destination prompt is open), `fetchFormConfig(url)`,
 `setFormConfig(schema)`, `submitForm()`, `resolveRedirect()`,
 `chooseRedirect(url | null)`, `validateForm()`, `setErrors(e)`,

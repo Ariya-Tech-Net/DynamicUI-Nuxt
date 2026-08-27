@@ -202,6 +202,7 @@ const handleCancel = () => emit('cancel')
           type="submit"
           :title="dynamicForm.dynamicFormData.value.actionButtonTitle ?? t('ui.save')"
           :is-loading="formState.isSubmitting"
+          :progress="formState.uploadProgress"
           :disabled="formState.isSubmitting" />
       </div>
     </form>

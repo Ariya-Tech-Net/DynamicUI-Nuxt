@@ -12,6 +12,32 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.3.0] — 2026-08-27
+
+### Added
+
+- **Real upload progress on a form's submit button.** `useDynamicForm.submitForm()`
+  now passes an `onUploadProgress(percent)` callback to `http()` whenever the submit
+  carries a File/Blob, and `formState.uploadProgress` (`0-100`, else `null`) drives a
+  live fill + "N%" on `BaseButton` (new `progress` prop), wired automatically by
+  `DynamicFormComponent`. `fetch`/`ofetch` have no upload-progress hook — only
+  `XMLHttpRequest` does — so this ships a small wrapper, `xhrUpload`
+  (`@ariyatech/dynamic-ui/utils/xhrUpload`), used by the package's own `$fetch`
+  fallback for exactly this one call path. **A host adapter (`$dynamicUiHttp`) must
+  opt in itself** — reuse `xhrUpload` for a multipart request that carries
+  `onUploadProgress`, keep everything else on the usual client — see README §2.3
+  ("Real upload progress") for the adapter snippet. Omitted/ignored by a host, the
+  button just keeps its previous plain spinner — nothing else changes, and
+  `extractLaravelErrors()` keeps working unchanged since `xhrUpload` rejects with the
+  same `{ response: { status, _data, data } }` shape `ofetch` does.
+- **Repeatable containers: a second "add" button below the last row, and a
+  smooth-scroll to whatever row `addGroup()` just added.** Previously the only "add"
+  button lived in the container header, so adding to a long list dropped a new row
+  far below the fold with no visible feedback. Both buttons call the same
+  `addGroup()`; the bracket-indexed payload (`values[0][…]`, `values[1][…]`, …) and
+  `createNewItemContainer`'s index-rewrite are untouched — purely additive UI in
+  `DynamicFormContainer`.
+
 ## [1.2.2] — 2026-08-24
 
 ### Added

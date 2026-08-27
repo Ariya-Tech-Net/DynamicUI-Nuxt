@@ -282,6 +282,8 @@ export interface IDynamicFormState {
   errors: Record<string, string>;
   isLoading: boolean;
   isSubmitting: boolean;
+  /** 0-100 while a file-carrying submit is uploading; null otherwise. */
+  uploadProgress: number | null;
 }
 
 export function isContainer(element: DynamicFormElement): element is IDynamicFormContainer {

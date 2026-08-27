@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import type { IDynamicFormContainer, IDynamicFormInput } from '../../types/IDynamicForm'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
 import { isContainer } from '../../types/IDynamicForm'
@@ -108,6 +108,22 @@ const repeatableItemContainers = computed(() => {
 // Track repeatable input groups for non-nested repeatable containers
 const repeatableGroups = ref<number[]>([0])
 
+// Row elements keyed by their render index (nested and flat branches are
+// mutually exclusive per container, via hasNestedStructure, so one map
+// serves both) — used to scroll a freshly-added row into view.
+const rowRefs = ref<Record<number, HTMLElement | null>>({})
+const setRowRef = (idx: number, el: unknown) => {
+	rowRefs.value[idx] = (el as HTMLElement | null) ?? null
+}
+
+// Smooth-scroll the last row into view after it's rendered — the "add" button
+// otherwise gives no feedback on a long list, since the new row lands below
+// the fold.
+const scrollToLastRow = async (lastIdx: number) => {
+	await nextTick()
+	rowRefs.value[lastIdx]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
 // Get the next index for new items
 const getNextIndex = computed(() => {
 	if (hasNestedStructure.value) {
@@ -143,12 +159,15 @@ const addGroup = () => {
 		initializeContainerValues(newContainer, updatedValue)
 		emit('update:modelValue', updatedValue)
 
+		scrollToLastRow(localItemContainers.value.length - 1)
 		return
 	}
 
 	// For flat structure (direct inputs)
 	const newIndex = Math.max(...repeatableGroups.value) + 1
 	repeatableGroups.value.push(newIndex)
+
+	scrollToLastRow(repeatableGroups.value.length - 1)
 }
 
 // Create a new item container based on template.
@@ -397,6 +416,7 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
           <div
             v-for="(itemContainer, idx) in repeatableItemContainers"
             :key="itemContainer.name"
+            :ref="(el) => setRowRef(idx, el)"
             class="repeatable-group">
             <!-- Group Header with Remove Button -->
             <div
@@ -451,6 +471,25 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
               </template>
             </div>
           </div>
+
+          <!-- Bottom Add Button — mirrors the header's, so a long list gets a
+               visible "add" affordance at the point the user is looking at. -->
+          <button
+            type="button"
+            class="add-button add-button--bottom"
+            @click="addGroup">
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
         </div>
 
         <!-- Repeatable with Flat Structure: Direct inputs repeated -->
@@ -460,6 +499,7 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
           <div
             v-for="(groupIndex, idx) in repeatableGroups"
             :key="groupIndex"
+            :ref="(el) => setRowRef(idx, el)"
             class="repeatable-group">
             <!-- Group Header with Remove Button -->
             <div
@@ -507,6 +547,25 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
               </template>
             </div>
           </div>
+
+          <!-- Bottom Add Button — mirrors the header's, so a long list gets a
+               visible "add" affordance at the point the user is looking at. -->
+          <button
+            type="button"
+            class="add-button add-button--bottom"
+            @click="addGroup">
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
         </div>
       </div>
     </transition>
@@ -540,6 +599,10 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
 
 .add-button {
 	@apply flex items-center justify-center w-8 h-8 rounded-full bg-primary text-white hover:bg-primary-dark transition-colors;
+}
+
+.add-button--bottom {
+	@apply mx-auto mt-2;
 }
 
 .remove-button {

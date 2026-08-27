@@ -13,6 +13,13 @@ export interface DynamicUiHttpOptions {
 	responseType?: "json" | "blob";
 	/** e.g. "application/json" | "multipart/form-data" */
 	contentType?: string;
+	/**
+	 * Reports 0-100 as the request body uploads. Only meaningful for a
+	 * multipart request — a host adapter that can't track bytes (e.g. one
+	 * built on `fetch`/`ofetch`) is free to ignore it; the caller still works,
+	 * it just won't see progress ticks.
+	 */
+	onUploadProgress?: (percent: number) => void;
 }
 
 export type DynamicUiHttp = <T = any>(

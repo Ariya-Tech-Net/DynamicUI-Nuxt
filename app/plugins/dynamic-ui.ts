@@ -1,6 +1,7 @@
 import { defineNuxtPlugin, navigateTo, useRouter, useRuntimeConfig } from "#app";
 import { createDynamicUI, formatDate } from "@ariyatech/dynamic-ui";
 import type { DynamicUiHttp } from "@ariyatech/dynamic-ui";
+import { xhrUpload } from "@ariyatech/dynamic-ui/utils/xhrUpload";
 
 /**
  * Wires the framework-agnostic `core/` library to the host's Nuxt services: an
@@ -38,6 +39,23 @@ export default defineNuxtPlugin({
       // Never set Content-Type for multipart: the browser must append the
       // multipart boundary itself, and an explicit header would clobber it.
       const isMultipart = o.contentType === "multipart/form-data";
+
+      // A real upload percentage needs XMLHttpRequest — $fetch has no
+      // upload-progress hook. Only take this path when the caller actually
+      // wants progress (a file-carrying submit); every other request still
+      // goes through $fetch below.
+      if (isMultipart && o.onUploadProgress) {
+        const resolvedUrl = /^https?:\/\//.test(url)
+          ? url
+          : `${(cfg.apiBase || "").replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
+        return xhrUpload({
+          url: resolvedUrl,
+          method: o.method,
+          body: o.body,
+          headers: o.headers,
+          onUploadProgress: o.onUploadProgress,
+        }) as any;
+      }
 
       return $fetch(url, {
         // Absolute URLs (a schema's `submitLink`, `search_url`, …) pass through
