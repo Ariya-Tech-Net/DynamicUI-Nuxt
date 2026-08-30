@@ -43,6 +43,8 @@ export interface DynamicUiConfig {
 	googleMapsApiKey?: string;
 	/** Default map centre, as a "lat,lng" string. */
 	mapQuery?: string;
+	/** Forces AppSplash to render the ariya-tech logo, ignoring its `logo` prop. */
+	forceAriyaLogo?: boolean;
 }
 
 /**

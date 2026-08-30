@@ -165,7 +165,7 @@ const handleCancel = () => emit('cancel')
                the grid is lg:grid-cols-2, so this is where colSpan takes effect. -->
           <div
             v-else-if="element.type !== 'hidden'"
-            class="col-span-2"
+            class="col-span-2 min-w-0"
             :class="(element.colSpan ?? 1) >= 2 ? 'lg:col-span-2' : 'lg:col-span-1'">
             <DynamicFormInputComponent
               :input="element"

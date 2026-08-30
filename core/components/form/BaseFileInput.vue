@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import {
 	UploadCloudIcon, Trash2Icon, DownloadIcon,
 	FileIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon,
@@ -11,7 +11,8 @@ import { useDynamicUi } from '../../context'
 // BaseImageInput, which this deliberately is NOT: that one hard-filters
 // `file.type.startsWith('image/')`, so pointing it at a `file` field made picking
 // a PDF or a spreadsheet do nothing at all. This accepts ANY file, and shows an
-// extension-appropriate icon + name + size instead of a thumbnail and a lightbox.
+// extension-appropriate icon + name + size — except an image/video file, which
+// gets an actual thumbnail (no lightbox; the download link covers viewing full-size).
 //
 // Contract (same as BaseImageInput so the two are interchangeable in the form):
 //   • `modelValue` in  — the STORED value: a URL string in edit mode, else empty.
@@ -88,6 +89,27 @@ const EXTENSION_ICONS: Record<string, typeof FileIcon> = {
 }
 const fileIcon = computed(() => EXTENSION_ICONS[extension.value] ?? FileIcon)
 
+// Image/video files get an actual thumbnail instead of the extension glyph.
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'])
+const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm'])
+const mediaKind = computed<'image' | 'video' | null>(() => {
+	if (IMAGE_EXTS.has(extension.value)) return 'image'
+	if (VIDEO_EXTS.has(extension.value)) return 'video'
+	return null
+})
+
+// A freshly picked file has no URL yet, so its thumbnail comes from a local
+// object URL instead — revoked whenever it's replaced/cleared/unmounted so we
+// don't leak blob refs.
+const localPreviewUrl = ref('')
+function revokeLocalPreview() {
+	if (localPreviewUrl.value) URL.revokeObjectURL(localPreviewUrl.value)
+	localPreviewUrl.value = ''
+}
+onBeforeUnmount(revokeLocalPreview)
+
+const previewSrc = computed(() => localPreviewUrl.value || storedUrl.value)
+
 // Existing record → the value is a URL: derive a name from the path and fetch the
 // byte size with a HEAD request (best-effort; CORS may block it, then size is
 // just hidden). Same approach as BaseImageInput.
@@ -108,6 +130,7 @@ watch(
 	(val) => {
 		if (typeof val !== 'string') return
 		if (val === storedUrl.value) return
+		revokeLocalPreview()
 		storedUrl.value = val || ''
 		fileSize.value = null
 		fileName.value = val
@@ -126,6 +149,8 @@ function handleFile(file: File) {
 	fileName.value = file.name
 	fileSize.value = file.size
 	storedUrl.value = ''
+	revokeLocalPreview()
+	if (mediaKind.value) localPreviewUrl.value = URL.createObjectURL(file)
 	emit('update:modelValue', '')
 	emit('file-selected', file)
 }
@@ -159,6 +184,7 @@ function removeFile() {
 	storedUrl.value = ''
 	fileName.value = ''
 	fileSize.value = null
+	revokeLocalPreview()
 	emit('update:modelValue', '')
 	emit('file-selected', null)
 }
@@ -224,9 +250,22 @@ const dropClass = computed(() => {
       @dragover="onDragOver"
       @dragleave="onDragLeave"
       @drop="onDrop">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-black/5">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-primary ring-1 ring-black/5">
+        <img
+          v-if="mediaKind === 'image' && previewSrc"
+          :src="previewSrc"
+          alt=""
+          class="h-full w-full object-cover">
+        <video
+          v-else-if="mediaKind === 'video' && previewSrc"
+          :src="previewSrc"
+          muted
+          playsinline
+          preload="metadata"
+          class="h-full w-full object-cover" />
         <component
           :is="fileIcon"
+          v-else
           class="h-5 w-5" />
       </div>
       <div class="min-w-0 flex-1">

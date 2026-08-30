@@ -82,6 +82,7 @@ export default defineNuxtPlugin({
         config: {
           googleMapsApiKey: cfg.googleMapsApiKey || "",
           mapQuery: cfg.mapQuery || "",
+          forceAriyaLogo: Boolean(cfg.forceAriyaLogo),
         },
 
         t: (key) => (i18n ? i18n.t(key) : key),

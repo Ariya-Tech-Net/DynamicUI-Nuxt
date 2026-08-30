@@ -73,10 +73,14 @@ const selectOptions = computed((): SelectInputOption[] => {
 	return props.input.allowedValues.options
 })
 
-// Grid column span classes
+// Grid column span classes. `min-w-0` overrides the grid item's default
+// `min-width: auto` — without it a long unbroken string (a filename with no
+// spaces) forces the grid track to grow past the viewport instead of letting
+// a child's `truncate` clip it, which is exactly what happened to file names
+// in BaseFileInput/BaseImageInput on narrow screens.
 const colSpanClasses = computed(() => {
 	const span = props.input.colSpan || 1
-	return `col-span-${span}`
+	return `col-span-${span} min-w-0`
 })
 </script>
 

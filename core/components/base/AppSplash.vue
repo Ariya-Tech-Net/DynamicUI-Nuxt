@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import { DYNAMIC_UI_KEY } from "../../context";
 
 // App-start splash (mirrors Otlub's ExternelLoader): the brand mark with a gentle
 // "breathing" tile and an indeterminate bar. Rendered ONCE at the root (app.vue)
@@ -17,7 +18,10 @@ import { computed } from "vue";
 // splash can't carry text, so this is where a studio credit belongs. Omit it for none.
 //
 // Branding arrives as props, not a runtime-config read, so this component stays in
-// the framework-agnostic core.
+// the framework-agnostic core — except the one override below, which goes through
+// the same injected `config` service every other core component already reads
+// (never a raw `useRuntimeConfig()`/`process.env`), so this file still imports
+// nothing Nuxt-specific.
 const props = withDefaults(
   defineProps<{
     tone?: "gold" | "panel";
@@ -29,6 +33,18 @@ const props = withDefaults(
 );
 
 const gold = computed(() => props.tone === "gold");
+
+// `inject` directly (not `useDynamicUi()`, which throws unregistered) so this
+// component still works standalone with no `createDynamicUI()` plugin installed —
+// the override below is opt-in, not a new hard dependency. When the host's
+// `NUXT_IS_PREVIEW_MODE` env var is set, `config.forceAriyaLogo` is true and the
+// ariya-tech logo wins over whatever `logo` prop the host passed, so a
+// preview/staging deploy stays visibly distinguishable from production branding.
+const dynamicUiCtx = inject(DYNAMIC_UI_KEY, null);
+const ARIYA_LOGO_URL = "https://api.ariya-tech.net/images/logo.png";
+const effectiveLogo = computed(() =>
+  dynamicUiCtx?.config.forceAriyaLogo ? ARIYA_LOGO_URL : props.logo,
+);
 </script>
 
 <template>
@@ -47,7 +63,7 @@ const gold = computed(() => props.tone === "gold");
         ? 'bg-white/5 shadow-primary-gold/25 ring-white/10'
         : 'bg-white shadow-primary/25 ring-black/5'">
       <img
-        :src="logo"
+        :src="effectiveLogo"
         alt=""
         class="h-24 w-24 rounded-2xl object-contain">
     </div>

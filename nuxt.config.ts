@@ -69,6 +69,12 @@ export default defineNuxtConfig({
         googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
         /** Default map centre, "lat,lng". */
         mapQuery: process.env.NUXT_PUBLIC_MAP_QUERY || "",
+        /**
+         * When true, AppSplash renders the ariya-tech logo regardless of the
+         * `logo` prop the host app passes in — set on preview/staging deploys so
+         * they're visibly distinguishable from a rebranded production build.
+         */
+        forceAriyaLogo: process.env.NUXT_IS_PREVIEW_MODE === "true",
       },
     },
   },

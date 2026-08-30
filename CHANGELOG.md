@@ -12,6 +12,34 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.4.0] — 2026-08-30
+
+### Added
+
+- **`AppSplash` is now exported** from the package root — it existed in `core/` and
+  shipped in 1.3.0's changelog, but was never added to `core/index.ts`, so no host
+  could actually import it.
+- **`AppSplash` can be forced to the ariya-tech logo.** A new `dynamicUi.forceAriyaLogo`
+  config field — set from the `NUXT_IS_PREVIEW_MODE` env var — overrides whatever
+  `logo` prop the host passes, so a preview/staging deploy stays visibly
+  distinguishable from a rebranded production build. Read through the same injected
+  `config` service every other core component already uses (via `inject`, not
+  `useDynamicUi()`, so `AppSplash` still works with no `createDynamicUI()` plugin
+  installed) — `core/` still imports nothing Nuxt-specific.
+- **`BaseFileInput` shows a real thumbnail for image/video files** instead of the
+  generic extension glyph — a stored file uses its URL directly, a freshly picked one
+  gets a local `URL.createObjectURL()` preview (revoked on replace/clear/unmount).
+
+### Fixed
+
+- **Long file names could push the page past the viewport width on narrow screens.**
+  `BaseFileInput`/`BaseImageInput` already truncated the name with CSS, but the grid
+  item wrapping each form field had no `min-width: 0` — a grid item's default
+  `min-width: auto` is content-based, so one long unbroken filename forced the grid
+  track (and the whole layout) to overflow instead of letting `truncate` clip it.
+  Added `min-w-0` to the field wrapper in `DynamicFormInput` and to the top-level
+  form grid item in `DynamicFormComponent`.
+
 ## [1.3.0] — 2026-08-27
 
 ### Added
