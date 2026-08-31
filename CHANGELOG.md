@@ -12,6 +12,23 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.5.0] — 2026-09-01
+
+Pairs with `ariya-tech/dynamic-ui` **v1.5.0** — `sortableColumns`/`sort_url` are
+shared payload keys (`NUXT_INTEGRATION.md` §6.2).
+
+### Added
+
+- **A show page's `table` section can be sorted.** Each column header gets a
+  sort control when its key is listed in the section's `sortableColumns` (omit
+  the list entirely to make every column sortable — the default — or send `[]`
+  to turn sorting off). A click sorts the embedded `rows` client-side by
+  default; when the section sets a `sort_url`, the click instead GETs that URL
+  with `sort_column`/`sort_direction` query params and swaps in the response's
+  `rows` (and `columns`, if the response includes them) — the show-table
+  equivalent of a `DynamicTable`'s server-driven sort, scoped to one section
+  instead of a whole paged fetch.
+
 ## [1.4.0] — 2026-08-30
 
 ### Added

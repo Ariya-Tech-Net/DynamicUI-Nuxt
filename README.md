@@ -810,6 +810,13 @@ Three behaviours worth knowing:
   `#items` opens the `items` tab of the edit form (§7). An unknown key falls back
   to the first tab. The helpers are exported (`readTabHash`, `writeTabHash`,
   `initialTabKey`, `withTabHash`) if you render your own tab chrome.
+- **A `table` section's columns can be sortable.** A column header shows a sort
+  control when its key is in `sortableColumns` — omit that list to make every
+  column sortable, or send `[]` to turn sorting off entirely. Clicking a header
+  either sorts the section's `rows` client-side (the default), or — if the
+  section sets a `sort_url` — GETs that URL with `sort_column`/`sort_direction`
+  query params and swaps in the response's `rows` (and `columns`, if included).
+  See `NUXT_INTEGRATION.md` §6.2.
 
 ---
 

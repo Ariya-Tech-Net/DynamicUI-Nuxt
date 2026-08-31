@@ -93,6 +93,22 @@ export interface ShowTableSection {
 	columns: ShowColumn[];
 	rows: Array<Record<string, unknown>>;
 	actions?: ShowAction[];
+	// Which column `key`s may be sorted (§6.2). OMITTED/undefined ⇒ every column
+	// is sortable (the default); `[]` ⇒ sorting is off entirely. An `actions`
+	// column is never sortable regardless of this list.
+	sortableColumns?: string[];
+	// Where to re-fetch sorted rows from. `null`/OMITTED (default) ⇒ sort the
+	// already-embedded `rows` client-side. Set ⇒ clicking a sortable header GETs
+	// this URL with `sort_column`/`sort_direction` query params and replaces
+	// `rows` (and `columns`, if the response includes them) with the response.
+	sort_url?: string | null;
+}
+
+// Response shape for a table section's `sort_url` fetch: `columns` is optional
+// (omit it to just replace `rows` and keep the section's existing columns).
+export interface ShowTableSortResponse {
+	columns?: ShowColumn[];
+	rows: Array<Record<string, unknown>>;
 }
 
 // A section the SERVER declares but the HOST renders — the show-page counterpart of
