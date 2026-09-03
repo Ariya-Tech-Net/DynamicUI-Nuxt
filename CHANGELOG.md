@@ -17,10 +17,11 @@ tags **are** `v`-prefixed. The JSON contract they share is
 ### Added
 
 - **`BaseColorSelector` can be cleared.** `modelValue` now accepts `null`, and a new
-  `allowClear` prop (default off, to keep existing usages unchanged) shows an inline
-  "×" button on the control plus a "Clear" button in the popover — both emit
-  `update:modelValue`/`input` as `null` instead of forcing a hex fallback. Without a
-  color the swatch preview shows a checkerboard "no color" pattern rather than black.
+  `allowClear` prop (default **on**) shows an inline "×" button on the control plus a
+  "Clear" button in the popover — both emit `update:modelValue`/`input` as `null`
+  instead of forcing a hex fallback. Without a color the swatch preview shows a
+  checkerboard "no color" pattern rather than black. Pass `:allow-clear="false"` to
+  opt a usage back out.
 
 ### Fixed
 
