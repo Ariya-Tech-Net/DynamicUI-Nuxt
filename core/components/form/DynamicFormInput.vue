@@ -143,6 +143,7 @@ const colSpanClasses = computed(() => {
       :label="input.label"
       :error="error"
       :helper="input.helper"
+      :allow-clear="input.allowClear ?? true"
       @update:model-value="handleInput" />
     <BaseTextEditor
       v-else-if="input.type === 'textEditor'"

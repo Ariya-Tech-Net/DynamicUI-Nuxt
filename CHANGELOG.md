@@ -14,6 +14,9 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ## [1.6.0] — 2026-09-03
 
+Pairs with `ariya-tech/dynamic-ui` **v1.6.0** — a `color` field's `allowClear` key is
+a shared payload addition (`NUXT_INTEGRATION.md` §2.17).
+
 ### Added
 
 - **`BaseColorSelector` can be cleared.** `modelValue` now accepts `null`, and a new
@@ -21,7 +24,9 @@ tags **are** `v`-prefixed. The JSON contract they share is
   "Clear" button in the popover — both emit `update:modelValue`/`input` as `null`
   instead of forcing a hex fallback. Without a color the swatch preview shows a
   checkerboard "no color" pattern rather than black. Pass `:allow-clear="false"` to
-  opt a usage back out.
+  opt a usage back out. `DynamicFormInput` now reads a schema-driven `color` field's
+  `allowClear` (`ColorInput::allowClear()` on the backend) and threads it through,
+  defaulting to `true` when the backend omits it.
 
 ### Fixed
 

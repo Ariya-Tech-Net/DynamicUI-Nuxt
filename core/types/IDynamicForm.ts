@@ -107,6 +107,9 @@ export interface IDynamicFormInput {
   penColor?: string;
   height?: number;
 
+  // Color (type: "color", §2.17) — default true; a "Clear" control sets the value to null.
+  allowClear?: boolean;
+
   // Phone (type: "phone", §2.11). The country list is server-managed, but the
   // component ALSO strips its excluded codes itself — the schema is a convenience,
   // the component is the guarantee.
