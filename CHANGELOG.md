@@ -22,6 +22,15 @@ tags **are** `v`-prefixed. The JSON contract they share is
   `update:modelValue`/`input` as `null` instead of forcing a hex fallback. Without a
   color the swatch preview shows a checkerboard "no color" pattern rather than black.
 
+### Fixed
+
+- **Active-filter chips on a select column showed the id, not its label.** A filter
+  picked from a static or table-backed `BaseSelect` (e.g. `patient_id: 1`) rendered
+  the chip as `1` instead of `Ahmed` — `PageTitle` only had the raw `ColumnFilter.value`
+  to show. `BaseSelect` now also emits `optionChange` with the matched option(s), which
+  `TableFilterModal` captures into a new `ColumnFilter.valueLabel`; the chip prefers that
+  label and falls back to the raw value for plain text/number filters.
+
 ## [1.5.0] — 2026-09-01
 
 Pairs with `ariya-tech/dynamic-ui` **v1.5.0** — `sortableColumns`/`sort_url` are

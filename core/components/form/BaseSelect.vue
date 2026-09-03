@@ -42,6 +42,10 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
 	'update:modelValue': [value: string | number | (string | number)[]]
 	'searchUpdated': [query: string]
+	// The full matched option(s) alongside the raw value emitted above — for
+	// consumers that need the label too (e.g. a filter chip showing "Ahmed"
+	// instead of the id `1`), which the plain value alone can't carry.
+	'optionChange': [option: SelectInputOption | SelectInputOption[] | null]
 }>()
 
 
@@ -114,6 +118,7 @@ const handleChange = (val: any) => {
 	if (val == null)
 	{
 		emit('update:modelValue', null)
+		emit('optionChange', null)
 	}
 	else if (Array.isArray(val))
 	{
@@ -124,16 +129,19 @@ const handleChange = (val: any) => {
 				: item
 		)
 		emit('update:modelValue', arr)
+		emit('optionChange', val.filter((item): item is SelectInputOption => item && typeof item === 'object' && 'value' in item))
 	}
 	else if (typeof val === 'object' && 'value' in val)
 	{
 		// object mode
 		emit('update:modelValue', val.value)
+		emit('optionChange', val)
 	}
 	else
 	{
-		// primitive mode
+		// primitive mode — no option object available, only the raw value
 		emit('update:modelValue', val)
+		emit('optionChange', null)
 	}
 
 	errorMessageRef.value = ''

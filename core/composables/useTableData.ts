@@ -11,6 +11,10 @@ export interface ColumnFilter {
     column: string;
     method: AllowedSearchMethod;
     value: string | number
+    // Display text for `value` when it's an id picked from a select (static or
+    // table-backed) — lets PageTitle's filter chips show "Ahmed" instead of "1".
+    // Frontend-only; the index endpoint only reads column/method/value (NUXT_INTEGRATION.md §4).
+    valueLabel?: string | number | null
 
 }
 

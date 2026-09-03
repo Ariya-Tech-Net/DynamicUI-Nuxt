@@ -220,7 +220,7 @@ const handleExport = async () => {
         <span class="inline-flex items-center gap-1">
           <span class="font-semibold">{{ columnLabel(f.column) }}</span>
           <span class="opacity-70">{{ methodLabel(f.method) }}</span>
-          <span class="font-semibold">{{ f.value }}</span>
+          <span class="font-semibold">{{ f.valueLabel ?? f.value }}</span>
         </span>
         <button
           type="button"

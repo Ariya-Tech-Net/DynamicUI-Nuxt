@@ -7,6 +7,7 @@ import {BadgePlusIcon, DeleteIcon} from "lucide-vue-next"
 import BaseButton from '../form/BaseButton.vue'
 import BaseSelect from '../form/BaseSelect.vue'
 import type {ColumnFilter} from '../../composables/useTableData'
+import type {SelectInputOption} from '../../types/SelectInputOption'
 import { useDynamicUi } from '../../context'
 
 const { tr } = useDynamicUi()
@@ -55,6 +56,18 @@ const setColumn = (filter: ColumnFilter, column: string) => {
 	filter.column = column
 	filter.method = null
 	filter.value = ''
+	filter.valueLabel = null
+}
+
+// Selecting a value from a static or table-backed BaseSelect only hands back
+// the raw id (setColumn above lost the row's own record). Capture the picked
+// option's text alongside it so the chip in PageTitle can show "Ahmed"
+// instead of "1" (BaseSelect's `optionChange` carries the option(s) it just
+// matched, in the same shape as the value it emits).
+const setFilterLabel = (filter: ColumnFilter, option: SelectInputOption | SelectInputOption[] | null) => {
+	filter.valueLabel = Array.isArray(option)
+		? option.map((o) => o.text).join(', ') || null
+		: option?.text ?? null
 }
 
 const applyFilters = () => {
@@ -136,14 +149,16 @@ onMounted(()=>{
             class="min-w-[11rem] flex-1"
             :label="tr('filters.value', 'Value')"
             :placeholder="tr('filters.select_value', 'Select value')"
-            :options="getColumn(filter.column)?.allowed_values.options" />
+            :options="getColumn(filter.column)?.allowed_values.options"
+            @option-change="(opt) => setFilterLabel(filter, opt)" />
           <BaseSelect
             v-else-if="getColumn(filter.column)?.allowed_values?.type === 'table'"
             v-model="filter.value"
             class="min-w-[11rem] flex-1"
             :label="tr('filters.value', 'Value')"
             :placeholder="tr('filters.select_value', 'Select value')"
-            :api-url="getColumn(filter.column)?.allowed_values.search_url" />
+            :api-url="getColumn(filter.column)?.allowed_values.search_url"
+            @option-change="(opt) => setFilterLabel(filter, opt)" />
           <BaseInput
             v-else
             v-model="filter.value"
