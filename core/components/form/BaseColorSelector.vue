@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import {onMounted, ref, watch} from 'vue'
 import {ChevronDownIcon, XIcon} from 'lucide-vue-next'
+import { useDynamicUi } from '../../context'
+
+const { tr } = useDynamicUi()
+
 interface Props {
 	modelValue?: string | number | null
 	label?: string
@@ -189,11 +193,11 @@ function togglePicker() {
             :value="internalColor"
             :placeholder="placeholder"
             :disabled="disabled"
-            aria-label="Hex color"
+            :aria-label="tr('color_picker.hex_label', 'Hex color')"
             @input="onHexChange">
           <div class="col-span-1">
             <input
-              aria-label="Color swatch input"
+              :aria-label="tr('color_picker.swatch_input', 'Color swatch input')"
               type="color"
               :value="internalColor || '#000000'"
               :disabled="disabled"
@@ -204,7 +208,7 @@ function togglePicker() {
         <button
           v-if="allowClear && internalColor && !disabled"
           type="button"
-          aria-label="Clear color"
+          :aria-label="tr('color_picker.clear', 'Clear color')"
           class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
           @click.stop="clearColor">
           <XIcon class="h-4 w-4" />
@@ -218,7 +222,7 @@ function togglePicker() {
           v-if="showPicker"
           class="absolute z-40 left-0 mt-2 w-full p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl"
           role="dialog"
-          aria-label="Color picker">
+          :aria-label="tr('color_picker.dialog', 'Color picker')">
           <div class="grid grid-cols-6 gap-2">
             <template v-for="sw in (props.showPresets ? props.swatches : [])"
                       :key="sw">
@@ -227,7 +231,7 @@ function togglePicker() {
                 :title="sw"
                 class="w-full h-10 rounded-md shadow-sm transform hover:scale-105 transition-transform"
                 :style="{ background: sw }"
-                aria-label="Select color"
+                :aria-label="tr('color_picker.select_color', 'Select color')"
                 @click="pickSwatch(sw)" />
             </template>
           </div>
@@ -237,7 +241,7 @@ function togglePicker() {
               <div class="w-10 h-10 rounded-md border"
                    :style="internalColor ? { background: internalColor } : {}" />
               <div class="flex flex-col">
-                <span class="text-sm font-medium text-gray-800 dark:text-gray-100">{{ internalColor || 'No color' }}</span>
+                <span class="text-sm font-medium text-gray-800 dark:text-gray-100">{{ internalColor || tr('color_picker.no_color', 'No color') }}</span>
               </div>
             </div>
 
@@ -246,12 +250,12 @@ function togglePicker() {
                       type="button"
                       class="rounded-lg border border-gray-200 dark:border-gray-600 px-4 py-2 text-sm font-semibold text-gray-600 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
                       @click="clearColor">
-                Clear
+                {{ tr('color_picker.clear', 'Clear') }}
               </button>
               <button type="button"
                       class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-light"
                       @click="showPicker = false">
-                Done
+                {{ tr('color_picker.done', 'Done') }}
               </button>
             </div>
           </div>

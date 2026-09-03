@@ -36,6 +36,10 @@ a shared payload addition (`NUXT_INTEGRATION.md` §2.17).
   to show. `BaseSelect` now also emits `optionChange` with the matched option(s), which
   `TableFilterModal` captures into a new `ColumnFilter.valueLabel`; the chip prefers that
   label and falls back to the raw value for plain text/number filters.
+- **`BaseColorSelector`'s Done/Clear buttons and aria-labels weren't translatable.** They
+  were hardcoded English strings; the component now pulls them through `useDynamicUi().tr()`
+  under the `color_picker.*` keys (`done`, `clear`, `no_color`, `dialog`, `select_color`,
+  `hex_label`, `swatch_input`), matching every other form component's i18n pattern.
 
 ## [1.5.0] — 2026-09-01
 
