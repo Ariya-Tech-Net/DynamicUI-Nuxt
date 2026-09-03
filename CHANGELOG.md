@@ -12,6 +12,16 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.6.0] — 2026-09-03
+
+### Added
+
+- **`BaseColorSelector` can be cleared.** `modelValue` now accepts `null`, and a new
+  `allowClear` prop (default off, to keep existing usages unchanged) shows an inline
+  "×" button on the control plus a "Clear" button in the popover — both emit
+  `update:modelValue`/`input` as `null` instead of forcing a hex fallback. Without a
+  color the swatch preview shows a checkerboard "no color" pattern rather than black.
+
 ## [1.5.0] — 2026-09-01
 
 Pairs with `ariya-tech/dynamic-ui` **v1.5.0** — `sortableColumns`/`sort_url` are

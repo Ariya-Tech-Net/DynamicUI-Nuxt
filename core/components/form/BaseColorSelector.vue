@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {onMounted, ref, watch} from 'vue'
-import {ChevronDownIcon} from 'lucide-vue-next'
+import {ChevronDownIcon, XIcon} from 'lucide-vue-next'
 interface Props {
-	modelValue?: string | number
+	modelValue?: string | number | null
 	label?: string
 	placeholder?: string
 	required?: boolean
@@ -11,6 +11,7 @@ interface Props {
 	helper?: string | null
 	swatches?: string[]
 	showPresets?: boolean
+	allowClear?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -25,18 +26,19 @@ const props = withDefaults(defineProps<Props>(), {
 		'#73D13D', '#36CFC9', '#40A9FF', '#9254DE',
 		'#FF85C0', '#2F54EB', '#1890FF', '#52C41A'
 	],
-	showPresets: true
+	showPresets: true,
+	allowClear: false
 })
 
 const emit = defineEmits<{
-	(e: 'update:modelValue', value: string): void
-	(e: 'input', value: string): void
+	(e: 'update:modelValue', value: string | null): void
+	(e: 'input', value: string | null): void
 }>()
 
 /* -------------------------
    Local reactive state
    ------------------------- */
-const internalColor = ref<string>(normalizeColor(String(props.modelValue)))
+const internalColor = ref<string | null>(props.modelValue == null ? null : normalizeColor(String(props.modelValue)))
 const showPicker = ref(false)
 const recent = ref<string[]>([])
 
@@ -46,7 +48,7 @@ const recent = ref<string[]>([])
 watch(
 	() => props.modelValue,
 	v => {
-		const s = normalizeColor(String(v))
+		const s = v == null ? null : normalizeColor(String(v))
 		if (s !== internalColor.value)
 		{
 			internalColor.value = s
@@ -57,12 +59,18 @@ watch(
 watch(internalColor, c => {
 	emit('update:modelValue', c)
 	emit('input', c)
-	pushRecent(c)
+	if (c)
+	{
+		pushRecent(c)
+	}
 })
 
 onMounted(() => {
 	// seed recent with current if not already
-	pushRecent(internalColor.value)
+	if (internalColor.value)
+	{
+		pushRecent(internalColor.value)
+	}
 })
 
 /* -------------------------
@@ -118,6 +126,15 @@ function pickSwatch(hex: string) {
 	showPicker.value = false
 }
 
+function clearColor() {
+	if (props.disabled)
+	{
+		return
+	}
+	internalColor.value = null
+	showPicker.value = false
+}
+
 function onColorInput(e: Event) {
 	const v = (e.target as HTMLInputElement).value
 	internalColor.value = normalizeColor(v)
@@ -158,10 +175,11 @@ function togglePicker() {
         @click="togglePicker">
         <span
           class="w-10 h-10 rounded-md flex items-center justify-center shrink-0"
-          :style="{ background: internalColor }">
+          :class="{ 'bg-[length:8px_8px] bg-[linear-gradient(45deg,#e5e7eb_25%,transparent_25%,transparent_75%,#e5e7eb_75%),linear-gradient(45deg,#e5e7eb_25%,transparent_25%,transparent_75%,#e5e7eb_75%)] bg-[position:0_0,4px_4px]': !internalColor }"
+          :style="internalColor ? { background: internalColor } : {}">
           <span
             class="text-xs font-semibold"
-            :style="{ color: contrastText(internalColor) }" />
+            :style="{ color: contrastText(internalColor || '#ffffff') }" />
         </span>
 
         <!-- hex input -->
@@ -177,12 +195,20 @@ function togglePicker() {
             <input
               aria-label="Color swatch input"
               type="color"
-              :value="internalColor"
+              :value="internalColor || '#000000'"
               :disabled="disabled"
               class="w-full h-10 p-0 border-none bg-transparent cursor-pointer"
               @input="onColorInput">
           </div>
         </div>
+        <button
+          v-if="allowClear && internalColor && !disabled"
+          type="button"
+          aria-label="Clear color"
+          class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+          @click.stop="clearColor">
+          <XIcon class="h-4 w-4" />
+        </button>
         <ChevronDownIcon class="me-2 h-5 w-5 text-gray-400" />
       </div>
 
@@ -209,13 +235,19 @@ function togglePicker() {
           <div class="mt-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-md border"
-                   :style="{ background: internalColor }" />
+                   :style="internalColor ? { background: internalColor } : {}" />
               <div class="flex flex-col">
-                <span class="text-sm font-medium text-gray-800 dark:text-gray-100">{{ internalColor }}</span>
+                <span class="text-sm font-medium text-gray-800 dark:text-gray-100">{{ internalColor || 'No color' }}</span>
               </div>
             </div>
 
             <div class="flex gap-2">
+              <button v-if="allowClear"
+                      type="button"
+                      class="rounded-lg border border-gray-200 dark:border-gray-600 px-4 py-2 text-sm font-semibold text-gray-600 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
+                      @click="clearColor">
+                Clear
+              </button>
               <button type="button"
                       class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-light"
                       @click="showPicker = false">
