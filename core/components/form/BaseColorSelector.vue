@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
 		'#FF85C0', '#2F54EB', '#1890FF', '#52C41A'
 	],
 	showPresets: true,
-	allowClear: false
+	allowClear: true
 })
 
 const emit = defineEmits<{
