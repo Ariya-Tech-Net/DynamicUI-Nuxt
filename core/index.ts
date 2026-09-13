@@ -85,6 +85,13 @@ export type { TreeContext } from "./components/tree/treeContext";
 // ShowKeyValueSection, …) are internal — note `ShowField` is also a TYPE name.
 export { default as DynamicShowComponent } from "./components/show/DynamicShowComponent.vue";
 
+// --- Dynamic page (server-resolved routes) ---
+// ONE component for every page type the server can answer with (§10). The host
+// stops owning a file per resource: a catch-all route asks the backend what a URL
+// is, and this renders whatever came back — table, form, show, tree, cards or html.
+export { default as DynamicPageComponent } from "./components/page/DynamicPageComponent.vue";
+export { default as DynamicHtmlPage } from "./components/page/DynamicHtmlPage.vue";
+
 // --- Shared base components ---
 export { default as BaseBadge } from "./components/base/BaseBadge.vue";
 export { default as BaseDivider } from "./components/base/BaseDivider.vue";
@@ -124,6 +131,8 @@ export { useTableData, watchTableFilters } from "./composables/useTableData";
 export { useDragOrder } from "./composables/useDragOrder";
 export type { DropPosition, DropTarget, UseDragOrderOptions } from "./composables/useDragOrder";
 export { useDynamicShow, SHOW_ACTION, SHOW_REFRESH } from "./composables/useDynamicShow";
+export { useDynamicPage } from "./composables/useDynamicPage";
+export type { DynamicPageQuery } from "./composables/useDynamicPage";
 export { useTableExport } from "./composables/useTableExport";
 export { useInputValidator } from "./composables/useInputValidator";
 export { useModal } from "./composables/useModal";
@@ -144,6 +153,13 @@ export {
 	linkTemplate,
 	toInternalPath,
 } from "./utils/columnCell";
+// Server-authored markup for an `html` page (§10), allowlist-sanitized before it
+// reaches a v-html sink — the same validate-don't-interpolate rule as the two below.
+export { sanitizeHtml } from "./utils/sanitizeHtml";
+// Rows + paging meta out of an `index` response, whichever of the three documented
+// shapes it took (§4). Shared by the dynamic page's table and tree branches.
+export { extractRows } from "./utils/pageRows";
+export type { ExtractedRows } from "./utils/pageRows";
 // A validated page/form backdrop (hex colour or image URL) for the `style` sink.
 export { backgroundStyle } from "./utils/background";
 // A schema `icon` is either a Lucide name or an image URL (§6.0) — these decide
@@ -186,5 +202,6 @@ export * from "./types/IDynamicForm";
 export * from "./types/SearchableTable";
 export * from "./types/DynamicShow";
 export * from "./types/DynamicTree";
+export * from "./types/DynamicPage";
 export * from "./types/DynamicSidebar";
 export * from "./types/AvailableLanguage";

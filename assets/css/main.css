@@ -143,3 +143,74 @@
 .border-dark {
   @apply border-gray-900 dark:border-gray-100;
 }
+
+/* ── Server-authored HTML (`type: "html"` dynamic page, NUXT_INTEGRATION.md §10) ──
+   Tailwind's preflight resets headings, lists and blockquotes back to plain text,
+   which is right for app chrome and wrong for a block of prose the backend wrote:
+   with no styling at all a terms page or a printable notice renders as one
+   undifferentiated wall. These rules restore document typography INSIDE `.dui-html`
+   only, so nothing else in the panel is affected.
+
+   Scoped with `>` nowhere on purpose — server markup nests arbitrarily deep. */
+.dui-html {
+  @apply text-gray-700 dark:text-gray-300;
+}
+.dui-html h1 {
+  @apply mb-3 mt-6 text-2xl font-extrabold tracking-tight text-gray-900 first:mt-0 dark:text-white;
+}
+.dui-html h2 {
+  @apply mb-2 mt-6 text-xl font-bold tracking-tight text-gray-900 first:mt-0 dark:text-white;
+}
+.dui-html h3 {
+  @apply mb-2 mt-5 text-lg font-semibold text-gray-900 first:mt-0 dark:text-white;
+}
+.dui-html h4,
+.dui-html h5,
+.dui-html h6 {
+  @apply mb-2 mt-4 font-semibold text-gray-900 first:mt-0 dark:text-white;
+}
+.dui-html p {
+  @apply mb-3 leading-relaxed;
+}
+.dui-html ul {
+  @apply mb-3 list-disc space-y-1 ps-6;
+}
+.dui-html ol {
+  @apply mb-3 list-decimal space-y-1 ps-6;
+}
+.dui-html a {
+  @apply text-primary underline underline-offset-2 hover:opacity-80;
+}
+.dui-html strong,
+.dui-html b {
+  @apply font-semibold text-gray-900 dark:text-white;
+}
+.dui-html blockquote {
+  @apply mb-3 border-s-4 border-primary/30 ps-4 italic;
+}
+.dui-html code {
+  @apply rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm dark:bg-white/10;
+}
+.dui-html pre {
+  @apply mb-3 overflow-x-auto rounded-lg bg-gray-100 p-4 text-sm dark:bg-white/10;
+}
+.dui-html pre code {
+  @apply bg-transparent p-0;
+}
+.dui-html hr {
+  @apply my-6 border-gray-200 dark:border-white/10;
+}
+.dui-html img {
+  @apply max-w-full rounded-lg;
+}
+/* A server table can be arbitrarily wide; let it scroll rather than push the
+   page into a horizontal scrollbar of its own. */
+.dui-html table {
+  @apply mb-3 block w-full overflow-x-auto border-collapse text-sm;
+}
+.dui-html th {
+  @apply border border-gray-200 bg-gray-50 px-3 py-2 text-start font-semibold dark:border-white/10 dark:bg-white/5;
+}
+.dui-html td {
+  @apply border border-gray-200 px-3 py-2 dark:border-white/10;
+}

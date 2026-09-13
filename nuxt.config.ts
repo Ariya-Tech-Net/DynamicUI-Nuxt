@@ -47,6 +47,14 @@ export default defineNuxtConfig({
     // `@ariyatech/dynamic-ui/composables/useDynamicForm` → `<layer>/core/composables/…`,
     // and the bare specifier lands on `core/index.ts`.
     "@ariyatech/dynamic-ui": layerPath("./core"),
+
+    // The Nuxt tier, for the few things a host imports by hand rather than getting
+    // auto-imported — today just `dynamicPageRoute()` for a hand-built
+    // `router.options.ts`. A `#`-prefixed key on purpose: the alias above is a
+    // PREFIX match, so `@ariyatech/dynamic-ui/app/…` would resolve to
+    // `<layer>/core/app/…` and fail depending on which alias Vite tested first.
+    // `#dynamic-ui-app` can't collide with it at all.
+    "#dynamic-ui-app": layerPath("./app"),
   },
 
   tailwindcss: {
@@ -65,6 +73,14 @@ export default defineNuxtConfig({
       dynamicUi: {
         /** Base URL prepended to relative request paths by the fallback $fetch adapter. */
         apiBase: process.env.NUXT_PUBLIC_DYNAMIC_UI_API_BASE || "",
+        /**
+         * Where the catch-all route asks "what page is this URL?" (§10). Runtime
+         * config rather than a module option because it is an ENDPOINT — it can
+         * differ per deploy, while whether the route exists at all is a build-time
+         * decision (see `dynamicUi.dynamicPage.enabled` in module.ts).
+         */
+        pageResolveUrl:
+          process.env.NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL || "/api/dynamic-page",
         /** Empty → MapPicker/MapView fall back to the keyless Leaflet/OSM components. */
         googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
         /** Default map centre, "lat,lng". */

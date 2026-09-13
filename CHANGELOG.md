@@ -4,11 +4,78 @@ All notable changes to `@ariyatech/dynamic-ui` (the Nuxt layer).
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [SemVer](https://semver.org/). Tags are **unprefixed** and match
-`package.json` → `version` exactly (`1.0.1`, not `v1.0.1`) — see README §13.
+`package.json` → `version` exactly (`1.0.1`, not `v1.0.1`) — see README §14.
 
 The backend counterpart (`ariya-tech/dynamic-ui`) versions independently, and its
 tags **are** `v`-prefixed. The JSON contract they share is
 [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
+
+---
+
+## [1.7.0-beta.1] — 2026-09-13
+
+**Beta.** Pairs with `ariya-tech/dynamic-ui` **v1.7.0-beta.1** — dynamic pages are a
+new shared payload shape (`NUXT_INTEGRATION.md` §10), so both halves must move
+together. Additive only: nothing here changes an existing host's behaviour, and the
+catch-all route stays off until a host opts in.
+
+### Added
+
+- **Dynamic pages — one route that renders every page type the server can answer
+  with.** A catch-all route sends any unmatched URL to the backend and renders
+  whatever comes back: a table, cards, a form, a tabbed form, a show page, a tree or
+  server-authored HTML. The host stops owning a page file per resource; adding a
+  screen becomes a backend-only change.
+  - `<DynamicPageComponent>` dispatches on the descriptor's `type` and hands its
+    `schema` to the renderer that type already has — there is no second rendering
+    path, so a resolved route behaves exactly like a hand-routed one. It also owns
+    the wiring a host page used to write by hand: seeding a form from an in-hand
+    schema, fetching a table's rows and re-fetching on sort/filter/page, and
+    publishing `SHOW_REFRESH` so a show page's own actions refresh the descriptor.
+  - `useDynamicPage()` resolves a path and keeps `notFound` separate from `error` —
+    a backend outage must not look like every URL in the app having been deleted.
+  - `sanitizeHtml()` — allowlist sanitizer for an `html` page's markup, applied
+    before it reaches `v-html`. String-based and DOM-free so it runs under SSR.
+    Drops scripts (with their contents), every `on*` handler, `style` and `id`
+    attributes, and non-`http(s)`/`mailto:`/`tel:` URLs — including the
+    entity-encoded and whitespace-split spellings of `javascript:`. `src` reuses
+    `iconImageSrc()`, so the `//evil.host` rule stays in one place.
+  - `extractRows()` — rows + paging meta out of an `index` response, handling all
+    three documented shapes (keyed paginated collection, bare `{data}`, plain array).
+- **`dynamicPageRoute()`** (`#dynamic-ui-app/dynamic-page/route`) for apps that build
+  their own route table in `router.options.ts` — a host that ignores the scanned
+  routes never sees the module's registration, so it appends this instead.
+- **`runtimeConfig.public.dynamicUi.pageResolveUrl`**
+  (`NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL`, default `/api/dynamic-page`).
+- **Server-driven layout.** The descriptor's `layout` is applied with
+  `setPageLayout()` on every resolve, navigations included. One route renders every
+  dynamic page, so a layout fixed at registration would wrap an admin table and a
+  customer detail page in the same shell — the route's `layout` option is now only
+  the fallback for payloads that don't name one.
+- **The user's domain is sent with every resolve** (`?domain=`). The backend can't
+  infer it: the `Host` header it sees is the API's own, and under SSR the caller is
+  the Nuxt server, not the browser — so a multi-domain app had no way to tell
+  `admin.acme.com` from `shop.acme.com`. Read from `useRequestURL()`, which resolves
+  on both sides.
+- **`schemaUrl` on a rows page.** A table/cards/tree descriptor may point at the
+  resource's `index-data` endpoint instead of inlining the schema, so a resolver can
+  hand over the two URLs it already has rather than building a table it may not need.
+  Inline `schema` still wins where the schema depends on the request.
+- **`.dui-html` typography** in `assets/css/main.css` — restores document styling for
+  server-authored markup, which Tailwind's preflight would otherwise flatten.
+
+### Notes
+
+- **Opt-in.** The route is registered only when `dynamicUi.dynamicPage.enabled` is
+  set, because turning it on changes what the app does with every 404. It is pushed
+  **last**, so every real page outranks it.
+- The catch-all route component takes no slots and emits nothing — a component
+  rendered by `<RouterView>` has no parent for either. A host that needs a `#custom`
+  section or its own `emitName` handling writes a thin page around
+  `<DynamicPageComponent>`; see README § Dynamic pages.
+- The path sent to the backend is built from `pathMatch`, not `route.path`, so
+  `@nuxtjs/i18n`'s locale prefix is already stripped — `/ar/products` and
+  `/products` both resolve as `/products`. The active locale travels as a query param.
 
 ---
 

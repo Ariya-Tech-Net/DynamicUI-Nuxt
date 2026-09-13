@@ -25,7 +25,11 @@ is one of **two independent repos**: this `nuxt/` layer and the Laravel backend
   (and flag the matching `php/` change).
 - **Never interpolate a server value straight into a `style`/HTML sink.** Validate first —
   e.g. hex colours against `/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/` — because the payload
-  is JSON a client can put anything into. The `_row_color` row tint follows this.
+  is JSON a client can put anything into. The `_row_color` row tint follows this, as do
+  `backgroundStyle()`, `iconImageSrc()` and `sanitizeHtml()` (the `v-html` guard for an
+  `html` dynamic page, §10). Route a new sink through one of those rather than a fresh
+  regex; `src` validation in particular lives in `iconImageSrc()` only, so the
+  `//evil.host` rule can't drift.
 - **Only the `vibrant` theme is active** (the sole import in `assets/css/main.css`). Don't
   assume other theme files apply.
 - **Watch for JS built-ins on scalars.** `String.prototype.link` exists on every string,

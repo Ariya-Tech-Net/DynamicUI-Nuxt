@@ -23,7 +23,7 @@ integrations (HTTP, i18n, toasts, navigation) through **dependency injection**.
 > `.vue`/`.ts` sources in place, so a fix ships as a **git tag**, not a publish
 > pipeline. This README documents the **Nuxt** path; the `core/` tier is
 > framework-agnostic Vue and can run in a plain Vite app, but that is not the
-> supported story here (see [Architecture](#12-architecture)).
+> supported story here (see [Architecture](#13-architecture)).
 
 ---
 
@@ -35,13 +35,15 @@ integrations (HTTP, i18n, toasts, navigation) through **dependency injection**.
 4. [Dynamic forms](#4-dynamic-forms)
 5. [Dynamic tables](#5-dynamic-tables)
 6. [Show pages](#6-show-pages)
-7. [The panel shell & page header](#7-the-panel-shell--page-header)
-8. [Notifications & push (FCM)](#8-notifications--push-fcm)
-9. [Maps](#9-maps)
-10. [Public API reference](#10-public-api-reference)
-11. [Theming](#11-theming)
-12. [Architecture](#12-architecture)
-13. [Releasing & upgrading](#13-releasing--upgrading)
+7. [Dynamic pages](#7-dynamic-pages)
+8. [The panel shell & page header](#8-the-panel-shell--page-header)
+9. [Notifications & push (FCM)](#9-notifications--push-fcm)
+10. [Maps](#10-maps)
+11. [Public API reference](#11-public-api-reference)
+12. [Theming](#12-theming)
+13. [Architecture](#13-architecture)
+14. [Releasing & upgrading](#14-releasing--upgrading)
+15. [Claude Code skills](#15-claude-code-skills)
 
 ---
 
@@ -820,7 +822,163 @@ Three behaviours worth knowing:
 
 ---
 
-## 7. The panel shell & page header
+## 7. Dynamic pages
+
+Sections 4–6 each render one *part* of a screen. This one answers the question
+before that: **what is this URL?**
+
+Normally your app owns that answer — a `pages/products/index.vue` that knows to
+fetch `table_data`, a `pages/products/[id].vue` that knows to fetch a `show`. But
+the schema already describes the whole screen; those files only add *which* endpoint
+to call, and the backend already knows that.
+
+So a dynamic page inverts it. You register **one catch-all route**. Any URL no page
+file claims is sent to the backend, which answers with a page descriptor — or with
+nothing, in which case your normal 404 renders. Adding a screen becomes a
+backend-only change: no new page file, no redeploy of the frontend.
+
+### Turning it on
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  extends: ['@ariyatech/dynamic-ui/nuxt'],
+
+  dynamicUi: {
+    // `layout` is only the FALLBACK — the server sends the real one per page.
+    dynamicPage: { enabled: true, layout: 'dynamic-panel' },
+  },
+
+  runtimeConfig: {
+    public: {
+      dynamicUi: { pageResolveUrl: '/api/dynamic-page' },   // must match Laravel
+    },
+  },
+})
+```
+
+**Off by default**, because turning it on changes what your app does with every 404.
+The route is registered **last**, so every real page still outranks it — it only
+ever sees URLs that would have 404'd anyway.
+
+**If you build your own route table** in `app/router.options.ts`, the module's
+registration never reaches you: `routes()` receives the scanned list and returns a
+replacement, so a host that ignores the argument drops that route along with
+everything else. Append it yourself:
+
+```ts
+// app/router.options.ts
+import type { RouterConfig } from '@nuxt/schema'
+import { dynamicPageRoute } from '#dynamic-ui-app/dynamic-page/route'
+
+export default <RouterConfig>{
+  routes: (_routes) => [
+    ..._routes,
+    dynamicPageRoute({ layout: 'dynamic-panel' }),   // keep it LAST
+  ],
+}
+```
+
+`dynamicPageRoute()` also takes `path` (narrow it to a subtree, e.g.
+`/panel/:pathMatch(.*)*`, and leave the rest of the app's 404s alone), `name` and
+`meta`.
+
+**`layout` here is a fallback, not the decision.** This route is registered once and
+renders every dynamic page in the app, so anything fixed here would wrap an admin
+table and a customer detail page in the same shell. The backend sends `layout` on the
+descriptor — it is the only side that knows which a given URL is — and the page
+applies it with `setPageLayout()` on every resolve, client-side navigations included.
+This option is what applies when a payload doesn't name one.
+
+That is the whole integration. The route resolves, renders and 404s on its own.
+
+### What the server answers with
+
+```jsonc
+{
+  "page": {
+    "type": "table",          // form | tabbed_form | show | table | cards | tree | html
+    "title": "Products",
+    "icon": "Package",
+    "layout": "admin",        // which layout wraps it — the server decides
+    "schema": { /* the §2/§3/§6/§7/§8 payload for this type */ },
+    "dataUrl": "https://api…/admin/products",   // table | cards | tree — the ROWS
+    "dataKey": "products",
+    "schemaUrl": "…/products/table-data"        // alternative to inline `schema`
+  }
+}
+```
+
+`schema` is **not a new dialect** — it is byte-for-byte the payload that type
+already has, so a resolved route renders through exactly the same component as a
+hand-routed one.
+
+A rows page names the resource's **two existing endpoints**: `dataUrl` is `index`
+(the rows), and the columns arrive either inline as `schema` or as a `schemaUrl`
+pointing at `index-data`. `dataUrl` is a separate key because a table schema has
+never named its own rows endpoint — a hand-written page supplied it by knowing its
+resource, and a resolved page cannot.
+
+Full contract, including the Laravel side: [`NUXT_INTEGRATION.md` §10](NUXT_INTEGRATION.md).
+
+### Three behaviours worth knowing
+
+- **404 and "it broke" stay separate.** No page ⇒ `createError({ statusCode: 404 })`,
+  so your `error.vue` renders with a real status. A 500 or a network failure raises a
+  502 instead — collapsing the two would make a backend outage look like every URL in
+  your app having been deleted. An unrecognised `type` counts as "no page" too: a
+  newer backend deploying first is normal, and a 404 beats a blank shell.
+
+- **The locale prefix is already stripped, and the domain is sent.** The path comes
+  from `pathMatch`, not `route.path`, so `/ar/products` and `/products` both resolve
+  as `/products` and your backend never has to know the app's i18n strategy. Alongside
+  it go `?domain=` (the host the *user* is on — your backend can't infer it, since the
+  `Host` header it sees is the API's own and under SSR the caller is the Nuxt server),
+  `?locale=`, and the page's own query string.
+
+- **`html` pages are sanitized.** Server markup goes through `sanitizeHtml()` before
+  `v-html`: an allowlist of tags and attributes, every `on*` handler dropped, `style`
+  and `id` dropped, and only `http(s)`/`mailto:`/`tel:` URLs kept — including the
+  entity-encoded and whitespace-split spellings of `javascript:`. The payload is JSON
+  a client can put anything into, so it gets the same treatment as a `background` or
+  an `icon`: validated, never interpolated.
+
+### When you need a slot or a row-action handler
+
+The shipped route component takes no slots and emits nothing — a component rendered
+by `<RouterView>` has no parent to take a slot from or emit to. If you need a
+`#custom` show section, or your own handling of an `emitName` row action, write a
+thin page around the component instead of using the built-in route:
+
+```vue
+<script setup lang="ts">
+import { DynamicPageComponent, useDynamicPage } from '@ariyatech/dynamic-ui'
+
+const route = useRoute()
+const { page, state, resolvePage, reload } = useDynamicPage()
+
+await resolvePage('/api/dynamic-page', route.path)
+if (state.value.notFound) throw createError({ statusCode: 404, fatal: true })
+
+function onAction(action) { /* your emitName handling */ }
+</script>
+
+<template>
+  <DynamicPageComponent
+    :page="page"
+    :reload="reload"
+    @dynamic-emit="onAction">
+    <template #custom="{ field }">…</template>
+  </DynamicPageComponent>
+</template>
+```
+
+`<DynamicPageComponent>` is also usable on its own, anywhere — it is just a
+renderer. Pass it a descriptor you fetched however you like.
+
+---
+
+## 8. The panel shell & page header
 
 Beyond the auto-imported `Dui*` components (§2.6), `PageTitle` is the standard
 **section header** for a table page: title, description, an optional section icon,
@@ -855,7 +1013,7 @@ Other standalone helpers:
 
 ---
 
-## 8. Notifications & push (FCM)
+## 9. Notifications & push (FCM)
 
 Two components, dumb + smart:
 
@@ -928,7 +1086,7 @@ prompt + token), `getFcmTokenIfPermitted(cfg)` (silent, never prompts),
 
 ---
 
-## 9. Maps
+## 10. Maps
 
 `MapPicker` / `MapView` use the Google Maps JS API (host supplies
 `config.googleMapsApiKey`, sourced by the layer from
@@ -945,7 +1103,7 @@ via `useLeaflet`. The two pickers share a `{ lat, lng } | null` `v-model`;
 
 ---
 
-## 10. Public API reference
+## 11. Public API reference
 
 **Plugin / DI:** `createDynamicUI`, `useDynamicUi`, `DYNAMIC_UI_KEY`; types
 `DynamicUiServices`, `DynamicUiContext`, `DynamicUiHttp`, `DynamicUiHttpOptions`,
@@ -1024,7 +1182,7 @@ while the §2.15 destination prompt is open), `fetchFormConfig(url)`,
 
 ---
 
-## 11. Theming
+## 12. Theming
 
 Components use Tailwind utilities plus a set of component classes — `ui-input`,
 `ui-input--error`, `ui-btn`, `ui-btn--primary|secondary|danger|success`,
@@ -1085,7 +1243,7 @@ them, host last — so you inherit the `primary` scale, the runtime safelist,
 
 ---
 
-## 12. Architecture
+## 13. Architecture
 
 The package is split in two tiers, and the boundary is **enforced, not
 aspirational**:
@@ -1119,7 +1277,7 @@ backend must emit.
 
 ---
 
-## 13. Releasing & upgrading
+## 14. Releasing & upgrading
 
 There is **no build step** — Nuxt compiles the sources in place, which is why a
 fix ships as a tag.
@@ -1165,7 +1323,7 @@ config change — which also means a rename there breaks their templates.
 
 ---
 
-## 14. Claude Code skills
+## 15. Claude Code skills
 
 This repo includes **Claude Code skills** (`.claude/skills/`) — structured prompts
 that teach [Claude Code](https://docs.anthropic.com/en/docs/claude-code) how to
