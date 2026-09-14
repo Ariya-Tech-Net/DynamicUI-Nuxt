@@ -12,6 +12,35 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.0-beta.2] — 2026-09-15
+
+**Beta.** Still pairs with `ariya-tech/dynamic-ui` **v1.7.0-beta.1** — no payload
+shape changed. One fix: a resolved **rows page never rendered its table**, in any
+host, on either side of hydration.
+
+### Fixed
+
+- **A `table` / `cards` dynamic page crashed SSR and rendered an inert table on the
+  client.** `<DynamicPageComponent>` resolves a rows schema in an async watcher —
+  for a `schemaUrl` page that is a whole fetch away — but rendered `<BaseTable>`
+  immediately regardless. Two things followed from that, and both are now closed:
+  - On the server the table was handed an **undefined `tableData`** and read
+    `tableData.totalItems` straight off it. Vue does not await a watcher during SSR,
+    so every index page 500'd with `Cannot read properties of undefined (reading
+    'totalItems')`. Hosts were working around it by wrapping the whole page in
+    `<ClientOnly>`; that workaround can go.
+  - On the client the same early mount was the moment `BaseTable` captured its local
+    copy of the state. The copy was taken **once, with no watcher**, so the object
+    the page seeded a tick later never reached it: no rows, dead paging, and sort
+    clicks writing into an object nobody read.
+
+  Both renderers are now gated on `rowSchema`, exactly as the tree branch beside them
+  always was — they mount with their state, not before it. `BaseTable` is also
+  defensive on its own account, since its `tableData` prop is declared nullable:
+  it falls back to an empty `useTableData()` rather than throwing, tracks a prop that
+  arrives later, and guards the `totalItems` read the way `DynamicCardGrid` already
+  did.
+
 ## [1.7.0-beta.1] — 2026-09-13
 
 **Beta.** Pairs with `ariya-tech/dynamic-ui` **v1.7.0-beta.1** — dynamic pages are a

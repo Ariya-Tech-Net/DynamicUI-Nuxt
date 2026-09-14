@@ -4,7 +4,7 @@ import BasePaginator from "./BasePaginator.vue";
 import {ArrowDownNarrowWideIcon, ArrowDownUpIcon, ArrowUpNarrowWideIcon, DownloadIcon, InboxIcon, LoaderIcon} from "lucide-vue-next";
 import type {ITableColumns} from "../../types/SearchableTable";
 import TableFilterModal from './TableFilterModal.vue'
-import {type TableData} from '../../composables/useTableData'
+import {useTableData, type TableData} from '../../composables/useTableData'
 import {useTableExport} from '../../composables/useTableExport'
 import { useDynamicUi } from '../../context'
 import DynamicTableRow from './DynamicTableRow.vue'
@@ -23,7 +23,24 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const localTableData = ref(props.tableData as TableData);
+
+// `tableData` is declared nullable, so this component has to survive being handed
+// nothing: the sort handlers, the paginator and the filter modal all read through
+// here, and an undefined would throw during render rather than degrade. An empty
+// TableData renders an empty table, which is the honest answer while a host's store
+// is still seeding its own.
+const localTableData = ref<TableData>(props.tableData ?? useTableData({}));
+
+// ...and the prop can arrive AFTER mount — a store that seeds its table state from
+// an async schema hands over a fresh object once it lands. Captured once (as this
+// was), the table would keep rendering the placeholder above forever: no rows, no
+// paging, sort clicks writing to an object nobody reads.
+watch(
+	() => props.tableData,
+	(next) => {
+		if (next) localTableData.value = next;
+	},
+);
 
 const emits = defineEmits<{
 	(e: "updateSortColumn", sortColumn: string, sortDirection: "asc" | "desc"): void;
@@ -109,7 +126,7 @@ function onDeleted()
               </td>
             </tr>
             <tr
-              v-else-if="!tableData.totalItems"
+              v-else-if="!tableData?.totalItems"
               class="text-center">
               <td
                 class="px-6 py-12"

@@ -366,8 +366,15 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
           v-if="rowsError"
           :message="rowsError" />
 
+        <!-- Both are gated on the schema having resolved, exactly as the tree above
+             is. `rowSchema` is what seeds `tableColumns` AND `tableData`, and it may
+             be a fetch away (a `schemaUrl` page), so rendering before it lands hands
+             the table an undefined `tableData` — which it reads during SSR, where a
+             watcher never gets to complete. It is also the moment BaseTable captures
+             its local copy of that state, so mounting early left a table permanently
+             holding the `undefined` it started with. -->
         <DynamicCardGrid
-          v-if="showCards"
+          v-if="rowSchema && showCards"
           :table-columns="tableColumns"
           :table-data="tableData"
           :table-content="rows"
@@ -376,7 +383,7 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
           @close-filter-modal="isFilterModalOpen = false"
           @dynamic-emit="onDynamicEmit" />
         <BaseTable
-          v-else
+          v-else-if="rowSchema"
           :table-columns="tableColumns"
           :table-data="tableData"
           :table-content="rows"
