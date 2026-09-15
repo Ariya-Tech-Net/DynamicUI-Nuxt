@@ -969,12 +969,30 @@ Action buttons live in each row's `actions` key (the actions column's
   "emitName": "deleteButtonClicked",  // present ⇒ emit this event instead of navigating
   "iconName": "Trash2",               // Lucide icon name
   "label": "Delete",                  // optional
-  "tailwindClasses": "text-danger"    // colour class
+  "tailwindClasses": "text-danger",   // colour class, for a LIGHT panel
+  "darkTailwindClasses": "text-red-400" // optional — the same class set, for dark
 }
 ```
 
 If `emitName` is present (e.g. delete), emit that event and handle it (confirm +
 call `link`); otherwise treat `link` as a navigation target.
+
+**Colour is per mode.** `tailwindClasses` is a light-mode colour, and several of
+the enum's values are unusable on a dark panel: `text-gray-900` is near-black on
+near-black, and the deep `primary` steps barely separate from the surface. Send
+`darkTailwindClasses` alongside it and the frontend applies that one under `.dark`.
+Omit it and the light colour applies in both modes — which is the old behaviour, so
+nothing changes for a payload that does not send it.
+
+Send the class **unprefixed** (`text-gray-100`, the same enum as the light field);
+the frontend adds the `dark:` variant itself. A value that already carries the
+prefix is passed through unchanged, so either spelling works.
+
+> **The colour must be one the layer safelists.** These classes exist only inside an
+> API response, where Tailwind's scanner cannot see them, so the layer's
+> `tailwind.config.ts` lists the enum explicitly — plain and `dark:`-prefixed. A
+> colour outside that list generates no CSS and silently does nothing; adding a new
+> one to the PHP enum means adding it there too.
 
 ### 3.4 TypeScript types (tables)
 
@@ -1016,7 +1034,8 @@ interface RowAction {
   emitName?: string;
   iconName?: string;
   label?: string;
-  tailwindClasses?: string;
+  tailwindClasses?: string;      // light mode
+  darkTailwindClasses?: string;  // dark mode; falls back to the light one
 }
 ```
 
@@ -1400,7 +1419,8 @@ URL. Used at the page top, on a list item, or on a table.
   "emitName": "deleteButtonClicked", // present ⇒ emit this event (confirm, call, refresh)
   "link": "https://…",               // present ⇒ navigate / call
   "method": "POST",                  // optional HTTP method for a link call
-  "tailwindClasses": "text-danger"   // colour class
+  "tailwindClasses": "text-danger",  // colour class, for a LIGHT panel
+  "darkTailwindClasses": "text-red-400" // optional — see §3.3
 }
 ```
 
@@ -1449,7 +1469,8 @@ interface ShowAction {
   emitName?: string;        // present ⇒ emit; else use link
   link?: string;
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  tailwindClasses?: string;
+  tailwindClasses?: string;      // light mode
+  darkTailwindClasses?: string;  // dark mode; falls back to the light one
 }
 
 interface ShowColumn {

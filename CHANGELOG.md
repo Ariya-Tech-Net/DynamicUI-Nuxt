@@ -12,6 +12,35 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.0-beta.4] — 2026-09-15
+
+**Beta.** Adds one optional key to the action payload (`NUXT_INTEGRATION.md` §3.3,
+§6). Additive: an action that doesn't send it behaves exactly as before, so the
+backend can adopt it per action, at its own pace. The matching `ariya-tech/dynamic-ui`
+change is a second `TailwindClasses` parameter on `ColumnAction` and `ShowAction`.
+
+### Added
+
+- **`darkTailwindClasses` on an action** — a second colour, for dark mode. An action
+  colour has always been a single class picked for a LIGHT panel, and several values
+  of the enum are unusable on a dark one: `text-gray-900` is near-black on near-black
+  and the deep `primary` steps barely separate from the surface, so a row's Edit
+  button simply vanished when the panel was dark.
+  - The class is sent **unprefixed** — the same enum as the light field — and
+    `actionClasses()` adds the `dark:` variant. A value that already carries the
+    prefix passes through untouched, so either spelling works.
+  - Applied everywhere an action is drawn: a table's action cell and its icon, a
+    show page's action buttons, and the actions inside a show page's nested table.
+  - Omitted ⇒ the light colour applies in both modes, which is the old behaviour.
+
+### Changed
+
+- **The action-colour safelist is now pattern-based.** These classes exist only
+  inside an API response, where Tailwind's scanner cannot see them, so they have to
+  be safelisted — and the previous fixed list meant a colour added to the PHP enum
+  generated no CSS and silently did nothing. The patterns cover `text-*`/`fill-*`
+  across the standard palettes and `primary`, each with its `dark:` twin.
+
 ## [1.7.0-beta.3] — 2026-09-15
 
 **Beta.** No payload shape changed. One fix, in `<DuiSidebar>`.

@@ -159,6 +159,7 @@ export { sanitizeHtml } from "./utils/sanitizeHtml";
 // Rows + paging meta out of an `index` response, whichever of the three documented
 // shapes it took (§4). Shared by the dynamic page's table and tree branches.
 export { extractRows } from "./utils/pageRows";
+export { actionClasses } from "./utils/actionClasses";
 export type { ExtractedRows } from "./utils/pageRows";
 // A validated page/form backdrop (hex colour or image URL) for the `style` sink.
 export { backgroundStyle } from "./utils/background";

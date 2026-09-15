@@ -31,7 +31,24 @@ export default <Config>{
 
   // Class names the library builds at runtime from API-supplied schema values
   // (badge palettes, icon colours) and that Tailwind's static scan cannot see.
+  //
+  // The action colours below are the PHP package's `TailwindClasses` enum, listed
+  // twice: plain for light mode, and `dark:`-prefixed for the second colour an
+  // action may carry (`darkTailwindClasses`, §3.1). A value outside this list
+  // silently does nothing — the CSS for it was never generated — so the two halves
+  // must be kept in step with the enum.
   safelist: [
+    // Action colours (§3.3): the PHP `TailwindClasses` enum, which exists only
+    // inside an API response — Tailwind's scanner can never see it. Patterns rather
+    // than a literal list so a value added to the enum later works without a
+    // matching change here, and `variants: ["dark"]` generates the `dark:` twin that
+    // `darkTailwindClasses` needs.
+    {
+      pattern: /^(?:text|fill)-(?:gray|slate|red|orange|amber|yellow|green|emerald|teal|sky|blue|indigo|violet|purple|pink|rose|primary)-(?:50|100|200|300|400|500|600|700|800|900)$/,
+      variants: ["dark"],
+    },
+    { pattern: /^(?:text|fill)-(?:primary|white|black)$/, variants: ["dark"] },
+
     "text-green-500",
     "text-red-500",
     "text-blue-500",

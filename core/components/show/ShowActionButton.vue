@@ -3,6 +3,7 @@ import { inject } from "vue";
 import type { ShowAction } from "../../types/DynamicShow";
 import { SHOW_ACTION } from "../../composables/useDynamicShow";
 import LucideIcon from "../base/LucideIcon.vue";
+import { actionClasses } from "../../utils/actionClasses";
 
 const props = defineProps<{ action: ShowAction }>();
 
@@ -15,7 +16,7 @@ const onClick = () => dispatch?.(props.action);
   <button
     type="button"
     class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 shadow-sm transition-colors hover:bg-gray-50 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
-    :class="action.tailwindClasses"
+    :class="actionClasses(action)"
     @click="onClick">
     <LucideIcon
       v-if="action.icon"

@@ -42,6 +42,8 @@ export interface ShowAction {
 	link?: string;
 	method?: "GET" | "POST" | "PUT" | "DELETE";
 	tailwindClasses?: string;
+	/** Same enum, for dark mode — see ColumnAction.darkTailwindClasses. */
+	darkTailwindClasses?: string;
 }
 
 export interface ShowColumn {

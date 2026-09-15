@@ -251,5 +251,9 @@ export interface ColumnAction {
     emitName?: string,        // present ⇒ emit this event instead of navigating
     iconName?: string,        // Lucide icon name
     label?: string,
-    tailwindClasses?: string, // colour class
+    tailwindClasses?: string, // colour class, chosen for a LIGHT panel
+    // Same enum, for dark mode. Optional: without it the light colour applies in
+    // both, which is wrong for the dark end of the scale (`text-gray-900` is
+    // near-black on near-black). The `dark:` prefix is added by actionClasses().
+    darkTailwindClasses?: string,
 }

@@ -53,7 +53,7 @@ export function toInternalPath(link: string): string {
 //   • an object/map keyed by id → take its values (a Laravel associative array
 //                                 serialises to {} not [])
 // Normalise all of them so every renderer iterates uniformly.
-const ACTION_KEYS = ["link", "emitName", "iconName", "label", "tailwindClasses"] as const;
+const ACTION_KEYS = ["link", "emitName", "iconName", "label", "tailwindClasses", "darkTailwindClasses"] as const;
 
 const isColumnAction = (v: any): v is ColumnAction =>
 	!!v && typeof v === "object" && ACTION_KEYS.some((k) => k in v);

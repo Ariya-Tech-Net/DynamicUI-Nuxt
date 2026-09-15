@@ -12,6 +12,7 @@ import ShowField from "./ShowField.vue";
 import ShowActionButton from "./ShowActionButton.vue";
 import LucideIcon from "../base/LucideIcon.vue";
 import { getActions } from "../../utils/columnCell";
+import { actionClasses } from "../../utils/actionClasses";
 import { SHOW_ACTION } from "../../composables/useDynamicShow";
 import { useDynamicUi } from "../../context";
 
@@ -229,12 +230,12 @@ const toggleSort = (col: ShowColumn) => {
                   :key="ai"
                   type="button"
                   class="inline-flex cursor-pointer items-center gap-1 font-medium transition hover:opacity-80"
-                  :class="a.tailwindClasses"
+                  :class="actionClasses(a)"
                   @click="trigger(a)">
                   <LucideIcon
                     v-if="a.iconName"
                     :name="a.iconName"
-                    :icon-classes="a.tailwindClasses" />
+                    :icon-classes="actionClasses(a).join(' ')" />
                   <span v-if="a.label">{{ a.label }}</span>
                 </button>
               </div>

@@ -6,6 +6,7 @@ import StarRating from "./StarRating.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import type { SelectInputOption } from "../../types/IDynamicForm";
 import { useDynamicUi } from "../../context";
+import { actionClasses } from "../../utils/actionClasses";
 import {
 	badgeStyle,
 	brParts,
@@ -347,13 +348,13 @@ const href = () => {
           v-for="(action, index) in getActions(entity[column.display_key])"
           :key="index"
           class="flex cursor-pointer items-center gap-2 font-bold"
-          :class="action.tailwindClasses"
+          :class="actionClasses(action)"
           @click="() => handleActionClick(action)">
           <span v-if="action.label">{{ action.label }}</span>
           <LucideIcon
             v-if="action.iconName"
             :name="action.iconName"
-            :icon-classes="action.tailwindClasses" />
+            :icon-classes="actionClasses(action).join(' ')" />
         </span>
       </section>
 
