@@ -12,6 +12,28 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.0] — 2026-09-15
+
+**Stable.** Pairs with `ariya-tech/dynamic-ui` **v1.7.0** — dynamic pages are a
+shared payload shape (`NUXT_INTEGRATION.md` §10), so both halves must move together.
+
+This is the beta line promoted unchanged. What it contains, in one place:
+
+- **Dynamic pages** (beta.1) — one catch-all route that renders every page type the
+  server can answer with, `useDynamicPage()`, `sanitizeHtml()`, `extractRows()`,
+  `dynamicPageRoute()`, server-driven layout, and the `?domain=` a multi-domain host
+  needs.
+- **Rows pages render** (beta.2) — `<DynamicPageComponent>` rendered `<BaseTable>`
+  before its schema resolved, which threw during SSR (`tableData.totalItems` on
+  undefined) and left a permanently empty table on the client. Both renderers are now
+  gated on the resolved schema.
+- **A top-level sidebar link keeps its icon** (beta.3) — the plain-link branch passed
+  the icon NAME straight to `<component :is>` where the group and child branches
+  resolved it, so the icon vanished and the count badge floated in the empty column.
+- **Per-mode action colours** (beta.4) — `darkTailwindClasses` on an action, applied
+  under `.dark`, with a pattern-based safelist so any colour the backend's enum grows
+  actually generates CSS.
+
 ## [1.7.0-beta.4] — 2026-09-15
 
 **Beta.** Adds one optional key to the action payload (`NUXT_INTEGRATION.md` §3.3,
