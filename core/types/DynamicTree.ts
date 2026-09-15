@@ -37,8 +37,21 @@ export interface DynamicTree {
      */
     reorderUrl?: string | null;
 
-    /** Optional "add child" link template; `:id` is the parent's id. */
+    /**
+     * Where a node is created. ONE key, two non-overlapping behaviours, decided by
+     * whether the value is a template:
+     *
+     *   • a plain URL (`/categories/create`) — the PAGE HEADER's create button, exactly
+     *     as `table_data.createUrl` is for a table (§3.3.1).
+     *   • an `:id` template (`/categories/create?parent=:id`) — a per-node "add child"
+     *     button, with every `:field` token substituted from that node's own row. A
+     *     template is meaningless without a row, so the header button only emits for it
+     *     rather than navigating to a literal `:id`.
+     */
     createUrl?: string | null;
+
+    /** Label for the header's create button. Absent ⇒ the generic "Create". */
+    createButtonTitle?: string | null;
 }
 
 /** A row nested by buildTree(). `row` is the untouched API row. */

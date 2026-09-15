@@ -318,11 +318,17 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
       <div
         v-else-if="treePage"
         class="space-y-6">
+        <!-- `table-columns` is what carries the header's create button (§3.3.1), and a
+             tree's schema fills the very same fields — so NOT passing it here was the
+             whole reason a tree with a `createUrl` rendered no create button while a
+             table with one did. `is-filterable` stays off: a tree filters through its
+             own client-side search box, not the filter modal. -->
         <PageTitle
           v-if="page.title"
           :page-title="page.title"
           :page-description="page.description ?? ''"
           :icon="page.icon"
+          :table-columns="tableColumns"
           :is-filterable="false" />
         <BaseErrorMessage
           v-if="rowsError"

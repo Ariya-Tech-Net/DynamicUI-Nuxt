@@ -12,6 +12,94 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.1] — 2026-09-16
+
+**Patch.** Four fixes and one addition, all in the Nuxt layer — **no `ariya-tech/dynamic-ui`
+release is needed**. Everything here works against **v1.7.0** of the backend as it
+stands: the new image cell is an existing column plus `display_type: "image"`, which the
+PHP enum already has, and a tree's create button reads `createUrl`, which
+`DynamicTree::createUrl()` already emits.
+
+The shared contract gained the sections that describe all of it:
+`NUXT_INTEGRATION.md` §3.5 (inline editing, which had never been written down), §3.6
+(image cells) and a rewritten §3.3.1 / §8.3.
+
+### Fixed
+
+- **A tree page showed no create button, however the backend configured one.** The tree
+  branch of `<DynamicPageComponent>` was the only one that didn't hand `table-columns` to
+  `PageTitle` — and that prop is what carries the header's create button — so
+  `tree_data.createUrl` reached the frontend and was then read by nothing at all.
+  - `PageTitle` no longer requires a **title** to render the button either. It used to
+    show only when `createButtonTitle` resolved, so a schema declaring just a
+    `createUrl` — the half that actually says "this resource can be created" — got
+    nothing; a label-less button now falls back to `ui.create` ("Create").
+  - A URL still carrying a `:token` is treated as a **template, not a destination**: the
+    header button emits `addButtonClicked` without navigating, rather than landing on a
+    literal `:id`.
+
+- **An inline editor opened EMPTY on `number` and `date` cells.** Both native controls
+  silently refuse a value they can't parse and render blank, so a price the row carried
+  as `"1,200.00"`, a quantity as `"12 kg"` or a date as an ISO timestamp all looked like
+  the cell had been wiped — and there was nothing to edit, only to retype (and a blur
+  then committed the empty box over real data). The draft is now normalised into the
+  shape the control accepts, and falls back to a plain text box when it can't be, which
+  at least shows the value. The editor also **focuses and selects itself** on open: it
+  used to appear unfocused, so every edit cost a second click.
+
+- **An inline edit ignored what the server sent back.** The optimistic write was final,
+  so a value the endpoint normalised (trimmed, rounded, re-slugged) and any other field
+  the edit moved — a line total, a status, a stock count — stayed stale until something
+  refetched the table. The response is now folded into the row: `{ row: {…} }` (or a
+  Laravel Resource's `{ data: {…} }`) is **merged** over it, `{ value, display? }`
+  updates the one cell, and anything else leaves the optimistic write standing. The
+  "did anything change?" test now compares against what the editor opened with, so
+  clicking a formatted number cell and clicking away no longer POSTs a phantom edit.
+
+- **A dynamic page could render a DIFFERENT page's descriptor.** `DynamicPageRoute` built
+  its `useAsyncData` key once, from the first path the component instance ever saw — but
+  Vue Router REUSES that instance across dynamic pages, so every later page was cached
+  under the first one's key. Navigate `/x` → `/x/create` and the create descriptor is
+  stored as `dui-page:/x`; arrive at `/x` again on a fresh instance and that cached
+  payload is what renders. The key is now reactive per path, which Nuxt also watches —
+  covering what `watch: [path]` used to.
+
+### Added
+
+- **Image cells (`display_type: "image"`), editable in the table.** A column renders as a
+  thumbnail; click it to open the full-screen viewer a show page already uses, or mark it
+  `editable` and clicking picks a file and uploads it in place.
+  - Dispatched on `display_type`, **not** `type` — the same split `toggle` and `rating`
+    use — so the column keeps a `string` type and therefore its ordinary filter control,
+    and a backend opts in by changing one field on a column it already has.
+  - The src comes from `image_key` when the column declares one, else its `display_key`,
+    and is **validated** through `iconImageSrc()` before it reaches `<img>` — the same
+    single rule an `icon` goes through, `//evil.host` case included. The pre-existing
+    `image_key` avatar beside a text cell now goes through it too, where it used to be
+    interpolated raw.
+  - The upload is `multipart/form-data` to the SAME `editableUrl` with the SAME three
+    fields (`id`, `column`, `value`) — a JSON body silently drops a `File`. The picked
+    file previews locally while it is in flight; the response's `row`/`url`/`value` then
+    replaces it, so the cell ends on the stored path rather than a base64 blob.
+  - An editable column with **no image yet** shows a placeholder that is itself the
+    upload button, so a row can gain its first image from the table.
+
+- **A tree node can carry an "add child" button.** `tree_data.createUrl` written as an
+  `:id` template (`/categories/create?parent=:id`) now renders one per node, hover-revealed
+  beside the node's name, with tokens substituted from that row by the same helper a
+  `linkAddress` cell uses. Written as a plain URL it stays the page header's create button
+  instead — one key, two non-overlapping behaviours, so a plain URL doesn't give every
+  node a duplicate of the page's own Create. `createButtonTitle` labels the header button.
+
+### Notes
+
+- The `NUXT_INTEGRATION.md` §3 subsections were renumbered and reordered: the header
+  buttons moved to sit under §3.3 where they belong, `Cards` keeps §3.4, inline editing
+  takes §3.5 (the number the code had always referenced at a section that did not exist),
+  image cells §3.6, and the TypeScript types move to §3.7 — where they are now level with
+  the schema, having missed `enableCards`, `createUrl`, `editable`/`editableUrl`,
+  `card_slot` and `max`.
+
 ## [1.7.0] — 2026-09-15
 
 **Stable.** Pairs with `ariya-tech/dynamic-ui` **v1.7.0** — dynamic pages are a

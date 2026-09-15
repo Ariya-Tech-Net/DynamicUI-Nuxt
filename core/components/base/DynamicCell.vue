@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
+import { ImageIcon, LoaderCircleIcon, UploadCloudIcon } from "lucide-vue-next";
 import BaseBadge from "./BaseBadge.vue";
+import ImageLightbox from "./ImageLightbox.vue";
 import LucideIcon from "./LucideIcon.vue";
 import StarRating from "./StarRating.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import type { SelectInputOption } from "../../types/IDynamicForm";
 import { useDynamicUi } from "../../context";
+import { useFormDataConverter } from "../../composables/useFormDataConverter";
 import { actionClasses } from "../../utils/actionClasses";
+import { iconImageSrc } from "../../utils/iconSource";
 import {
 	badgeStyle,
 	brParts,
@@ -67,6 +71,8 @@ const apiMessage = (err: any): string =>
 // new metadata: a column just says `editable`.
 const editing = ref(false);
 const draft = ref<any>(null);
+/** What the editor was seeded with — the baseline the "did anything change?" test uses. */
+const openedWith = ref<any>(null);
 
 const canEdit = computed(() => !!props.editUrl && !!props.column.editable && !props.column.has_action);
 
@@ -75,14 +81,76 @@ const selectOptions = computed<SelectInputOption[]>(() => {
 	return allowed && allowed.type === "static" ? allowed.options ?? [] : [];
 });
 
-/** The native <input type> for a non-select editable column. */
-const inputType = computed(() => {
-	switch (props.column.type) {
-		case "number": return "number";
-		case "date": return "date";
-		default: return "text";
+/**
+ * The control actually rendered for a non-select column, decided when the editor OPENS
+ * rather than from the column type alone — because it can fall BACK.
+ *
+ * `<input type="number">` and `<input type="date">` silently refuse a value they cannot
+ * parse and render EMPTY. A price the row carries as `"1,200.00"`, a quantity as
+ * `"12 kg"`, a date as an ISO timestamp or as `16/09/2026` — each opened a BLANK editor
+ * over a cell that plainly had a value, so the only way to "edit" it was to retype it
+ * from scratch (and a blur then committed the empty box over real data). Normalising
+ * covers most of those; when even that can't produce something the native control
+ * accepts, a plain text box that shows the value beats a picker that shows nothing.
+ */
+const editorType = ref<string>("text");
+
+/** The editor element, so opening it can focus and select — see `startEdit`. */
+const editorEl = ref<HTMLInputElement | HTMLSelectElement | null>(null);
+
+/** A number the `number` input will actually display, or null if there isn't one. */
+function numericDraft(value: any): string | null {
+	if (value === null || value === undefined || value === "") {
+		return null;
 	}
-});
+	// Drop grouping separators and any unit/currency the API formatted in.
+	const cleaned = String(value).replace(/[^0-9.eE+-]/g, "");
+	return cleaned !== "" && Number.isFinite(Number(cleaned)) ? cleaned : null;
+}
+
+/** The same, for `<input type="date">`, which accepts ONLY `yyyy-MM-dd`. */
+function dateDraft(value: any): string | null {
+	if (!value) {
+		return null;
+	}
+	const raw = String(value);
+
+	// Already a date, or an ISO timestamp that starts with one.
+	const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+	if (iso) {
+		return iso[1];
+	}
+
+	const parsed = new Date(raw);
+	if (Number.isNaN(parsed.getTime())) {
+		return null;
+	}
+	// LOCAL parts, not toISOString(): that converts to UTC, so an evening date in a
+	// positive offset opens the picker on the following day.
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+}
+
+/**
+ * Focus the editor and select what is in it.
+ *
+ * Without this the editor opened unfocused: the user clicked the cell, got an input,
+ * and had to click it AGAIN before typing. Selecting the text on top of that is the
+ * spreadsheet contract — type to replace, arrow to edit — and it is also what makes it
+ * obvious the old value is still there rather than gone.
+ */
+function focusEditor(): void {
+	void nextTick(() => {
+		const el = editorEl.value;
+		if (!el) {
+			return;
+		}
+		el.focus();
+		// `select()` is a no-op on date/number inputs and on a <select>; calling it
+		// unconditionally is safe and keeps the branch out of here.
+		(el as HTMLInputElement).select?.();
+	});
+}
 
 const isSelect = computed(() => props.column.type === "select");
 
@@ -117,18 +185,102 @@ function startEdit() {
 	if (!canEdit.value || saving.value) {
 		return;
 	}
+
+	// An image column edits through a file picker, not a text box (§3.6).
+	if (isImageCell.value) {
+		pickImage();
+		return;
+	}
+
 	const current = currentValue();
-	// Snap the draft to the OPTION'S OWN value object, not merely something that
-	// stringifies the same. `<select>` matches its options by identity, so a row
-	// carrying "0" (string) against an option whose value is 0 (number) selects
-	// nothing at all — the dropdown opens blank on a cell that plainly has a value.
-	draft.value = isSelect.value ? (optionByValue(current)?.value ?? current) : current;
+
+	if (isSelect.value) {
+		// Snap the draft to the OPTION'S OWN value object, not merely something that
+		// stringifies the same. `<select>` matches its options by identity, so a row
+		// carrying "0" (string) against an option whose value is 0 (number) selects
+		// nothing at all — the dropdown opens blank on a cell that plainly has a value.
+		draft.value = optionByValue(current)?.value ?? current;
+		openedWith.value = draft.value;
+		editing.value = true;
+		focusEditor();
+		return;
+	}
+
+	// The editor OPENS ON THE CURRENT VALUE. It always meant to — what it lacked was a
+	// value the native control would accept, so `number` and `date` cells came up empty.
+	if (props.column.type === "number") {
+		const numeric = numericDraft(current);
+		editorType.value = numeric === null ? "text" : "number";
+		draft.value = numeric ?? (current ?? "");
+	}
+	else if (props.column.type === "date") {
+		const date = dateDraft(current);
+		editorType.value = date === null ? "text" : "date";
+		draft.value = date ?? (current ?? "");
+	}
+	else {
+		editorType.value = "text";
+		draft.value = current ?? "";
+	}
+
+	openedWith.value = draft.value;
 	editing.value = true;
+	focusEditor();
 }
 
 function cancelEdit() {
 	editing.value = false;
 	draft.value = null;
+	openedWith.value = null;
+}
+
+/** A JSON object, as opposed to an array or a scalar the API happened to return. */
+const isPlainObject = (v: any): v is Record<string, any> =>
+	!!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Fold an edit response back into the row (§3.5), so the cell ends up showing what was
+ * actually STORED rather than what was typed.
+ *
+ * This matters beyond tidiness: an endpoint is free to normalise the value (trim, round,
+ * re-slug, clamp), and an edit routinely changes more of the row than the cell it
+ * touched — a line total, a status, a stock count. The optimistic write knows none of
+ * that, so without adopting the response the row silently disagrees with the database
+ * until something refetches it.
+ *
+ * Three shapes, most specific first:
+ *
+ *   { row: {…} } / { data: {…} }  the whole updated row — MERGED over this one, never
+ *                                 substituted, so a partial payload can't blank the
+ *                                 keys it left out.
+ *   { value, display? }           the stored value, and its rendered text when that
+ *                                 isn't derivable from `allowed_values`.
+ *   anything else                 nothing to adopt — the optimistic write stands.
+ */
+function applyEditResponse(res: any, searchKey: string, displayKey: string): void {
+	if (!isPlainObject(res)) {
+		return;
+	}
+
+	const row = isPlainObject(res.row) ? res.row : (isPlainObject(res.data) ? res.data : null);
+	if (row) {
+		Object.assign(props.entity, row);
+		return;
+	}
+
+	if (!("value" in res)) {
+		return;
+	}
+
+	const next = res.value;
+	const display = "display" in res
+		? res.display
+		: (isSelect.value ? (optionByValue(next)?.text ?? next) : next);
+
+	props.entity[displayKey] = display;
+	if (searchKey && searchKey !== displayKey) {
+		props.entity[searchKey] = next;
+	}
 }
 
 /**
@@ -146,9 +298,13 @@ async function commitEdit(next: any) {
 
 	editing.value = false;
 
-	// Compare VALUES, not the rendered text — otherwise picking the option whose text
-	// happens to equal the old text would look like a change, and vice versa.
-	if (String(next ?? "") === String(currentValue() ?? "")) {
+	// Compare against what the editor OPENED with, not against the row's raw value.
+	// Both matter: it compares VALUES rather than rendered text, so picking the option
+	// whose text happens to equal the old text isn't mistaken for a change — and it
+	// compares in the draft's own normalised shape, so a `number` cell the row carries
+	// as "1,200.00" (seeded into the editor as "1200.00") isn't reported as edited, and
+	// POSTed, every time someone clicks it and clicks away.
+	if (String(next ?? "") === String(openedWith.value ?? "")) {
 		return;
 	}
 
@@ -174,6 +330,7 @@ async function commitEdit(next: any) {
 				value: next,   // always the VALUE, never the text
 			},
 		});
+		applyEditResponse(res, searchKey, displayKey);
 		notify.success(res?.message ?? t("ui.done", "Done"));
 	}
 	catch (err: any) {
@@ -183,6 +340,127 @@ async function commitEdit(next: any) {
 		if (searchKey && searchKey !== displayKey) {
 			props.entity[searchKey] = previousValue;
 		}
+		notify.error(apiMessage(err));
+	}
+	finally {
+		saving.value = false;
+	}
+}
+
+// --- image cells (§3.6) --------------------------------------------------------
+//
+// Dispatched on `display_type`, not `type` — the same split `toggle` and `rating`
+// already use. It is what lets an image column keep a `string` type and therefore its
+// ordinary filter control, and it means a backend needs nothing new to opt in: an
+// existing column plus `display_type: "image"`.
+const isImageCell = computed(() => props.column.display_type === "image");
+
+// The row key holding the URL. `image_key` is the existing "thumbnail beside the
+// value" opt-in and wins when set, so `->image('avatar_url')` keeps pointing at the
+// field it always did; with no `image_key` the column's OWN value is the image.
+const imageKey = computed(() => props.column.image_key || props.column.display_key);
+
+// VALIDATED, never handed to `<img src>` raw — the row is JSON a client can put
+// anything into. `iconImageSrc()` is the single place that decides what counts as an
+// image source (§6.0), `//evil.host` rule included, so this must not grow its own regex.
+const imageSrc = computed(() => iconImageSrc(props.entity[imageKey.value]));
+
+const canEditImage = computed(() => canEdit.value && isImageCell.value);
+/** A non-editable image is still worth opening full size, exactly as a show page's is. */
+const canViewImage = computed(() => !canEditImage.value && !!imageSrc.value);
+
+const fileInput = ref<HTMLInputElement | null>(null);
+const lightboxOpen = ref(false);
+
+const { toFormData } = useFormDataConverter();
+
+function pickImage() {
+	if (!canEditImage.value || saving.value) {
+		return;
+	}
+	fileInput.value?.click();
+}
+
+function onImagePicked(event: Event) {
+	const input = event.target as HTMLInputElement;
+	const file = input.files?.[0];
+	input.value = ""; // so re-picking the SAME file still fires `change`
+	if (file) {
+		void commitImage(file);
+	}
+}
+
+/** The picked file as a base64 data URL — the optimistic preview. */
+function readAsDataUrl(file: File): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result as string);
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(file);
+	});
+}
+
+/**
+ * Upload one cell's image. Same contract as `commitEdit` — `{ id, column, value }`
+ * to `editableUrl` — but sent as MULTIPART, because a JSON body silently drops a
+ * `File`. That is the same encoding switch `useDynamicForm` makes for a form carrying
+ * an upload, so the endpoint sees exactly the shape it already knows.
+ *
+ * The preview is a base64 data URL rather than an object URL: nothing has to be
+ * revoked (and a revoke timed wrong blanks the cell), it stays a valid `src` if the
+ * endpoint answers without one, and `iconImageSrc()` already accepts `data:image/…`.
+ *
+ * Optimistic and REVERTED on failure, for the reason the rest of this file is: a cell
+ * still showing the new image after a failed save tells the user it stuck.
+ */
+async function commitImage(file: File) {
+	if (!file.type.startsWith("image/")) {
+		notify.error(t("ui.error", "Something went wrong"));
+		return;
+	}
+
+	const url = props.editUrl;
+	if (!url) {
+		return;
+	}
+
+	const key = imageKey.value;
+	const previous = props.entity[key];
+
+	saving.value = true;
+	try {
+		props.entity[key] = await readAsDataUrl(file);
+
+		const res: any = await http(url, {
+			method: "POST",
+			body: toFormData({
+				id: props.entity[props.idKey ?? "id"],
+				column: props.column.search_key,
+				value: file,
+			}),
+			contentType: "multipart/form-data",
+		});
+
+		// The STORED path is the server's to decide, so adopt whatever it hands back and
+		// drop the local base64 — otherwise the cell sits on a megabyte of data URL and
+		// disagrees with the row the moment the table refetches.
+		//
+		// A whole row wins, exactly as it does for a text edit (§3.5): replacing an avatar
+		// can touch more than the one key.
+		if (isPlainObject(res?.row)) {
+			Object.assign(props.entity, res.row);
+		}
+		else {
+			const stored = res?.url ?? res?.value ?? res?.data?.url ?? res?.data?.value;
+			if (typeof stored === "string" && stored) {
+				props.entity[key] = stored;
+			}
+		}
+
+		notify.success(res?.message ?? t("ui.done", "Done"));
+	}
+	catch (err: any) {
+		props.entity[key] = previous; // nothing was saved
 		notify.error(apiMessage(err));
 	}
 	finally {
@@ -307,6 +585,7 @@ const href = () => {
            option's own value, with its type intact. -->
       <select
         v-if="column.type === 'select'"
+        ref="editorEl"
         v-model="draft"
         class="ui-input !py-1 !text-sm"
         @change="commitEdit(draft)"
@@ -322,8 +601,9 @@ const href = () => {
            a spreadsheet trains people to expect. -->
       <input
         v-else
+        ref="editorEl"
         v-model="draft"
-        :type="inputType"
+        :type="editorType"
         class="ui-input !py-1 !text-sm"
         @keydown.enter.prevent="commitEdit(draft)"
         @keydown.esc.prevent="cancelEdit"
@@ -335,9 +615,13 @@ const href = () => {
          ADDITION to the actions branch, so an actions cell printed its buttons and
          then stringified its own ColumnAction[] as "[object Object],[object Object]". -->
     <template v-else>
+      <!-- The leading avatar of a text column that declared an `image_key`. The src
+           goes through `iconImageSrc()` like every other server-supplied one, and it
+           is suppressed on an image CELL, which renders its own thumbnail below from
+           the same key rather than printing it twice. -->
       <img
-        v-if="column.image_key"
-        :src="entity[column.image_key]"
+        v-if="column.image_key && !isImageCell && imageSrc"
+        :src="imageSrc"
         alt=""
         class="h-8 w-8 shrink-0 rounded-full object-cover">
 
@@ -379,6 +663,63 @@ const href = () => {
         <StarRating
           :value="value()"
           :max="column.max ?? 5" />
+      </section>
+
+      <!-- image — a thumbnail cell (§3.6). Editable ⇒ clicking it picks a file and
+           uploads it in place; otherwise clicking opens the same full-screen viewer a
+           show page uses. It sits OUTSIDE the click-to-edit wrapper below because it
+           needs its own affordance (a file picker, not a text box) and its own empty
+           state: an editable cell with no image yet must still be clickable, which a
+           blank text cell never had to be. -->
+      <section v-else-if="isImageCell">
+        <component
+          :is="canEditImage || canViewImage ? 'button' : 'div'"
+          :type="canEditImage || canViewImage ? 'button' : undefined"
+          class="group/img relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-gray-400 dark:border-white/10 dark:bg-white/5"
+          :class="canEditImage ? 'cursor-pointer hover:border-primary/40' : (canViewImage ? 'cursor-zoom-in hover:border-primary/40' : '')"
+          :title="canEditImage ? t('ui.click_to_edit', 'Click to edit') : (canViewImage ? t('common.view', 'View') : undefined)"
+          @click.stop="canEditImage ? pickImage() : (canViewImage ? (lightboxOpen = true) : null)">
+          <img
+            v-if="imageSrc"
+            :src="imageSrc"
+            alt=""
+            class="h-full w-full object-cover">
+          <ImageIcon
+            v-else
+            class="h-4 w-4" />
+
+          <!-- The upload affordance. Always visible while saving — the overlay is the
+               only thing telling the user the picked file is still in flight. -->
+          <span
+            v-if="canEditImage"
+            class="absolute inset-0 flex items-center justify-center bg-black/50 text-white transition"
+            :class="saving ? 'opacity-100' : 'opacity-0 group-hover/img:opacity-100'">
+            <LoaderCircleIcon
+              v-if="saving"
+              class="h-4 w-4 animate-spin" />
+            <UploadCloudIcon
+              v-else
+              class="h-4 w-4" />
+          </span>
+        </component>
+
+        <input
+          v-if="canEditImage"
+          ref="fileInput"
+          type="file"
+          accept="image/*"
+          class="hidden"
+          @change="onImagePicked">
+
+        <!-- Gated on having a src, never on `lightboxOpen`: the viewer arms its
+             Escape/zoom key handler in a watcher on `open`, and a watcher does not
+             fire for a component created already-open. -->
+        <ImageLightbox
+          v-if="imageSrc"
+          :open="lightboxOpen"
+          :src="imageSrc"
+          :name="column.display_name"
+          @close="lightboxOpen = false" />
       </section>
 
       <!-- Every plain value. An editable column wraps it in a click-to-edit affordance. -->

@@ -62,12 +62,27 @@ const resolvedCreateTitle = computed(
 	() => props.createButtonTitle ?? props.tableColumns?.createButtonTitle ?? undefined,
 );
 
+const resolvedCreateUrl = computed(() => props.tableColumns?.createUrl ?? undefined);
+
+// A URL is enough on its own. The button used to require a TITLE, so a schema that
+// declared only `createUrl` — which a tree's does, and which is the half that actually
+// says "this resource can be created" — rendered no button at all: the feature looked
+// broken while being correctly configured. A label-less button falls back to the
+// generic "Create", which is right far more often than showing nothing.
+const showCreate = computed(() => Boolean(resolvedCreateTitle.value || resolvedCreateUrl.value));
+const createLabel = computed(() => resolvedCreateTitle.value ?? tr('ui.create', 'Create'));
+
 // `createUrl` present ⇒ navigate. Absent ⇒ just emit, so a host that opens a modal on
 // `addButtonClicked` keeps working exactly as before.
+//
+// A URL still carrying a `:token` is a TEMPLATE, not a destination — the tree's
+// per-node "add child" link is one (`/categories/create?parent=:id`), and it is only
+// resolvable against a row. Navigating to it verbatim would land on a literal `:id`,
+// so the header button emits and leaves it to the host instead.
 const onCreate = () => {
 	emit('addButtonClicked');
-	const url = props.tableColumns?.createUrl;
-	if (url) {
+	const url = resolvedCreateUrl.value;
+	if (url && !/:[A-Za-z_][A-Za-z0-9_]*/.test(url)) {
 		navigate(url);
 	}
 };
@@ -169,12 +184,12 @@ const handleExport = async () => {
         <slot />
 
         <BaseButton
-          v-if="resolvedCreateTitle"
+          v-if="showCreate"
           class="flex"
           variant="primary"
           @click="onCreate">
           <BadgePlusIcon class="w-5 h-5 mr-2" />
-          {{ resolvedCreateTitle }}
+          {{ createLabel }}
         </BaseButton>
         <BaseButton
           v-if="isFilterable"

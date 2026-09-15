@@ -64,19 +64,24 @@ const locale = computed(() => (nuxtApp.$i18n as any)?.locale?.value as string | 
 // server to client, so the page is not resolved twice per navigation, and it lets
 // the SSR response carry a real 404 status instead of a 200 with an error in it.
 //
-// `watch: [path]` is load-bearing. Vue Router REUSES this component between two
-// dynamic pages (same route record, different params), so setup does not re-run —
-// without the watcher, navigating from /products to /orders would keep rendering
-// /products.
+// The key is REACTIVE, and that is load-bearing. Vue Router REUSES this component
+// between two dynamic pages (same route record, different params), so setup does not
+// re-run — a key built once from `path.value` would therefore stay pinned to the
+// FIRST path the instance ever rendered, and every later page in that instance would
+// be cached under it. Navigate `/pay-for-me` → `/pay-for-me/create` and the create
+// descriptor is stored as `dui-page:/pay-for-me`; come back to `/pay-for-me` on a
+// fresh instance and useAsyncData hands back that cached payload, so the CREATE page
+// renders at the index URL until (and unless) the re-resolve overwrites it. A
+// per-path key gives each path its own cache entry, and Nuxt watches the key itself
+// — which also covers what `watch: [path]` used to, since the key is derived from it.
 const { data, refresh, status } = await useAsyncData(
-	`dui-page:${path.value}`,
+	computed(() => `dui-page:${path.value}`),
 	() =>
 		resolvePage(resolveUrl, path.value, {
 			...route.query,
 			domain,
 			...(locale.value ? { locale: locale.value } : {}),
 		}),
-	{ watch: [path] },
 );
 
 /**

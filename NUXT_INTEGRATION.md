@@ -847,7 +847,10 @@ rejects.
   "badge_colors": {                     // optional per-value color map (status badges)
     "active": { "background_color": "#DCFCE7", "text_color": "#166534" },
     "banned": { "background_color": "#FEE2E2", "text_color": "#991B1B" }
-  }
+  },
+  "card_slot": "title",                 // cards view only — where this column lands (§3.4)
+  "max": 5,                             // display_type "rating" — star count
+  "editable": true                      // this cell can be edited in place (§3.5)
 }
 ```
 
@@ -864,6 +867,10 @@ Rendering rules:
     colour — a rating is a universal gold-star convention, and tinting it with the
     brand reads as decoration rather than a score. `type` stays `number`, so the
     column still filters and sorts as a number.
+  - `display_type: "image"` → a thumbnail, read from `image_key` when the column
+    declares one and from `display_key` otherwise. Click to view it full size; add
+    `editable` and clicking uploads a replacement instead (§3.6). `type` stays
+    `string`, so the column keeps its ordinary filter control.
   - `display_type: "toggle"` → the same boolean a `boolean` column shows as a Yes/No
     pill, but as a **flippable switch**. If the column carries a `linkAddress`, the
     cell POSTs `{ "value": <new> }` to it (with `:id` substituted from the row) and
@@ -994,53 +1001,6 @@ prefix is passed through unchanged, so either spelling works.
 > colour outside that list generates no CSS and silently does nothing; adding a new
 > one to the PHP enum means adding it there too.
 
-### 3.4 TypeScript types (tables)
-
-```ts
-type ColumnType = FieldType | 'badge';   // tables may render cells as badges
-
-interface BadgePair {
-  background_color: string;   // hex, e.g. "#DCFCE7"
-  text_color: string;         // hex, e.g. "#166534"
-}
-
-interface TableColumn {
-  searchable: boolean;
-  sortable: boolean;
-  show_in_table: boolean;
-  has_action: boolean;
-  search_key?: string;
-  type: ColumnType;
-  display_name: string;
-  display_key: string;
-  display_type: ColumnType;
-  allowedSearchMethods: string[];
-  allowed_values?: AllowedValues;
-  linkAddress?: string;
-  image_key?: string;
-  badge?: BadgePair;                          // present ⇒ badge column; default pair
-  badge_colors?: Record<string, BadgePair>;   // optional per-value pairs (status badges)
-}
-
-interface DynamicTable {
-  columns: TableColumn[];
-  defaultSort: { column: string | null; direction: 'asc' | 'desc' };
-  perPage: number;
-  searchable: boolean;
-}
-
-interface RowAction {
-  link: string;
-  emitName?: string;
-  iconName?: string;
-  label?: string;
-  tailwindClasses?: string;      // light mode
-  darkTailwindClasses?: string;  // dark mode; falls back to the light one
-}
-```
-
----
-
 ### 3.3.1 The page header's buttons (`createUrl`, `exportUrl`)
 
 `table_data` also drives the buttons in the page header, so a page doesn't hand-wire
@@ -1049,19 +1009,27 @@ them:
 ```jsonc
 {
   "table_data": {
-    "createUrl": "/admin/products/create",   // present ⇒ the button navigates there
-    "createButtonTitle": "Add product",      // present ⇒ the button renders at all
+    "createUrl": "/admin/products/create",   // present ⇒ the button renders AND navigates
+    "createButtonTitle": "Add product",      // optional label; defaults to "Create"
     "exportUrl": "/admin/products/export",   // present ⇒ the export button renders
     "enableExport": true
   }
 }
 ```
 
-- **create** — `PageTitle` shows the button whenever a title is resolvable (from the
-  prop, else the schema). It **always** emits `addButtonClicked`, so a host that opens
-  a modal keeps working; it *additionally* navigates when the schema supplies a
-  `createUrl`. A backend that hands over a URL is asking for routing; one that sets only
-  a title is leaving the behaviour to the host.
+- **create** — the button renders as soon as **either** half resolves: a `createUrl`,
+  or a title (from the prop, else the schema). Requiring the title meant a schema that
+  declared only a URL — which is the half that actually says "this resource can be
+  created" — rendered no button at all, so a correctly configured resource looked
+  broken; a label-less button now falls back to the generic **"Create"** (`ui.create`).
+  It **always** emits `addButtonClicked`, so a host that opens a modal keeps working;
+  it *additionally* navigates when the schema supplies a `createUrl`.
+  - A URL still carrying a `:token` is a **template, not a destination** — a tree's
+    per-node "add child" link is one (§8.3) — so the header button emits without
+    navigating rather than landing on a literal `:id`.
+  - This applies to a **tree page's header too**: a tree's schema fills the same
+    `createUrl` / `createButtonTitle` fields, and `<DynamicPageComponent>` hands them to
+    the same header.
 - **export** — the button renders whenever a URL is resolvable. Note `enableExport: true`
   **alone is not enough**: with no `exportUrl` there is nothing to fetch, so the button
   stays hidden. On the PHP side call `->exportUrl(route(...))`, which sets both.
@@ -1111,6 +1079,213 @@ rest become body fields. Declaring slots just makes it look deliberate.
 
 Every value still goes through the same `display_type` dispatch (§3.1), so a badge, a
 link or a boolean looks identical on a card and in a row.
+
+---
+
+### 3.5 Inline cell editing (`editableUrl`)
+
+A cell can be edited **in the table**, with no trip to a form. Two flags turn it on —
+one on the table, one per column — and one URL takes the result:
+
+```jsonc
+{
+  "table_data": {
+    "editable": true,                          // the resource allows inline edits
+    "editableUrl": "/admin/products/cell",     // where a committed cell is POSTed
+    "columns": [
+      { "search_key": "name",   "type": "string", "editable": true },
+      { "search_key": "status", "type": "select", "editable": true,
+        "allowed_values": { "type": "static", "options": [ … ] } }
+    ]
+  }
+}
+```
+
+Both halves are required: `editable` **and** `editableUrl` on the table, `editable` on
+the column. A column with `has_action` is never editable.
+
+**The editor is derived from the column's `type`** — the same field that already tells
+the filter modal which control to build, so an editable column needs no extra metadata:
+
+| `type` | Editor |
+|--------|--------|
+| `select` | a dropdown of the column's own `allowed_values` (`type: "static"`) |
+| `date` | a native date picker |
+| `number` | a number input |
+| anything else | a text input |
+| `display_type: "image"` | a file picker — see §3.6 |
+
+The editor **opens on the current value, focused, with the text selected** — type to
+replace, arrow to edit. Enter commits, Escape abandons, blur commits: the "click away
+saves" a spreadsheet trains people to expect.
+
+> **Send a value the native control can display.** `<input type="number">` and
+> `<input type="date">` silently refuse anything they can't parse and render **empty**,
+> which looks exactly like the cell's value having been wiped. The frontend normalises
+> what it can — grouping separators and unit suffixes are stripped for `number`, and an
+> ISO timestamp is cut down to `yyyy-MM-dd` for `date` — and falls back to a plain text
+> box when it can't, rather than showing a blank picker. Sending a raw value in the
+> column's `search_key` and the pretty one in `display_key` is still the cleanest fix.
+
+#### What gets POSTed
+
+```jsonc
+POST /admin/products/cell
+{ "id": 42, "column": "status", "value": 3 }
+```
+
+- `id` is the row's `id`.
+- `column` is the column's **`search_key`**, not its `display_key`.
+- `value` is always the stored **VALUE**, never the rendered text. A select column has
+  two representations of one cell — `search_key` holds `3`, `display_key` holds
+  `"Shipped"` — and sending the text back is what silently blanks the cell.
+
+#### What to answer — the response updates the row
+
+The write is **optimistic**: the cell shows the typed value immediately. What the
+response carries is what it ends up showing, so an endpoint that normalises the value,
+or changes more of the row than the edited cell, can say so. Three shapes, checked most
+specific first:
+
+```jsonc
+// 1. The whole updated row — the one to reach for. MERGED over the row in hand, so an
+//    edit that also moved a total, a status or a stock count re-renders correctly.
+{ "message": "Status updated", "row": { "id": 42, "status": 3, "status_label": "Shipped", "total": 120 } }
+
+// `data` works identically — a Laravel API Resource lands in this shape by itself.
+{ "data": { "id": 42, "status": 3, "status_label": "Shipped" } }
+
+// 2. Just the stored value, when nothing else moved. `display` is optional: for a
+//    select the text is derived from `allowed_values`, so it is only needed when it
+//    can't be.
+{ "message": "Saved", "value": 3, "display": "Shipped" }
+
+// 3. Nothing to adopt — the optimistic write stands.
+{ "message": "Saved" }
+```
+
+`message` is shown as a toast whenever it's present. Answer with a `422` and **its**
+message is shown instead, and the cell is **reverted** — a cell still showing the new
+value after a failed save is the worst outcome, because the user walks away believing
+it stuck.
+
+### 3.6 Image cells (`display_type: "image"`)
+
+A column whose cell is a picture rather than text. Click it to view it full size; make
+it editable and clicking **replaces** it, uploading in place.
+
+```jsonc
+{
+  "table_data": {
+    "editable": true,
+    "editableUrl": "/admin/users/cell",
+    "columns": [
+      {
+        "search_key": "avatar",
+        "display_key": "avatar",
+        "display_type": "image",   // the RENDERER — a thumbnail
+        "type": "string",          // the FILTER type — unchanged
+        "editable": true           // ⇒ click to upload a replacement
+      }
+    ]
+  }
+}
+```
+
+**Dispatched on `display_type`, not `type`** — the same split `toggle` and `rating`
+already use. That is deliberate: the column keeps a `string` type and therefore its
+ordinary filter control, and a backend opts in by changing one field on a column it
+already has. On the PHP side that is `->displayType(DynamicInputTypes::Image)`.
+
+- **Which key holds the URL** — `image_key` when the column declares one (so
+  `->image('avatar_url')` keeps pointing where it always did), otherwise the column's
+  own `display_key`.
+- **The URL is validated before it reaches `<img src>`**, by the same rule §6.0 applies
+  to an `icon`: absolute `http(s)`, a `data:image/…;base64,…`, or a root-relative path.
+  A protocol-relative `//evil.host/x.png` and a `javascript:` URL render nothing.
+- **Empty cells still work.** An editable column with no image yet shows a placeholder
+  that is itself the upload button, so a row can gain its first image from the table.
+
+#### Uploading
+
+Committing an image uses the **same endpoint and the same three fields** as any other
+inline edit (§3.5), sent as `multipart/form-data` — a JSON body silently drops a file:
+
+```
+POST /admin/users/cell          Content-Type: multipart/form-data
+id=42&column=avatar&value=<the file>
+```
+
+**Answer with the stored URL.** The frontend previews the picked file locally while the
+request is in flight, then adopts what the response carries — `row` first (merged, as in
+§3.5), else `url`, `value`, `data.url` or `data.value`, in that order:
+
+```jsonc
+{ "message": "Avatar updated", "url": "/storage/avatars/42.webp" }
+```
+
+Without one the cell keeps showing the local preview until the table next refetches,
+which is correct but means the row and the cell disagree in the meantime.
+
+---
+
+### 3.7 TypeScript types (tables)
+
+```ts
+type ColumnType = FieldType | 'badge';   // tables may render cells as badges
+
+interface BadgePair {
+  background_color: string;   // hex, e.g. "#DCFCE7"
+  text_color: string;         // hex, e.g. "#166534"
+}
+
+interface TableColumn {
+  searchable: boolean;
+  sortable: boolean;
+  show_in_table: boolean;
+  has_action: boolean;
+  search_key?: string;
+  type: ColumnType;
+  display_name: string;
+  display_key: string;
+  display_type: ColumnType;
+  allowedSearchMethods: string[];
+  allowed_values?: AllowedValues;
+  linkAddress?: string;
+  image_key?: string;
+  badge?: BadgePair;                          // present ⇒ badge column; default pair
+  badge_colors?: Record<string, BadgePair>;   // optional per-value pairs (status badges)
+  card_slot?: CardSlot;                       // cards view only (§3.4)
+  max?: number;                               // display_type "rating" — star count
+  editable?: boolean;                         // inline editing (§3.5)
+}
+
+type CardSlot = 'title' | 'subtitle' | 'image' | 'badge' | 'body' | 'footer' | 'hidden';
+
+interface DynamicTable {
+  columns: TableColumn[];
+  defaultSort: { column: string | null; direction: 'asc' | 'desc' };
+  perPage: number;
+  searchable: boolean;
+
+  enableExport: boolean;            // §3.3.1 — export button; needs exportUrl too
+  exportUrl?: string | null;
+  enableCards?: boolean;            // §3.4 — the resource also renders as cards
+  createUrl?: string | null;        // §3.3.1 — page header create button
+  createButtonTitle?: string | null;
+  editable?: boolean;               // §3.5 — inline cell editing, per table
+  editableUrl?: string | null;      // where a committed cell POSTs
+}
+
+interface RowAction {
+  link: string;
+  emitName?: string;
+  iconName?: string;
+  label?: string;
+  tailwindClasses?: string;      // light mode
+  darkTailwindClasses?: string;  // dark mode; falls back to the light one
+}
+```
 
 ---
 
@@ -1730,10 +1905,29 @@ POST categories/move      → 200                                // only if reor
     "reorderable": true,        // allow drag to re-order and re-parent
 
     "reorderUrl": "/admin/categories/move",  // where a move is POSTed (see §8.4)
-    "createUrl": "/categories/create?parent=:id"   // optional "add child" template
+
+    "createUrl": "/categories/create",       // create link — see below
+    "createButtonTitle": "Add category"      // optional label; defaults to "Create"
   }
 }
 ```
+
+#### `createUrl` — one key, two places
+
+Which one you get is decided by whether the value is a **template**:
+
+| Value | Where the button appears |
+|-------|--------------------------|
+| a plain URL — `/categories/create` | the **page header**, exactly as `table_data.createUrl` is for a table (§3.3.1) |
+| an `:id` template — `/categories/create?parent=:id` | on **each node**, as a hover-revealed "add child", with every `:field` token substituted from that node's own row |
+
+A template only means anything against a row, so the header button emits
+`addButtonClicked` without navigating rather than landing on a literal `:id`; and a
+plain URL gets no per-node button, or every node would sprout a duplicate of the page's
+own Create. Token substitution is the same rule a `linkAddress` cell uses (§3.1).
+
+The header button is rendered by `<DynamicPageComponent>` for a `tree` page, from this
+same schema — a tree needs no `table_data` to get one.
 
 ### 8.4 Moving a node
 
@@ -1774,6 +1968,8 @@ auto-expanded, since matching a leaf four levels down is useless if the branches
    cell, never a margin on the row (which would shear the other columns out of line).
    Rows are tinted progressively by depth, so nesting is readable without guide lines.
 5. If `reorderable`, POST `{id, parent_id, position}` to `reorderUrl` on drop, then refetch.
+6. `createUrl` → the page header's create button, or a per-node "add child" when it is an
+   `:id` template (§8.3).
 
 ---
 

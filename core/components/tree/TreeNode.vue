@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
-import { ChevronRightIcon, GripVerticalIcon } from "lucide-vue-next";
+import { ChevronRightIcon, GripVerticalIcon, PlusIcon } from "lucide-vue-next";
 import DynamicCell from "../base/DynamicCell.vue";
 // The TYPE is aliased: this SFC refers to ITSELF as <TreeNode> in the template
 // (Vue resolves a self-recursive component by filename), so a same-named import in
@@ -8,6 +8,8 @@ import DynamicCell from "../base/DynamicCell.vue";
 import type { DynamicTree, TreeNode as TreeNodeData } from "../../types/DynamicTree";
 import type { ColumnAction } from "../../types/SearchableTable";
 import { TREE_CONTEXT } from "./treeContext";
+import { buildRowLink, isExternalLink, toInternalPath } from "../../utils/columnCell";
+import { useDynamicUi } from "../../context";
 
 // One node, recursing into its children. Modelled on DynamicFormContainer (the
 // package's other self-recursive SFC).
@@ -52,6 +54,38 @@ const tint = computed(() => {
 // other column right along with it, and the values would stop lining up under their
 // headers the deeper the node sat.
 const indent = computed(() => `${props.node.depth * 1.25}rem`);
+
+// --- Add child ----------------------------------------------------------------
+//
+// `schema.createUrl` carrying a `:token` is an ADD-CHILD template (§8.3): it only
+// means anything against a row, so it belongs on the node rather than in the page
+// header — which is exactly why the header button refuses to navigate one. A plain
+// URL is the header's create link instead, and gets no per-node button, or every
+// node would sprout a duplicate of the page's own Create.
+//
+// Tokens are substituted by `buildRowLink`, the same helper a `linkAddress` cell
+// uses, so `:id` / `:slug` / `:parent_id` resolve identically here.
+const { tr: t, navigate } = useDynamicUi();
+
+const childLink = computed(() => {
+	const template = props.schema.createUrl;
+	if (!template || !/:[A-Za-z_][A-Za-z0-9_]*/.test(template)) {
+		return null;
+	}
+	return buildRowLink(template, props.node.row);
+});
+
+function addChild() {
+	const link = childLink.value;
+	if (!link) {
+		return;
+	}
+	if (isExternalLink(link)) {
+		window.open(link, "_blank", "noopener,noreferrer");
+		return;
+	}
+	navigate(toInternalPath(link));
+}
 </script>
 
 <template>
@@ -111,6 +145,20 @@ const indent = computed(() => `${props.node.depth * 1.25}rem`);
           :column="ctx.columns.value[0]"
           class="min-w-0 truncate"
           @dynamic-emit="(a: ColumnAction) => ctx.onAction(a)" />
+
+        <!-- Add a child under THIS node. Hover-revealed like the grip, so a wide tree
+             isn't a wall of plus signs, but `focus-visible` keeps it reachable by
+             keyboard — an opacity-0 control is still tabbable and would otherwise be
+             invisible while focused. `shrink-0` so it survives a long node name. -->
+        <button
+          v-if="childLink"
+          type="button"
+          class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400 opacity-0 transition hover:bg-primary/10 hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
+          :title="t('ui.create', 'Create')"
+          :aria-label="t('ui.create', 'Create')"
+          @click.stop="addChild">
+          <PlusIcon class="h-3.5 w-3.5" />
+        </button>
       </div>
 
       <!-- Remaining columns, in declared order. `px-3 text-start` is EXACTLY what the

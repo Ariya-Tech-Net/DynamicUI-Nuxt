@@ -650,8 +650,8 @@ schema, **or** omit it and provide a `#rows` slot to render your own `<tr>`s.
 }
 ```
 
-`display_type`: `string | link | badge | boolean | toggle | rating | number | color |
-date | actions`.
+`display_type`: `string | link | badge | boolean | toggle | rating | image | number |
+color | date | actions`.
 
 - **`rating`** — filled stars out of `max` (default 5). 3 of 5 renders as **three gold
   stars and two gray**. Gold rather than the brand colour: a rating is a universal
@@ -661,10 +661,24 @@ date | actions`.
   (`:id` substituted from the row) and persists with no host wiring; without one it
   emits `toggleChanged`. The flip is optimistic and **reverted on failure** — a switch
   left flipped after a failed request tells the user it saved when it didn't.
+- **`image`** — a thumbnail, read from `image_key` when the column declares one and from
+  `display_key` otherwise. Click to open it full size; mark the column `editable` and
+  clicking **replaces** it instead, uploading the picked file to `editableUrl` as
+  multipart. The src is validated before it reaches `<img>`, by the same rule an `icon`
+  goes through.
 
-Neither changes `type`, so a rating column still filters/sorts as a number and a toggle
-keeps its Yes/No filter. Both work in rows, cards **and** tree nodes, because all three
-share `DynamicCell`.
+None of them changes `type`, so a rating column still filters/sorts as a number, a
+toggle keeps its Yes/No filter, and an image column keeps an ordinary text filter. All
+work in rows, cards **and** tree nodes, because all three share `DynamicCell`.
+
+**Inline editing.** `table_data.editable` + `editableUrl`, plus `editable` on each
+column you want editable, turn a cell into an editor on click — the control is derived
+from the column's `type` (`select` → a dropdown of its own `allowed_values`, `date` → a
+date picker, `image` → a file picker). It opens on the current value, focused and
+selected; Enter commits, Escape abandons, blur commits. Committing POSTs
+`{ id, column, value }` and then **adopts the response** — return `{ row: { … } }` and
+the whole row re-renders, so an edit that also moved a total or a status stays truthful.
+Optimistic, reverted on failure. Full contract: `NUXT_INTEGRATION.md` §3.5–§3.6.
 
 **Export.** The button lives on `PageTitle`, not on `BaseTable`, and it renders only
 when it is given a URL — so pass the one the schema carries:
@@ -765,6 +779,10 @@ It gives you, from the schema alone:
   `reorderUrl` it just emits `move` and you persist it. It refuses to drop a node into
   its own subtree — that would detach the branch from every root and the subtree would
   silently vanish.
+
+- **create links** — `createUrl` as a plain URL drives the page header's create button
+  (the same one a table gets); as an `:id` template it becomes a per-node **"add child"**
+  instead, with the tokens filled from that node's row. See `NUXT_INTEGRATION.md` §8.3.
 
 Orphan rows (parent filtered out) and cycles in the data are promoted to roots rather
 than dropped, so bad data degrades instead of disappearing.

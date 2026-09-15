@@ -20,7 +20,7 @@ export type AllowedSearchMethod =
     | 'starts_with'
     | 'ends_with';
 
-type ColumnType = 'string' | 'number' | 'select' | 'date';
+type ColumnType = 'string' | 'number' | 'select' | 'date' | 'image';
 type ColumnDisplayType =
     | 'string'
     | 'link'
@@ -28,6 +28,7 @@ type ColumnDisplayType =
     | 'boolean'  // a Yes/No pill
     | 'toggle'   // a switch — same underlying boolean, rendered as a control
     | 'rating'   // filled stars out of `max` (3 of 5 ⇒ 3 gold, 2 gray)
+    | 'image'    // a thumbnail; click to view full size, or to replace it when editable
     | 'number'
     | 'color'
     | 'date'
@@ -88,6 +89,10 @@ export interface TableColumn {
     // from `type` (select ⇒ dropdown from allowed_values, date ⇒ date picker, …),
     // which is exactly what `type` already means for the filter UI — so an editable
     // column needs no extra metadata beyond this flag.
+    //
+    // The one editor picked from `display_type` instead is the image one (§3.6): an
+    // image column keeps a `string` type so it keeps an ordinary filter control, and
+    // `display_type: "image"` is already what makes the cell render as a thumbnail.
     editable?: boolean;
 }
 
