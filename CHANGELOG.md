@@ -12,6 +12,22 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.0-beta.3] — 2026-09-15
+
+**Beta.** No payload shape changed. One fix, in `<DuiSidebar>`.
+
+### Fixed
+
+- **A top-level nav link rendered no icon, and its badge floated alone in the icon
+  column.** The plain-link branch passed `l.icon` straight to `<component :is>`,
+  while the group and child branches beside it both went through `resolveIcon()`. A
+  server-driven sidebar sends `icon` as a Lucide **name** (§9.3), and a bare string
+  there resolves to an unknown element that renders nothing — so every top-level
+  entry lost its icon, and the count badge, which is absolutely positioned against
+  that icon's span, was left hanging in the empty column next to the label. Groups
+  looked fine, which is what made it read as a badge-alignment problem rather than a
+  missing icon.
+
 ## [1.7.0-beta.2] — 2026-09-15
 
 **Beta.** Still pairs with `ariya-tech/dynamic-ui` **v1.7.0-beta.1** — no payload

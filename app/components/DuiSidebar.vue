@@ -370,8 +370,14 @@ const resolveIcon = (icon: any) =>
             :exact-active-class="l.exact ? t.linkActive : ''"
             :active-class="l.exact ? '' : t.linkActive">
             <span class="relative flex shrink-0">
+              <!-- resolveIcon, not `l.icon`: a server-driven sidebar sends `icon` as a
+                   Lucide NAME (§9.3), and a bare string here resolves to an unknown
+                   element that renders nothing — so a top-level link lost its icon
+                   entirely, and its badge, which is positioned against this span,
+                   was left floating alone in the icon column. The group and child
+                   branches always resolved it; this one was the odd one out. -->
               <component
-                :is="l.icon"
+                :is="resolveIcon(l.icon)"
                 class="h-5 w-5 shrink-0" />
               <span
                 v-if="l.badge"
