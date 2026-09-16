@@ -1,9 +1,10 @@
 # DynamicUI — Nuxt layer (`@ariyatech/dynamic-ui`)
 
 Schema-driven forms, server-driven tables, show pages, and the Nuxt panel shell. This
-is one of **two independent repos**: this `nuxt/` layer and the Laravel backend
-`php/` (`ariya-tech/dynamic-ui`). They version separately and share one JSON contract,
-[`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
+is one of **two repos**: this `nuxt/` layer and the Laravel backend `php/`
+(`ariya-tech/dynamic-ui`). They release in **LOCKSTEP** — the two version numbers always
+match, and only the tag PREFIX differs (`1.8.2` here, `v1.8.2` there) — and they share
+one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
 
 ## How this package is consumed
 
@@ -59,5 +60,13 @@ Bump `package.json` → `version`, add a dated `CHANGELOG.md` section (Keep a Ch
 SemVer), commit, then tag **UNPREFIXED** matching `package.json` exactly (`1.1.4`, not
 `v1.1.4`). Use the **`release`** skill (`.claude/skills/release/SKILL.md`) for the full
 checklist. Commit/tag only when asked.
+
+- **Release in LOCKSTEP with the other repo.** The two version NUMBERS must always
+  match; only the tag PREFIX differs (nuxt `1.8.2`, php `v1.8.2`). A change to one half
+  means a release of both, even when the other half has no code change — tag it and say
+  so in its changelog ("no code changed; version alignment"). Matching numbers are what
+  make it unambiguous which pair belongs together, and the alternative is a support
+  conversation that starts by working out which two tags a deployment actually has.
+
 
 Commit trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>` — name the model actually doing the work (today: `Claude Opus 5`), not a fixed version.

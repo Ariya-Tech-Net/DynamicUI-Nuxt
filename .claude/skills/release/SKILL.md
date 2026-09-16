@@ -5,8 +5,8 @@ description: Cut a release of the @ariyatech/dynamic-ui Nuxt layer — bump the 
 
 # Release the Nuxt layer (`@ariyatech/dynamic-ui`)
 
-This layer is distributed **as source** (no build/test step) and versions **independently**
-of the `php/` backend. Its tags are **UNPREFIXED** and must match `package.json` → `version`
+This layer is distributed **as source** (no build/test step) and releases in
+**LOCKSTEP** with the `php/` backend — the version NUMBERS always match. Its tags are **UNPREFIXED** and must match `package.json` → `version`
 exactly (`1.1.4`, never `v1.1.4`).
 
 Only run this when the user explicitly asks to release.
@@ -36,6 +36,14 @@ Only run this when the user explicitly asks to release.
    git push origin main
    git push origin <version>
    ```
+
+
+## Release BOTH halves
+
+The two repos ship as a pair: whatever number this half gets, the other half gets the
+same one, with its own prefix (nuxt `1.8.2`, php `v1.8.2`). If the other half has no
+code change, still bump/tag it and open its changelog entry with "no code changed;
+version alignment" — an unexplained tag is worse than a duplicated one.
 
 ## Guardrails
 

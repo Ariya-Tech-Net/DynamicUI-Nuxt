@@ -6,11 +6,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 follow [SemVer](https://semver.org/). Tags are **unprefixed** and match
 `package.json` → `version` exactly (`1.0.1`, not `v1.0.1`) — see README §14.
 
-The backend counterpart (`ariya-tech/dynamic-ui`) versions independently, and its
-tags **are** `v`-prefixed. The JSON contract they share is
+The backend counterpart (`ariya-tech/dynamic-ui`) releases in **lockstep** — the same
+version number — and its tags **are** `v`-prefixed. The JSON contract they share is
 [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
 
 ---
+
+## [1.8.2] — 2026-09-16
+
+**No code changed — version alignment**, plus the policy that now makes it mandatory.
+
+`ariya-tech/dynamic-ui` **v1.8.2** fixed three serialisation bugs (a select option
+valued `"0"` shipped with no value; a select field lost its current value when that
+value was `"0"`) and added that package's first test suite. None of it touches this
+layer — but the two halves now release in **lockstep**, so this tag exists to keep the
+pair readable.
+
+### Changed
+
+- **The two repos release in lockstep from now on.** The version NUMBERS always match;
+  only the tag PREFIX differs (`1.8.2` here, `v1.8.2` there). A change to either half
+  means a release of both, even when one has no code change — tagged, with its
+  changelog saying so. Recorded in `CLAUDE.md` and the `release` skill, and the earlier
+  "the layers version independently" wording is gone from both.
+  - This reverses what 1.8.1's entry said ("a one-off alignment, not a commitment to
+    lockstep"). It is now the commitment.
 
 ## [1.8.1] — 2026-09-16
 
