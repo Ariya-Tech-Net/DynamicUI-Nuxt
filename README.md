@@ -229,6 +229,42 @@ Three components are auto-imported by the layer — no `import` needed:
 | `<DuiLangDropdown>` | locale switcher; writes the `i18n_locale` cookie, then reloads |
 | `<DuiDarkModeToggle>` | flips `useDark()`; writes the `theme` cookie |
 
+Plus **`<AppSplash>`**, imported from the package root — the boot screen, rendered once
+at the root of `app.vue` while the app hydrates.
+
+> **Use `<DuiSidebar>` and `<AppSplash>` from the package. Don't write your own.**
+> They are the two components every screen sits inside, and both carry behaviour that
+> is invisible until it's missing: the splash honours `forceAriyaLogo` (which is what
+> keeps a staging deploy visibly distinct from production) and paints from the `--dui-*`
+> brand hooks; the sidebar persists collapse state per portal, sums group badges from
+> their children, and consumes `nav` in exactly the shape the backend already sends.
+> A hand-rolled equivalent drifts from the schema and from the theme.
+
+```vue
+<!-- app.vue -->
+<script setup lang="ts">
+import { AppSplash } from "@ariyatech/dynamic-ui";
+const booting = ref(true);
+onMounted(() => { booting.value = false; });
+</script>
+
+<template>
+  <AppSplash v-if="booting" tone="panel" app-name="Dental Clinic" logo="/images/logo.png" />
+  <NuxtLayout v-else><NuxtPage /></NuxtLayout>
+</template>
+```
+
+**Feed the sidebar from the session request.** The nav belongs on the profile /
+`check-login-status` call the app already makes on boot — not a separate `/sidebar`
+fetch. Which sections a user may reach is decided by the same check that decided they
+are logged in, so splitting them means two requests that can disagree, two waterfalls
+before the shell can paint, and a stale nav that can outlive the session. Full rationale
+and payload shape: `NUXT_INTEGRATION.md` §9.6.
+
+```jsonc
+GET /api/profile  →  { "user": { … }, "sidebar": { "brandName": …, "home": …, "nav": [ … ] } }
+```
+
 > **Why the language switch reloads the page.** Swapping the vue-i18n locale in
 > place only retranslates strings the *frontend* owns. Every schema on screen —
 > form labels, table headers, show fields — was translated by the API for the
@@ -679,6 +715,32 @@ selected; Enter commits, Escape abandons, blur commits. Committing POSTs
 `{ id, column, value }` and then **adopts the response** — return `{ row: { … } }` and
 the whole row re-renders, so an edit that also moved a total or a status stays truthful.
 Optimistic, reverted on failure. Full contract: `NUXT_INTEGRATION.md` §3.5–§3.6.
+
+**Row actions: `hasAction` + `linkAction`, never a URL on the column.** A table's
+clickable targets live in an **actions column** — `TableColumn::actions()` (or
+`->hasAction()`), whose cell holds an array of `ColumnAction`s. Use the
+`showAction` / `editAction` / `deleteAction` helpers, and `ColumnAction::linkAction()`
+for anything else:
+
+```php
+'actions' => [
+    ColumnAction::showAction($order->id, 'order'),
+    ColumnAction::editAction($order->id, 'order'),
+    ColumnAction::linkAction(
+        link:     route('nuxt_admin.orders.invoice', $order),
+        iconName: LucideIcons::FileText,
+        label:    __('Invoice'),
+    ),
+    ColumnAction::deleteAction($order->id, 'order'),
+],
+```
+
+`has_action` is the one cell shape the frontend renders as **controls** — icon, label,
+per-mode colour, and the `emitName` escape hatch that delete confirmation rides on. A
+URL hung off the column has none of that, and a row routinely needs four destinations,
+not one. (`linkAddress` is a different feature and still correct for what it is: it
+turns a cell's own **text** into a link to a related entity, and it is what a `toggle`
+cell POSTs to — see `NUXT_INTEGRATION.md` §3.1/§3.3.)
 
 **Export.** The button lives on `PageTitle`, not on `BaseTable`, and it renders only
 when it is given a URL — so pass the one the schema carries:

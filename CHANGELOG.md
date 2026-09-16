@@ -91,6 +91,29 @@ The shared contract gained the sections that describe all of it:
   instead — one key, two non-overlapping behaviours, so a plain URL doesn't give every
   node a duplicate of the page's own Create. `createButtonTitle` labels the header button.
 
+### Documentation
+
+House conventions that were being re-derived per project, now written down:
+
+- **Table row actions are `hasAction` + `linkAction`, never a URL on the column**
+  (§3.3, README §5). `has_action` is the one cell shape the frontend renders as
+  *controls* — icon, label, per-mode colour, and the `emitName` hook delete
+  confirmation rides on — and a row routinely needs four destinations, not one. The
+  section spells out that `linkAddress` is a different feature (a cell's own text
+  linking to a related entity, and the `toggle` cell's POST target), not the way to
+  give a row its buttons.
+- **The sidebar ships on the session request** — the profile / `check-login-status`
+  call, alongside the user — not a separate `/sidebar` fetch (new §9.6, and §9.1
+  corrected to match). The nav *is* the permission set, decided by the same check that
+  decided the user is logged in: splitting them means two requests that can disagree,
+  two waterfalls before the shell can paint, and a stale nav that outlives the session.
+- **Every Nuxt host uses the package's `<AppSplash>` and `<DuiSidebar>`** (new §9.7,
+  README §2.6) — `AppSplash` was exported but documented nowhere. Both carry behaviour
+  that is invisible until it's missing: the splash honours `forceAriyaLogo` (what keeps
+  a staging deploy visibly distinct from production) and paints from the `--dui-*`
+  hooks; the sidebar persists collapse state per portal, sums group badges from their
+  children, and consumes `nav` in exactly the shape the backend already sends.
+
 ### Notes
 
 - The `NUXT_INTEGRATION.md` §3 subsections were renumbered and reordered: the header

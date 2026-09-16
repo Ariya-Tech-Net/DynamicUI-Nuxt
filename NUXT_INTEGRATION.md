@@ -984,6 +984,58 @@ Action buttons live in each row's `actions` key (the actions column's
 If `emitName` is present (e.g. delete), emit that event and handle it (confirm +
 call `link`); otherwise treat `link` as a navigation target.
 
+#### Build them with `hasAction` + `linkAction` — not a URL on the column
+
+**A table's clickable targets belong in an actions column.** Declare the column with
+`has_action` and fill each row's cell with `ColumnAction`s; reach for
+`ColumnAction::linkAction()` for anything that isn't already covered by the
+`deleteAction` / `editAction` / `showAction` helpers. Do **not** hang a URL off the
+column itself to make the row navigable.
+
+```php
+use AriyaTech\DynamicUI\Models\Table\TableColumn;
+use AriyaTech\DynamicUI\Models\Table\ColumnAction;
+use AriyaTech\DynamicUI\enums\LucideIcons;
+use AriyaTech\DynamicUI\enums\TailwindClasses;
+
+// The column — `actions()` already sets has_action, and turns off sort/search.
+TableColumn::actions();
+// …or on a column you are building yourself:
+TableColumn::text('actions')->hasAction();
+```
+
+```php
+// The row's cell — an array of actions, in the order they should appear.
+'actions' => [
+    ColumnAction::showAction($order->id, 'order'),
+    ColumnAction::editAction($order->id, 'order'),
+    ColumnAction::linkAction(
+        link:            route('nuxt_admin.orders.invoice', $order),
+        iconName:        LucideIcons::FileText,
+        label:           __('Invoice'),
+        tailwindClasses: TailwindClasses::TextPrimary,
+    ),
+    ColumnAction::deleteAction($order->id, 'order'),
+],
+```
+
+Why this and not a URL on the column:
+
+- **An action is a button; a column is a value.** `has_action` is the one cell shape
+  the frontend renders as controls — icon, label, per-mode colour, and the
+  `emitName` escape hatch a host needs for delete confirmation or its own handling.
+  A URL on a column has none of that: no icon, no colour, no event.
+- **A row usually has more than one.** Show, edit, invoice and delete are four
+  destinations on one row, and only an actions column can hold four.
+- **One renderer, three views.** `DynamicCell` renders the actions cell identically in
+  a table row, a card footer and a tree node, so the same schema behaves the same
+  everywhere.
+
+`linkAddress` on a column is a **different feature and still correct for what it is**:
+it turns the cell's own TEXT into a link to a related entity ("the patient name in this
+appointments row links to that patient", §3.1), and it is what a `toggle` cell POSTs to.
+It is not the way to give a row its buttons.
+
 **Colour is per mode.** `tailwindClasses` is a light-mode colour, and several of
 the enum's values are unusable on a dark panel: `text-gray-900` is near-black on
 near-black, and the deep `primary` steps barely separate from the surface. Send
@@ -1980,10 +2032,11 @@ without hard-coding routes in the frontend layout.
 
 ### 9.1 Envelope
 
-The sidebar is returned once (e.g. from a `/layout` or `/sidebar` endpoint):
+The sidebar is returned once, **on the session request** — the profile /
+`check-login-status` call the app already makes on boot (§9.6), alongside the user:
 
 ```jsonc
-{ "sidebar": <DynamicSidebar> }
+{ "user": { … }, "sidebar": <DynamicSidebar> }
 ```
 
 ### 9.2 `DynamicSidebar`
@@ -2042,6 +2095,79 @@ references (from a host layout) work:
   :user="currentUser"
   collapse-cookie="sidebar-collapsed" />
 ```
+
+> **Use the package's `<DuiSidebar>` and `<AppSplash>` — do not write your own.**
+> See §9.7. A hand-rolled shell drifts from the schema and from the theme, and it is
+> the one part of the app every screen sits inside.
+
+### 9.6 Where the sidebar comes from: the session request
+
+**Ship the sidebar on the request that establishes the session** — the profile /
+`check-login-status` call the app already makes on boot — not from a separate
+`/sidebar` fetch.
+
+```jsonc
+GET /api/profile          // or /api/check-login-status — whatever your app calls it
+{
+  "user":    { "id": 9, "name": "Dr. Sara", "email": "…", "avatar": "/storage/…" },
+  "sidebar": { "brandName": "Dental Clinic", "home": "/admin", "variant": "panel", "nav": [ … ] }
+}
+```
+
+Why it belongs there, and not on its own endpoint:
+
+- **The nav IS the permission set.** Which sections a user may reach is decided by the
+  same check that decided they are logged in at all. Splitting them means two requests
+  that can disagree — and the window where they do is a sidebar advertising a section
+  the API will refuse.
+- **One round trip before first paint.** The shell cannot render until it knows both the
+  user and the nav. Two requests means two waterfalls, and a sidebar that pops in after
+  the page it frames.
+- **Re-auth refreshes the nav for free.** Role changes, a new branch, a feature flag —
+  anything that changes what the user may see changes it on the next session check,
+  with no cache to invalidate.
+- **Logged out is one answer, not two.** A `401` (or a `{ "user": null }`) takes the nav
+  with it, so there is no path where a stale sidebar outlives the session.
+
+Return `badge` counts on the nav items in the same payload (unread notifications,
+pending orders) and the shell renders them without a third request; a group with no
+badge of its own sums its children's (§9.3).
+
+### 9.7 The host shell: `<AppSplash>` + `<DuiSidebar>`
+
+Both ship with the package. **Use them rather than writing the equivalent**, in every
+Nuxt app that extends this layer.
+
+```vue
+<!-- app.vue — the splash covers hydration, then is removed. -->
+<script setup lang="ts">
+import { AppSplash } from "@ariyatech/dynamic-ui";
+const booting = ref(true);
+onMounted(() => { booting.value = false; });
+</script>
+
+<template>
+  <AppSplash
+    v-if="booting"
+    tone="panel"
+    app-name="Dental Clinic"
+    logo="/images/logo.png"
+    credit="Made by ariya-tech.net" />
+  <NuxtLayout v-else>
+    <NuxtPage />
+  </NuxtLayout>
+</template>
+```
+
+| Component | Why the package's |
+|---|---|
+| `<AppSplash>` | Rendered **once at the root** while the app hydrates. The saved locale is restored *before* first paint by the layer's `i18n-init` plugin, so this is a pure boot screen with no locale swap to hide. Its colours come from the `--dui-*` hooks and its `tone` (`"panel"` light admin / `"gold"` portal), so a rebrand flows through; and it honours `config.forceAriyaLogo`, which is what keeps a preview/staging deploy visibly distinct from production. A hand-written splash has none of that. |
+| `<DuiSidebar>` | The whole app shell: mobile drawer, desktop icon rail, collapse state persisted per portal, profile popup, group badges that sum their children, and the `#header-actions` / `#footer-controls` / `#profile-menu` slots. It consumes `nav` in exactly the shape §9.2 defines, so a backend nav change needs no frontend edit. |
+
+`<DuiSidebar>` is auto-imported by the layer; `AppSplash` is imported from the package
+root. `app/layouts/dynamic-panel.vue` is a working example — copy it into your own
+`app/layouts/` and edit the nav + user blocks (a host layout of the same name shadows
+the layer's).
 
 ---
 
