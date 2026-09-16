@@ -81,6 +81,18 @@ export default defineNuxtConfig({
          */
         pageResolveUrl:
           process.env.NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL || "/api/dynamic-page",
+        /**
+         * The session request (§9.6): the profile / check-login-status endpoint that
+         * answers with `{ user, sidebar }`. An ENDPOINT, so runtime config for the same
+         * reason `pageResolveUrl` is — it differs per deploy.
+         *
+         * The sidebar deliberately has no endpoint of its own: the nav IS the
+         * permission set, decided by the same check that decided the user is signed in,
+         * so splitting them means two requests that can disagree and two waterfalls
+         * before the shell can paint.
+         */
+        sessionUrl:
+          process.env.NUXT_PUBLIC_DYNAMIC_UI_SESSION_URL || "/api/profile",
         /** Empty → MapPicker/MapView fall back to the keyless Leaflet/OSM components. */
         googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
         /** Default map centre, "lat,lng". */

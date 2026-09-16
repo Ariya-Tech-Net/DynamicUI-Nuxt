@@ -12,6 +12,46 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.2] — 2026-09-16
+
+**Patch.** The shipped examples now demonstrate the conventions 1.7.1 wrote down,
+instead of contradicting them. Additive: one new runtime-config key and two new
+exported types, nothing removed.
+
+### Added
+
+- **`dynamicUi.sessionUrl`** (default `/api/profile`, env
+  `NUXT_PUBLIC_DYNAMIC_UI_SESSION_URL`) — the profile / `check-login-status` endpoint
+  that answers `{ user, sidebar }` (§9.6). Runtime config rather than a module option
+  for the same reason `pageResolveUrl` is: it is an *endpoint*, so it differs per deploy
+  while nothing about it is a build-time decision.
+- **`IDynamicSessionResponse` and `DynamicSessionUser`** — the session payload's type.
+  `DynamicSessionUser` names only the three fields `<DuiSidebar>` renders and keeps an
+  index signature, deliberately: that object is the HOST's user, carrying an id, a role,
+  a branch, and narrowing it here would force every host to cast to read its own fields.
+
+### Changed
+
+- **`app/layouts/dynamic-panel.vue` reads the sidebar from the session request.** It
+  hard-coded `nav` and `user`, which is exactly what §9.6 says not to do — the layer's
+  own worked example was teaching the pattern the docs had just argued against.
+  - It fetches through the **injected `http` adapter** (`useDynamicUi()`), not a bare
+    `$fetch`, so the host's bearer token, locale header and refresh-on-401 apply. That
+    is the seam `$dynamicUiHttp` exists for, and a layout reaching around it would be
+    the one request in the app that silently went out unauthenticated.
+  - It still renders with **no backend at all**: a failed or absent session leaves
+    `data` null and a built-in nav takes over, because this file's other job is being
+    the install sanity-check you point a route at. A backend hiccup should degrade the
+    shell's chrome, not blank the app.
+  - A `401` stays the host's auth middleware to act on — the layout does not redirect.
+
+### Notes
+
+- `IDynamicSidebarResponse` is **deprecated but kept**: it models a `{ sidebar }`-only
+  envelope, which is the dedicated sidebar endpoint §9.6 argues against. It is a
+  published export, so removing it would break a host that imported it, and a §9.6
+  payload still parses as its `sidebar` half.
+
 ## [1.7.1] — 2026-09-16
 
 **Patch.** Four fixes and one addition, all in the Nuxt layer — **no `ariya-tech/dynamic-ui`

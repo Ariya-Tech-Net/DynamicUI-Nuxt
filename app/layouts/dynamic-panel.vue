@@ -1,62 +1,102 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRuntimeConfig, useState } from "#app";
+import { useAsyncData, useRuntimeConfig } from "#app";
 import { LayoutDashboard, LogOut, Settings, Users } from "lucide-vue-next";
+import { useDynamicUi } from "@ariyatech/dynamic-ui";
+import type { IDynamicSessionResponse } from "@ariyatech/dynamic-ui";
 
 // ────────────────────────────────────────────────────────────────────────────
 // EXAMPLE LAYOUT — `<NuxtLayout name="dynamic-panel">`
 //
-// A working back-office shell wiring the three layer components together:
+// A working back-office shell wiring the layer components together:
 //   <DuiSidebar>  the collapsible app shell   (auto-imported via module.ts)
 //     └ #profile-menu slot → <DuiLangDropdown> + <DuiDarkModeToggle>
 //
-// It renders as-is, so you can point a route at it to sanity-check that the layer
-// is installed. For a real panel, copy this file into your own `app/layouts/`
-// and replace the two marked blocks — the nav array and the signed-in user. Nuxt
-// resolves a host layout of the same name ahead of the layer's, so a copy named
-// `dynamic-panel.vue` transparently overrides this one.
+// It renders as-is with NO backend, so you can point a route at it to sanity-check
+// that the layer is installed. For a real panel, copy this file into your own
+// `app/layouts/` — Nuxt resolves a host layout of the same name ahead of the
+// layer's, so a copy named `dynamic-panel.vue` transparently overrides this one.
 //
 // The pieces this layout does NOT own, because they belong to the host:
 //   • the <html class="dark"> binding — see useDark()'s docblock for the one-liner
 //   • authentication / the logout call
 // ────────────────────────────────────────────────────────────────────────────
 
+const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
+const sessionUrl = cfg.sessionUrl || "/api/profile";
 const appName = (useRuntimeConfig().public.appName as string) || "Dynamic UI";
 
-// ── Replace me: your routes ──────────────────────────────────────────────────
+// The package's own HTTP adapter, so this request goes through whatever the HOST
+// provided as `$dynamicUiHttp` — bearer token, locale header, refresh-on-401 — rather
+// than a bare `$fetch` that knows none of it. Captured during setup because
+// `useDynamicUi()` is an inject(); the closure is what the async handler below calls.
+const { http } = useDynamicUi();
+
+/**
+ * The session request (NUXT_INTEGRATION.md §9.6).
+ *
+ * The nav and the signed-in user arrive from ONE call — the profile /
+ * check-login-status endpoint the app already makes on boot — because the nav *is*
+ * the permission set: which sections a user may reach is decided by the same check
+ * that decided they are signed in at all. Fetching the sidebar separately means two
+ * requests that can disagree, and the window where they do is a sidebar advertising
+ * a section the API will refuse. It also costs a second waterfall before the shell
+ * can paint, and leaves a path where a stale nav outlives the session.
+ *
+ * `useAsyncData` (not a bare await) so the payload transfers from server to client
+ * and the shell is not resolved twice per navigation.
+ */
+const { data: session } = await useAsyncData<IDynamicSessionResponse | null>(
+	"dui-session",
+	() => http<IDynamicSessionResponse>(sessionUrl),
+	// A failed request does NOT throw here — `useAsyncData` surfaces it on `error` and
+	// leaves `data` null, which is what the fallbacks below are for. That is deliberate:
+	// a missing or unreachable session endpoint should degrade the shell's chrome, not
+	// blank the whole app. A 401 is the host's auth middleware to act on, not this
+	// layout's — it owns the redirect to /login.
+	{ default: () => null },
+);
+
+// ── Fallback nav ─────────────────────────────────────────────────────────────
+// Used ONLY when the session request returned nothing, so this file still renders
+// standalone as the installation sanity-check it is meant to be. A real panel gets
+// its nav from the server and should never reach this array.
+//
 // `label` is looked up as an i18n key and falls back to the literal string, so
 // "Members" renders as-is until you add a translation for it.
-const nav = [
-  { to: "/", label: "navigation.dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/members", label: "Members", icon: Users },
-  { to: "/settings", label: "Settings", icon: Settings },
+const FALLBACK_NAV = [
+	{ to: "/", label: "navigation.dashboard", icon: LayoutDashboard, exact: true },
+	{ to: "/members", label: "Members", icon: Users },
+	{ to: "/settings", label: "Settings", icon: Settings },
 ];
 
-// ── Replace me: your authenticated user ──────────────────────────────────────
-// Swap this useState placeholder for your auth store, e.g. `const auth = useAuthStore()`.
-const account = useState("dui-example-user", () => ({
-  name: "Signed-in user",
-  email: "",
-  avatar: "",
-}));
+const sidebar = computed(() => session.value?.sidebar ?? null);
 
-const user = computed(() => ({
-  name: account.value.name,
-  email: account.value.email,
-  avatar: account.value.avatar || undefined,
-}));
+// Icon strings from the server are resolved to Lucide components by <DuiSidebar>
+// itself, so the two sources can be mixed without the layout knowing which it has.
+const nav = computed(() => sidebar.value?.nav ?? FALLBACK_NAV);
+
+const user = computed(() => {
+	const account = session.value?.user;
+	return {
+		name: account?.name ?? "Signed-in user",
+		email: account?.email ?? "",
+		avatar: account?.avatar || undefined,
+	};
+});
 
 function logout() {
-  // Replace with your auth store's logout, then navigateTo("/login").
+	// Replace with your auth store's logout, then navigateTo("/login").
 }
 </script>
 
 <template>
   <DuiSidebar
-    variant="panel"
+    :variant="sidebar?.variant ?? 'panel'"
     :nav="nav"
-    home="/"
-    :brand-name="appName"
+    :home="sidebar?.home ?? '/'"
+    :brand-name="sidebar?.brandName ?? appName"
+    :logo="sidebar?.logo"
     :user="user"
     collapse-cookie="dui_panel_sidebar_collapsed">
     <!-- Language + theme controls live inside the profile popup, so the sidebar
