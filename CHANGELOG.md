@@ -12,6 +12,19 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.8.1] — 2026-09-16
+
+**Version alignment. No code changed — `1.7.3` and `1.8.1` are byte-identical.**
+
+Released only so the two halves read as a pair: `@ariyatech/dynamic-ui` **1.8.1** and
+`ariya-tech/dynamic-ui` **v1.8.1**. The navigate-to-show convention (§3.3.2) spans both
+repos, and its backend half took the version to 1.8.x — a minor there, because
+`generateActions()` stopped emitting a show button — while the frontend half was a
+patch. Matching numbers make it unambiguous which pair belongs together.
+
+The layers still version independently by design; this is a one-off alignment, not a
+commitment to lockstep. Nothing here needs upgrading from 1.7.3.
+
 ## [1.7.3] — 2026-09-16
 
 **Patch.** One fix, plus the frontend half of a convention documented in §3.3.2. Pairs
