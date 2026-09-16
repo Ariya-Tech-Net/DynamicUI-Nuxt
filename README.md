@@ -1296,6 +1296,31 @@ Swap the look by changing which theme file `assets/css/main.css` imports —
 `themes/_theme-soft.css`, `_theme-vibrant.css` (default) or `_theme-minimal.css`.
 Each redefines the same class contract.
 
+### Brand colours from the server
+
+Branding can come from the backend instead of being fixed at deploy — one **public**
+endpoint (`dynamicUi.platformUrl`, default `/api/platform`) carrying the platform's
+name, icon, favicon and colours:
+
+```jsonc
+{ "platform": {
+    "name": "Acme Clinic", "icon": "/storage/logo.png", "favicon": "/storage/favicon.png",
+    "theme": { "primary": "#f04888", "primaryLight": "#f472a6", "primaryDark": "#be2864" } } }
+```
+
+`plugins/dynamic-platform.ts` fetches it once and applies it through `useHead` — a
+`<style>` in the SSR'd HTML, not `setProperty` after hydration, so there is no flash of
+the fallback palette. It **fails open**: a missing endpoint or a malformed colour leaves
+the hooks below exactly as they are.
+
+Public and unauthenticated on purpose: the login screen has to be branded before a
+session exists, and branding is per-tenant where a session is per-user — so it is
+cacheable in a way session data never is. Full contract:
+`NUXT_INTEGRATION.md` §11.
+
+Sent colours are validated (`#rgb` / `#rrggbb` only) and an **unset shade is omitted
+rather than emptied** — `--dui-primary: ;` would resolve to `unset`, not to the fallback.
+
 ### Brand colours
 
 Accents come from the Tailwind `primary` scale (`bg-primary`, `text-primary`,

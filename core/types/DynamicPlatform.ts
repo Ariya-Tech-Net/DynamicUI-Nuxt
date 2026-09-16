@@ -1,0 +1,43 @@
+// The platform's identity and brand, served from ONE public endpoint
+// (NUXT_INTEGRATION.md §11).
+//
+// Deliberately NOT part of the session request (§9.6): the login screen has to be
+// branded before a session exists, and branding is per-TENANT where the session is
+// per-USER — so this response is cacheable in a way session data never is.
+//
+// Every key is optional. Absent means "fall back", and the fallbacks are real: the
+// `--dui-*` hooks in `assets/css/_theme.css` already resolve to a built-in palette when
+// undefined, and `<AppSplash>` / `<DuiSidebar>` already take their name and logo as
+// props. Nothing here is required for the app to render.
+
+/** One mode's shades. Each is a hex colour; the frontend derives what the CSS needs. */
+export interface DynamicThemeShades {
+	/** The brand colour. Drives `--dui-primary`, `--dui-svg-primary`, `--dui-color-primary`. */
+	primary?: string | null;
+	primaryLight?: string | null;
+	primaryDark?: string | null;
+}
+
+export interface DynamicTheme extends DynamicThemeShades {
+	/**
+	 * Dark-mode overrides. Supply these ONLY to diverge from the light brand — the
+	 * stylesheet already chains `--dui-dark-primary` → `--dui-primary` → the built-in
+	 * fallback, so a single light brand themes both modes on its own.
+	 */
+	dark?: DynamicThemeShades | null;
+}
+
+export interface DynamicPlatform {
+	/** Platform name. The tenant-wide default beneath `sidebar.brandName` (§9.2). */
+	name?: string | null;
+	/** App logo — the splash mark and the sidebar brand, beneath `sidebar.logo`. */
+	icon?: string | null;
+	/** Browser-tab icon. */
+	favicon?: string | null;
+	/** Brand colours, mapped onto the `--dui-*` hooks. */
+	theme?: DynamicTheme | null;
+}
+
+export interface IDynamicPlatformResponse {
+	platform: DynamicPlatform;
+}

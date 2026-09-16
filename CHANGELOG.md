@@ -12,6 +12,58 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.9.0] — 2026-09-16
+
+**Minor.** Additive; nothing removed. Pairs with `ariya-tech/dynamic-ui` **v1.9.0**.
+
+### Added
+
+- **Server-driven platform branding** — name, icon, favicon and brand colours, from one
+  **public** endpoint (`NUXT_INTEGRATION.md` §11). Until now branding was host CSS plus
+  hard-coded props, fixed at deploy, so one deployment could only ever be one brand.
+
+  - **Public and unauthenticated on purpose.** The login screen has to be branded
+    *before* a session exists, and branding is per-TENANT where the session (§9.6) is
+    per-USER — which also makes this response cacheable in a way session data never is.
+    §9.6 now says explicitly that branding does not ride the session request, and why.
+  - **The fallback was already there; this only had to not break it.**
+    `assets/css/_theme.css` never *sets* a `--dui-*` hook, it only reads one, so an
+    undefined hook falls through to the built-in palette. The work was therefore to emit
+    a declaration for a shade that arrived and **nothing at all** for one that did not —
+    because `--dui-primary: ;` is *not* equivalent to undefined: an empty custom
+    property makes `var()` substitute empty, the declaration goes invalid at
+    computed-value time, and the colour resolves to `unset` rather than to the fallback.
+  - **One hex per shade**, mapped to the two representations the stylesheet needs: RGB
+    channels for `--dui-primary*` (so `bg-primary/10` works — a hex there produces no
+    colour at all) and the hex itself for `--dui-svg-primary` / `--dui-color-primary*`.
+  - **A light brand themes both modes.** Each `.dark` rule chains
+    `--dui-dark-primary` → `--dui-primary` → the fallback, so `theme.dark` is only for
+    where dark mode should genuinely differ.
+  - **Validated, not trusted.** Colours must be `#rgb`/`#rrggbb` — `red`, `#ff`, a
+    `javascript:` URL and an attempted `}` CSS escape are all dropped to the fallback
+    rather than emitted. `icon`/`favicon` go through the same `src` rule as a schema
+    `icon` (§6.0), so a protocol-relative `//host/x.png` is rejected.
+  - **Precedence:** `sidebar.brandName`/`sidebar.logo` stay authoritative where present
+    — one app can serve an admin panel and a customer portal with different names — with
+    the platform values as the tenant-wide default beneath, and the host's own props
+    below that.
+
+  Frontend pieces: `dynamicUi.platformUrl` (default `/api/platform`, env
+  `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL`), the `DynamicPlatform`/`DynamicTheme` types, the
+  exported `themeCss()` / `themeCssVars()` / `hexToChannels()` helpers, and
+  `plugins/dynamic-platform.ts`.
+
+  - **It injects through `useHead`, not `documentElement.style.setProperty`.** Setting
+    the properties after hydration paints the fallback palette first and repaints branded
+    a tick later — a visible flash of the wrong brand on every cold load, which is the
+    one thing this feature exists to prevent. The `<style>` ships inside the HTML that
+    first painted.
+  - **It fails open.** A missing endpoint, a 500 or a malformed colour leaves the CSS
+    fallbacks and the host's props exactly as they were. Nothing here throws.
+  - The payload is cached in `useState`, so the client does not re-request what SSR
+    already fetched, and a bare object (no `platform` wrapper) is accepted so a host can
+    serve it from an existing settings endpoint unchanged.
+
 ## [1.8.2] — 2026-09-16
 
 **No code changed — version alignment**, plus the policy that now makes it mandatory.

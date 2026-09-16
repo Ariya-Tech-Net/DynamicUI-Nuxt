@@ -166,6 +166,11 @@ export { backgroundStyle } from "./utils/background";
 // A schema `icon` is either a Lucide name or an image URL (§6.0) — these decide
 // which, rejecting anything that is neither.
 export { iconImageSrc, iconLucideName } from "./utils/iconSource";
+
+// Server-driven brand (§11): turns the platform payload's hex colours into the
+// `--dui-*` hooks `assets/css/_theme.css` reads. Only validated shades are emitted,
+// so an absent or malformed colour falls through to the built-in palette.
+export { hexToChannels, themeCss, themeCssVars } from "./utils/brandTheme";
 // The open tab of a show page / tabbed form, carried in the URL hash — so a
 // reload comes back to it and "Edit" opens the same tab (§6, §7).
 export { initialTabKey, readTabHash, withTabHash, writeTabHash } from "./utils/tabHash";
@@ -205,4 +210,5 @@ export * from "./types/DynamicShow";
 export * from "./types/DynamicTree";
 export * from "./types/DynamicPage";
 export * from "./types/DynamicSidebar";
+export * from "./types/DynamicPlatform";
 export * from "./types/AvailableLanguage";

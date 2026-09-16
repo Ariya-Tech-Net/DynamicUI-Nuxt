@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useAsyncData, useRuntimeConfig } from "#app";
+import { useAsyncData, useRuntimeConfig, useState } from "#app";
 import { LayoutDashboard, LogOut, Settings, Users } from "lucide-vue-next";
 import { useDynamicUi } from "@ariyatech/dynamic-ui";
-import type { IDynamicSessionResponse } from "@ariyatech/dynamic-ui";
+import type { DynamicPlatform, IDynamicSessionResponse } from "@ariyatech/dynamic-ui";
 
 // ────────────────────────────────────────────────────────────────────────────
 // EXAMPLE LAYOUT — `<NuxtLayout name="dynamic-panel">`
@@ -72,6 +72,17 @@ const FALLBACK_NAV = [
 
 const sidebar = computed(() => session.value?.sidebar ?? null);
 
+/**
+ * The platform brand (§11), already fetched by `plugins/dynamic-platform.ts` — read
+ * from the same `useState` key rather than re-requested.
+ *
+ * PRECEDENCE: the sidebar wins where it speaks. One app can serve an admin panel and a
+ * customer portal that legitimately carry different names and logos, and that is a
+ * per-portal decision the sidebar payload owns; the platform values are the tenant-wide
+ * default beneath it. Neither is required — below both sits the host's own `appName`.
+ */
+const platform = useState<DynamicPlatform | null>("dui-platform", () => null);
+
 // Icon strings from the server are resolved to Lucide components by <DuiSidebar>
 // itself, so the two sources can be mixed without the layout knowing which it has.
 const nav = computed(() => sidebar.value?.nav ?? FALLBACK_NAV);
@@ -95,8 +106,8 @@ function logout() {
     :variant="sidebar?.variant ?? 'panel'"
     :nav="nav"
     :home="sidebar?.home ?? '/'"
-    :brand-name="sidebar?.brandName ?? appName"
-    :logo="sidebar?.logo"
+    :brand-name="sidebar?.brandName ?? platform?.name ?? appName"
+    :logo="sidebar?.logo ?? platform?.icon ?? undefined"
     :user="user"
     collapse-cookie="dui_panel_sidebar_collapsed">
     <!-- Language + theme controls live inside the profile popup, so the sidebar

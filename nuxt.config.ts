@@ -82,6 +82,16 @@ export default defineNuxtConfig({
         pageResolveUrl:
           process.env.NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL || "/api/dynamic-page",
         /**
+         * The platform request (§11): name, icon, favicon and brand colours, from ONE
+         * PUBLIC endpoint.
+         *
+         * Deliberately not the session request — the login screen has to be branded
+         * before a session exists, and branding is per-TENANT where the session is
+         * per-USER, so this response is cacheable in a way session data never is.
+         */
+        platformUrl:
+          process.env.NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL || "/api/platform",
+        /**
          * The session request (§9.6): the profile / check-login-status endpoint that
          * answers with `{ user, sidebar }`. An ENDPOINT, so runtime config for the same
          * reason `pageResolveUrl` is — it differs per deploy.
