@@ -28,7 +28,7 @@ Only run this when the user explicitly asks to release.
    optionally eyeball the changed `core/*` diffs.
 
 5. **Commit.** Message `release: <version>` with a short body summarizing the highlights.
-   Trailer: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
+   Trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>` — name the model actually doing the work (today: `Claude Opus 5`), not a fixed version.
 
 6. **Tag UNPREFIXED and push.**
    ```sh
