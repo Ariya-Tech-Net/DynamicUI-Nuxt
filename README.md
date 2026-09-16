@@ -742,6 +742,27 @@ not one. (`linkAddress` is a different feature and still correct for what it is:
 turns a cell's own **text** into a link to a related entity, and it is what a `toggle`
 cell POSTs to — see `NUXT_INTEGRATION.md` §3.1/§3.3.)
 
+**Navigating to a show page: the primary cell, not a button.** A row reaches its detail
+page through its own name/code cell, and a relational cell (`user_id`, `customer_id`)
+links to the *related* record's show page. Same mechanism as any row button — `has_action`
+on the column, a `ColumnAction` in the Resource — and what makes it read as text instead
+of a button is simply **a label with no icon**:
+
+```php
+// column: fluent ->hasAction(), never TableColumn::actions() (that kills search + sort)
+TableColumn::text('name', __('Name'))->hasAction(),
+
+// resource: iconName: null is the whole difference between a link and a button
+'name'    => [ColumnAction::showAction($this->id, 'member', label: $this->name, iconName: null)],
+'actions' => ColumnAction::generateActions($this->id, 'member'),   // no show button
+```
+
+`generateActions()`'s `$withView` now defaults to **false** — the primary cell is the
+route, so a show button beside it is a duplicate. A table that has *not* linked its
+primary column must pass `withView: true`. Two things to know: mark the column
+`->cardTitle()` if the resource also renders as cards, and the export writes the action's
+**label** into the sheet. Full rules: `NUXT_INTEGRATION.md` §3.3.2–§3.3.3.
+
 **Export.** The button lives on `PageTitle`, not on `BaseTable`, and it renders only
 when it is given a URL — so pass the one the schema carries:
 

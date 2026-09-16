@@ -217,7 +217,14 @@ export class TableColumns implements ITableColumns {
 
         for (const column of Object.values(this.columns))
         {
-            if (column.has_action)
+            // An explicit `card_slot` wins over the has_action shortcut below.
+            //
+            // The two stopped being mutually exclusive once a PRIMARY column could be
+            // a link to its own show page (§3.3.2): such a column carries has_action
+            // AND is usually the card's title. Checking the flag first swallowed it
+            // into the actions slot, so a card annotated `cardTitle()` silently lost
+            // its heading and showed a bare link where the title belonged.
+            if (column.has_action && !column.card_slot)
             {
                 slots.actions ??= column;
                 continue;

@@ -12,6 +12,29 @@ tags **are** `v`-prefixed. The JSON contract they share is
 
 ---
 
+## [1.7.3] — 2026-09-16
+
+**Patch.** One fix, plus the frontend half of a convention documented in §3.3.2. Pairs
+with `ariya-tech/dynamic-ui` **v1.8.0**, which carries the behaviour change.
+
+### Fixed
+
+- **A linked primary column was swallowed by the card's actions slot.** `getCardSlots()`
+  short-circuited on `has_action` before it read `card_slot`, which was harmless while
+  the two never co-occurred — but a primary column that links to its own show page
+  (§3.3.2) carries `has_action` *and* is normally the card's title, so a column
+  annotated `cardTitle()` silently lost its heading and the card showed a bare link
+  where the title belonged. An explicit `card_slot` now wins; a `has_action` column
+  with no slot still becomes the actions slot, exactly as before.
+
+### Notes
+
+- **No renderer change was needed for the convention itself.** `DynamicCell`'s actions
+  branch already renders an action with a `label` and no `iconName` as clickable text
+  rather than a button, and `handleActionClick()` already routes an internal link
+  through `navigate(toInternalPath(...))`. The frontend has always been able to draw
+  this; what was missing was the backend saying it, and anyone writing it down.
+
 ## [1.7.2] — 2026-09-16
 
 **Patch.** The shipped examples now demonstrate the conventions 1.7.1 wrote down,
