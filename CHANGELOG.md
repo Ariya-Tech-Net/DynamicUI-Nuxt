@@ -107,6 +107,12 @@ House conventions that were being re-derived per project, now written down:
   corrected to match). The nav *is* the permission set, decided by the same check that
   decided the user is logged in: splitting them means two requests that can disagree,
   two waterfalls before the shell can paint, and a stale nav that outlives the session.
+- **`NUXT_INTEGRATION.md` is byte-identical to the backend's copy again.** The two had
+  quietly diverged — this copy had the Tailwind *safelist* warning, the backend's had
+  the "`darkTailwindClasses` is **derived**, not required" paragraph, and neither had
+  both. Two copies of a document titled "the one JSON contract" is the failure mode the
+  sync rule exists to prevent, so they are now reconciled and the same file ships in
+  both repos.
 - **Every Nuxt host uses the package's `<AppSplash>` and `<DuiSidebar>`** (new §9.7,
   README §2.6) — `AppSplash` was exported but documented nowhere. Both carry behaviour
   that is invisible until it's missing: the splash honours `forceAriyaLogo` (what keeps

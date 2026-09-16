@@ -977,7 +977,7 @@ Action buttons live in each row's `actions` key (the actions column's
   "iconName": "Trash2",               // Lucide icon name
   "label": "Delete",                  // optional
   "tailwindClasses": "text-danger",   // colour class, for a LIGHT panel
-  "darkTailwindClasses": "text-red-400" // optional — the same class set, for dark
+  "darkTailwindClasses": "text-red-400" // the same enum, for dark — see below
 }
 ```
 
@@ -1046,6 +1046,12 @@ nothing changes for a payload that does not send it.
 Send the class **unprefixed** (`text-gray-100`, the same enum as the light field);
 the frontend adds the `dark:` variant itself. A value that already carries the
 prefix is passed through unchanged, so either spelling works.
+
+It is **derived, not required**: `ColumnAction` and `ShowAction` fill it from
+`TailwindClasses::dark()` when the caller doesn't pass one, so existing PHP emits a
+legible dark mode with no change. `text-primary` maps to nothing on purpose — it is a
+CSS variable the frontend already flips per mode. Pass an explicit value to override
+the derived one, or `null` to opt out.
 
 > **The colour must be one the layer safelists.** These classes exist only inside an
 > API response, where Tailwind's scanner cannot see them, so the layer's
@@ -1335,7 +1341,7 @@ interface RowAction {
   iconName?: string;
   label?: string;
   tailwindClasses?: string;      // light mode
-  darkTailwindClasses?: string;  // dark mode; falls back to the light one
+  darkTailwindClasses?: string;  // dark mode; absent ⇒ the light one applies to both
 }
 ```
 
@@ -1647,7 +1653,7 @@ URL. Used at the page top, on a list item, or on a table.
   "link": "https://…",               // present ⇒ navigate / call
   "method": "POST",                  // optional HTTP method for a link call
   "tailwindClasses": "text-danger",  // colour class, for a LIGHT panel
-  "darkTailwindClasses": "text-red-400" // optional — see §3.3
+  "darkTailwindClasses": "text-red-400" // the same enum, for dark — see §3.3
 }
 ```
 
@@ -1697,7 +1703,7 @@ interface ShowAction {
   link?: string;
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   tailwindClasses?: string;      // light mode
-  darkTailwindClasses?: string;  // dark mode; falls back to the light one
+  darkTailwindClasses?: string;  // dark mode; absent ⇒ the light one applies to both
 }
 
 interface ShowColumn {

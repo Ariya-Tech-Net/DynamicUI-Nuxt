@@ -30,6 +30,22 @@ is one of **two independent repos**: this `nuxt/` layer and the Laravel backend
   `html` dynamic page, §10). Route a new sink through one of those rather than a fresh
   regex; `src` validation in particular lives in `iconImageSrc()` only, so the
   `//evil.host` rule can't drift.
+- **A host app uses the package's `<AppSplash>` and `<DuiSidebar>` — never its own.**
+  They are the two components every screen sits inside, and both carry behaviour that is
+  invisible until it is missing: the splash honours `config.forceAriyaLogo` (what keeps a
+  staging deploy visibly distinct from production) and paints from the `--dui-*` hooks;
+  the sidebar persists collapse state per portal, sums a group's badges from its
+  children, and consumes `nav` in exactly the shape the backend already sends. When a
+  host needs different chrome, that is what the `#header-actions` / `#footer-controls` /
+  `#profile-menu` slots are for — not a fork. See `NUXT_INTEGRATION.md` §9.7.
+- **The sidebar arrives on the session request** — the profile / `check-login-status`
+  call, alongside the user — not a separate `/sidebar` fetch. The nav *is* the
+  permission set, so two endpoints can disagree, and the shell cannot paint until it has
+  both. `NUXT_INTEGRATION.md` §9.6.
+- **A table's row buttons come from an actions column** (`has_action` + the backend's
+  `linkAction`), not from a URL on the column. `linkAddress` is a separate feature — a
+  cell's own text linking to a related entity, and the `toggle` cell's POST target — so
+  don't reach for it to make a row navigable. `NUXT_INTEGRATION.md` §3.3.
 - **Only the `vibrant` theme is active** (the sole import in `assets/css/main.css`). Don't
   assume other theme files apply.
 - **Watch for JS built-ins on scalars.** `String.prototype.link` exists on every string,
