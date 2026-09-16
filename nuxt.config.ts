@@ -70,6 +70,10 @@ export default defineNuxtConfig({
       // The layer's own config namespace, so it never collides with a host key.
       // Read by app/plugins/dynamic-ui.ts and handed to core through the injected
       // `config` service. A host can override any of these in its own nuxt.config.
+      //
+      // Every process.env name below is also listed in module.ts → DYNAMIC_UI_ENV_KEYS,
+      // which warns at dev/build start about the ones nothing set. Add a key here and
+      // it goes there too, or the warning silently stops covering the whole surface.
       dynamicUi: {
         /** Base URL prepended to relative request paths by the fallback $fetch adapter. */
         apiBase: process.env.NUXT_PUBLIC_DYNAMIC_UI_API_BASE || "",
@@ -91,18 +95,6 @@ export default defineNuxtConfig({
          */
         platformUrl:
           process.env.NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL || "/api/platform",
-        /**
-         * The session request (§9.6): the profile / check-login-status endpoint that
-         * answers with `{ user, sidebar }`. An ENDPOINT, so runtime config for the same
-         * reason `pageResolveUrl` is — it differs per deploy.
-         *
-         * The sidebar deliberately has no endpoint of its own: the nav IS the
-         * permission set, decided by the same check that decided the user is signed in,
-         * so splitting them means two requests that can disagree and two waterfalls
-         * before the shell can paint.
-         */
-        sessionUrl:
-          process.env.NUXT_PUBLIC_DYNAMIC_UI_SESSION_URL || "/api/profile",
         /** Empty → MapPicker/MapView fall back to the keyless Leaflet/OSM components. */
         googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
         /** Default map centre, "lat,lng". */

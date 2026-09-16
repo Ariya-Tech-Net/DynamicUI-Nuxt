@@ -188,9 +188,12 @@ unchanged on an upload failure — a 422 still populates `formState.errors` per 
 runtimeConfig: {
   public: {
     dynamicUi: {
-      apiBase: "",           // fallback $fetch base URL
-      googleMapsApiKey: "",  // empty → the keyless Leaflet/OSM map components
-      mapQuery: "33.5,36.2", // default map centre, "lat,lng"
+      apiBase: "",                          // fallback $fetch base URL
+      pageResolveUrl: "/api/dynamic-page",  // the §10 catch-all's resolver
+      platformUrl: "/api/platform",         // branding, public (§11)
+      googleMapsApiKey: "",                 // empty → the keyless Leaflet/OSM map components
+      mapQuery: "33.5,36.2",                // default map centre, "lat,lng"
+      forceAriyaLogo: false,                // staging splash, from NUXT_IS_PREVIEW_MODE
     },
     // Only needed for NotificationsBell push (see §8).
     firebase: {
@@ -201,10 +204,29 @@ runtimeConfig: {
 },
 ```
 
-> `dynamicUi.*` defaults from `NUXT_PUBLIC_DYNAMIC_UI_API_BASE`,
-> `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NUXT_PUBLIC_MAP_QUERY` at build time. To
-> override a *built* app at runtime, use the nested form
-> `NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY`.
+#### Env keys
+
+Every `dynamicUi.*` default above comes from an env var at **build** time. The two
+columns are not the same name: the left one is what `nuxt.config.ts` reads while the
+app is being built; the right one is the name Nuxt derives from the config *path*, and
+is the only one that can still move the value in an **already-built** app.
+
+| Build-time env | Runtime override (built app) | Unset means |
+|---|---|---|
+| `NUXT_PUBLIC_DYNAMIC_UI_API_BASE` | *(same)* | relative paths go to the Nuxt origin — fine only with a host `$dynamicUiHttp` or a proxy |
+| `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` | *(same)* | `/api/dynamic-page` |
+| `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL` | *(same)* | `/api/platform` |
+| `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY` | maps fall back to keyless Leaflet/OSM |
+| `NUXT_PUBLIC_MAP_QUERY` | `NUXT_PUBLIC_DYNAMIC_UI_MAP_QUERY` | no configured map centre |
+| `NUXT_IS_PREVIEW_MODE` | `NUXT_PUBLIC_DYNAMIC_UI_FORCE_ARIYA_LOGO` | the splash uses the host logo — a staging build looks like production |
+
+> **The layer warns about each one it finds unset**, once, at dev/build start
+> (`WARN [dynamic-ui] N of 6 env keys are not set`), naming the key and what the app
+> does without it. Every key has a fallback, so an unset one is otherwise invisible
+> until the feature it feeds silently does nothing. A value supplied any other way —
+> either env name, or `runtimeConfig.public.dynamicUi` in your own `nuxt.config.ts` —
+> counts as set and is not reported. Silence the block with
+> `dynamicUi: { envWarnings: false }`.
 
 ### 2.5 Stylesheets & the `dark` binding
 

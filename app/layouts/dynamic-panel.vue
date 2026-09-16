@@ -22,8 +22,11 @@ import type { DynamicPlatform, IDynamicSessionResponse } from "@ariyatech/dynami
 //   • authentication / the logout call
 // ────────────────────────────────────────────────────────────────────────────
 
-const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
-const sessionUrl = cfg.sessionUrl || "/api/profile";
+// Fixed, not runtime config: the session endpoint is one route on the app's OWN API,
+// not a per-deploy address. A host whose profile route lives elsewhere overrides this
+// layout wholesale — Nuxt resolves a host `app/layouts/dynamic-panel.vue` ahead of the
+// layer's — which is the same thing it does to change anything else in here.
+const SESSION_URL = "/api/profile";
 const appName = (useRuntimeConfig().public.appName as string) || "Dynamic UI";
 
 // The package's own HTTP adapter, so this request goes through whatever the HOST
@@ -48,7 +51,7 @@ const { http } = useDynamicUi();
  */
 const { data: session } = await useAsyncData<IDynamicSessionResponse | null>(
 	"dui-session",
-	() => http<IDynamicSessionResponse>(sessionUrl),
+	() => http<IDynamicSessionResponse>(SESSION_URL),
 	// A failed request does NOT throw here — `useAsyncData` surfaces it on `error` and
 	// leaves `data` null, which is what the fallbacks below are for. That is deliberate:
 	// a missing or unreachable session endpoint should degrade the shell's chrome, not

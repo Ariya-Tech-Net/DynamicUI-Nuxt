@@ -12,6 +12,49 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.9.1] — 2026-09-16
+
+**Patch.** One addition, one removal. Pairs with `ariya-tech/dynamic-ui` **v1.9.1**.
+
+### Added
+
+- **The layer now warns about every env key it reads that nothing set** — once, at dev
+  or build start: `WARN [dynamic-ui] N of 6 env keys are not set`, each line naming the
+  key, the config it feeds, and what the app does without it. Every one of those keys
+  has a fallback, which is exactly the problem: an unset key is silent at build time and
+  surfaces hours later as "the map is grey" or "every request 404s against the Nuxt
+  origin".
+
+  - **A value supplied any way counts as set** and drops out of the list: either env
+    name, or `runtimeConfig.public.dynamicUi` in the host's own `nuxt.config.ts`. The
+    check runs on `modules:done`, so a host *module* that writes runtime config counts
+    too — the alternative warns at hosts that configured the layer correctly, which
+    trains people to ignore the block.
+  - **"Either env name" is two different strings** for four of the six keys. What
+    `nuxt.config.ts` reads while the app is BUILT (`NUXT_PUBLIC_GOOGLE_MAPS_API_KEY`)
+    is not the name Nuxt derives from the config PATH, which is the only one that can
+    still move the value in an already-built app
+    (`NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY`). Both are accepted, and README §2.4
+    now tabulates the pairs instead of mentioning three keys in a footnote.
+  - `dynamicUi: { envWarnings: false }` silences the block.
+  - The list lives in `module.ts` → `DYNAMIC_UI_ENV_KEYS`, with a pointer to it from
+    `nuxt.config.ts`: a key added to one and not the other makes the warning quietly
+    stop covering the whole surface.
+
+### Removed
+
+- **`dynamicUi.sessionUrl` and `NUXT_PUBLIC_DYNAMIC_UI_SESSION_URL`** (added in 1.7.2).
+  `app/layouts/dynamic-panel.vue` now uses a fixed `/api/profile`.
+
+  A removal in a patch release, deliberately: the only thing in-tree that ever read the
+  key was that example layout, and a host whose profile route lives elsewhere overrides
+  the layout *wholesale* — Nuxt resolves a host `app/layouts/dynamic-panel.vue` ahead of
+  the layer's — so a host needing a different address was never reaching the knob to
+  begin with. The session is one route on the app's own API, not a per-deploy address,
+  which is what separates it from `pageResolveUrl` and `platformUrl`. §9.6 says this
+  now, in both repos. **If you did set that env var, confirm your profile route is
+  `/api/profile`, or ship your own layout.**
+
 ## [1.9.0] — 2026-09-16
 
 **Minor.** Additive; nothing removed. Pairs with `ariya-tech/dynamic-ui` **v1.9.0**.
