@@ -74,14 +74,23 @@ const locale = computed(() => (nuxtApp.$i18n as any)?.locale?.value as string | 
 // renders at the index URL until (and unless) the re-resolve overwrites it. A
 // per-path key gives each path its own cache entry, and Nuxt watches the key itself
 // — which also covers what `watch: [path]` used to, since the key is derived from it.
+//
+// The handler runs through `runWithContext` because the HTTP adapter inside it is the
+// HOST'S: a real one refreshes a token, reads a cookie or redirects on a 401, all of
+// which are Nuxt composables, and a refresh fired from an event handler or a retry
+// reaches them with no context on the stack. Supplying one costs nothing and is the
+// difference between the host's 401 handling running and it throwing
+// "[nuxt] instance unavailable" out of a resolve.
 const { data, refresh, status } = await useAsyncData(
 	computed(() => `dui-page:${path.value}`),
 	() =>
-		resolvePage(resolveUrl, path.value, {
-			...route.query,
-			domain,
-			...(locale.value ? { locale: locale.value } : {}),
-		}),
+		nuxtApp.runWithContext(() =>
+			resolvePage(resolveUrl, path.value, {
+				...route.query,
+				domain,
+				...(locale.value ? { locale: locale.value } : {}),
+			}),
+		),
 );
 
 /**
@@ -101,14 +110,46 @@ function applyLayout() {
 	if (layout) setPageLayout(layout);
 }
 
-applyLayout();
+// Through the context for the same reason the watcher below is: this line sits after
+// a top-level `await`, so the Nuxt context that setup started with is already off the
+// stack by the time `setPageLayout` asks for it.
+nuxtApp.runWithContext(applyLayout);
+
+/**
+ * The statuses this route ANSWERS WITH rather than swallowing.
+ *
+ * A resolve that came back 401 or 403 is not a broken backend — it is the backend
+ * saying who the caller is, and only the host can act on that (its auth middleware
+ * owns the redirect to /login, exactly as §9.6 says of the session request). Raising
+ * it as the generic "the API is unreachable" status threw that fact away: the host's
+ * `error.vue` saw a 502, could not tell an expired session from a dead server, and
+ * the user got "Bad Gateway" on what was really a sign-in prompt.
+ *
+ * Every real status is passed through, not a chosen few: 419 (Laravel's expired
+ * session), 429 and 503 are all things a host may want to answer differently, and a
+ * whitelist here would silently flatten the next one nobody thought of. 404 never
+ * reaches this — it is "no page", handled above.
+ *
+ * RANGE-CHECKED because `statusOf()` reads `error.data.status` among its spellings,
+ * and that is a field of a JSON body rather than a real HTTP status. Anything outside
+ * 400–599 is not a status this can answer with.
+ */
+function failureStatus(): number {
+	const status = state.value.status;
+	if (status !== null && status >= 400 && status <= 599) {
+		return status;
+	}
+	// No usable status ⇒ the request never completed (DNS, TLS, CORS, a timeout).
+	// 502 is the honest answer to that, and is what this always used to say.
+	return 502;
+}
 
 /** The error to raise when a resolve produced no page. */
 function resolutionError() {
 	// A failed REQUEST is not a missing page. Collapsing the two would make a
 	// backend outage look like every URL in the app having been deleted.
 	return state.value.error
-		? createError({ statusCode: 502, statusMessage: state.value.error, fatal: true })
+		? createError({ statusCode: failureStatus(), statusMessage: state.value.error, fatal: true })
 		: createError({ statusCode: 404, statusMessage: "Page Not Found", fatal: true });
 }
 
@@ -120,24 +161,37 @@ if (!data.value) {
 
 // Later client-side navigations: setup has already run, so the throw above can
 // never fire again — `showError` is the equivalent once the app is live.
+//
+// EVERYTHING NUXT IN HERE RUNS THROUGH `runWithContext`, and that is not belt-and-
+// braces. A watcher callback fires from a reactive flush: there is no component
+// instance current and no Nuxt context on the stack, so `useNuxtApp()` — which
+// `setPageLayout` and `showError` both reach for — has nothing to resolve against
+// and throws "[nuxt] instance unavailable". The failing path was the one that
+// mattered most: a resolve that came back 401/403 lands here with `resolved` null,
+// so the very request that should have sent the user to sign in crashed the page
+// instead. `nuxtApp` was captured during setup, when the context still existed.
 watch(data, (resolved) => {
 	if (!resolved) {
-		showError(resolutionError());
+		nuxtApp.runWithContext(() => showError(resolutionError()));
 		return;
 	}
 	// A navigation can land on a page with a different layout — an admin table to a
 	// customer-facing detail page — so this re-runs per resolve, not just at setup.
-	applyLayout();
+	nuxtApp.runWithContext(applyLayout);
 });
 
 /**
  * Re-resolve this page. Handed to the component so a show page's own actions
  * refresh the whole descriptor; `refresh()` keeps the useAsyncData cache in step
  * rather than leaving it holding the pre-action payload.
+ *
+ * Called from a component EVENT (a show page's action button), i.e. from outside
+ * any Nuxt context — and `refresh()` reaches for the Nuxt app to find the cache it
+ * is refreshing. Same fix, same reason as the watcher above.
  */
 async function reloadPage() {
-	await refresh();
-	if (!data.value) await reload();
+	await nuxtApp.runWithContext(() => refresh());
+	if (!data.value) await nuxtApp.runWithContext(() => reload());
 }
 </script>
 

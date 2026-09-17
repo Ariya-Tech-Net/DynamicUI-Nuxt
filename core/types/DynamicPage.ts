@@ -161,6 +161,17 @@ export interface IDynamicPageState {
 	notFound: boolean;
 	/** A real failure (500, network, malformed payload) — NOT the same as notFound. */
 	error: string | null;
+	/**
+	 * The HTTP status the failed resolve came back with, or null when the request
+	 * never produced one (a network error, a malformed payload, an adapter that
+	 * throws something statusless).
+	 *
+	 * Kept SEPARATE from `error` because the caller has to answer with it: a 401 or
+	 * a 403 is the host's auth middleware to act on, and reporting it as the generic
+	 * "the backend is unreachable" status hides the one fact that would have told
+	 * the host to send the user to /login.
+	 */
+	status: number | null;
 }
 
 const PAGE_TYPES: DynamicPageType[] = [

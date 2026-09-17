@@ -57,6 +57,9 @@ const { tr: t, navigate, formatDate, http, notify } = useDynamicUi();
 //
 // The flip is optimistic and REVERTED on failure — a switch that stays flipped after
 // a failed request is the worst outcome: the user believes the change was saved.
+//
+// On success the endpoint may answer with `{ row: { … } }` and the whole row is adopted
+// (§3.1.2), which is how a row's `_row_color` follows the switch that changed it.
 const saving = ref(false);
 
 /** The API's own message beats a generic one — it is specific AND already localised. */
@@ -239,6 +242,33 @@ const isPlainObject = (v: any): v is Record<string, any> =>
 	!!v && typeof v === "object" && !Array.isArray(v);
 
 /**
+ * Fold a `{ row: {…} }` / `{ data: {…} }` response back into THIS row, and say whether
+ * there was one.
+ *
+ * MERGED over the row, never substituted, so a partial payload can't blank the keys it
+ * left out. Shared by every write this cell can make — a text edit, an image upload and
+ * a toggle — because they all change the same thing: one cell of a row the server may
+ * well have changed more of.
+ *
+ * That "more of" includes the row's own CHROME. A row carries its background under the
+ * reserved `_row_color` key (§3.1.2), and the colour is usually derived from exactly the
+ * kind of field a toggle flips — active/blocked, paid/unpaid, published/draft. Adopting
+ * the response is what lets the tint follow the switch; without it the row kept the
+ * colour of the state it had just left until something refetched the table.
+ */
+function adoptRow(res: any): boolean {
+	if (!isPlainObject(res)) {
+		return false;
+	}
+	const row = isPlainObject(res.row) ? res.row : (isPlainObject(res.data) ? res.data : null);
+	if (!row) {
+		return false;
+	}
+	Object.assign(props.entity, row);
+	return true;
+}
+
+/**
  * Fold an edit response back into the row (§3.5), so the cell ends up showing what was
  * actually STORED rather than what was typed.
  *
@@ -262,9 +292,7 @@ function applyEditResponse(res: any, searchKey: string, displayKey: string): voi
 		return;
 	}
 
-	const row = isPlainObject(res.row) ? res.row : (isPlainObject(res.data) ? res.data : null);
-	if (row) {
-		Object.assign(props.entity, row);
+	if (adoptRow(res)) {
 		return;
 	}
 
@@ -446,7 +474,10 @@ async function commitImage(file: File) {
 		// disagrees with the row the moment the table refetches.
 		//
 		// A whole row wins, exactly as it does for a text edit (§3.5): replacing an avatar
-		// can touch more than the one key.
+		// can touch more than the one key. `row` ONLY here, though — not `adoptRow()`,
+		// which also claims `data`: §3.6 lists `data.url` / `data.value` as SCALAR
+		// fallbacks for the stored path, so treating `data` as a row would merge
+		// `{ url: … }` in as a stray row key and never write the image key at all.
 		if (isPlainObject(res?.row)) {
 			Object.assign(props.entity, res.row);
 		}
@@ -491,6 +522,12 @@ async function onToggle() {
 	saving.value = true;
 	try {
 		const res: any = await http(url, { method: "POST", body: { value: next } });
+		// Take the row back, exactly as an inline edit does (§3.5). Flipping a switch is
+		// rarely a one-field change on the server: the same request that publishes a
+		// product stamps `published_at`, and the same one that blocks a user re-derives
+		// the row's `_row_color`. Without this the cell moved and the rest of the row —
+		// its tint included — went on describing the state it had just left.
+		adoptRow(res);
 		// Prefer the API's own message — it is the one that knows what actually
 		// happened ("User activated", "Product published"), and it is already
 		// localised server-side. Fall back only when the endpoint returns nothing.

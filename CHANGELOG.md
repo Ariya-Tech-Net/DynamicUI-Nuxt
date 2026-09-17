@@ -12,6 +12,79 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.9.2] — 2026-09-17
+
+**Patch.** Four bug fixes. Pairs with `ariya-tech/dynamic-ui` **v1.9.2**.
+
+### Changed
+
+- **The `Releasing` wiki page still described the two repos as "versioned
+  independently".** That policy was replaced by lockstep releases on 2026-09-16 and
+  removed from both `CLAUDE.md`s, both release skills and both changelog intros — the
+  wiki was missed, so the one page someone reads *while* cutting a release was the one
+  still giving the old answer. It now states the lockstep rule, shows the branch and the
+  tag pushed as separate commands (chained with `&&`, an earlier non-zero exit has
+  silently skipped the commit while the tag still went up), and stops claiming neither
+  package has a test suite — `php/` has had one since 1.5.0.
+
+### Fixed
+
+- **A dynamic page threw `[nuxt] instance unavailable` when the resolve came back 401 or
+  403.** Two faults on the same path.
+
+  The catch-all route re-raised a failed resolve from a **watcher**, and a watcher
+  callback runs in a reactive flush: no component instance is current and no Nuxt context
+  is on the stack, so the `useNuxtApp()` that `showError()` and `setPageLayout()` both
+  reach for had nothing to resolve against. Every Nuxt call the route makes after its
+  top-level `await` now goes through `nuxtApp.runWithContext()` — the watcher, the layout
+  application, `refresh()`, and the resolve handler itself, so a host HTTP adapter that
+  refreshes a token or reads a cookie on a 401 finds a context too.
+
+  It showed up on 401/403 rather than on a 404 because those are the statuses that reach
+  that branch with the session already gone — which is the second fault: **a failed
+  resolve was raised as 502 whatever the backend said**. It now keeps its own status:
+  any `400`–`599` passes through — `401`, `403`, `419` (Laravel's expired session), `422`,
+  `429`, `503` — and only a request that produced no usable status at all (DNS, TLS, CORS,
+  a timeout) becomes a 502. Range-checked, because one of the spellings `statusOf()` reads
+  is a field of a JSON body rather than a real HTTP status. That matters because the
+  resolver sits behind the same auth middleware as the pages it describes, so an expired
+  session answers 401 and the host's `error.vue` is what redirects to sign-in. Reported as
+  502 it was indistinguishable from a dead backend, and a logged-out user got "Bad
+  Gateway".
+
+- **Flipping a toggle left the row wearing its old `_row_color`.** The toggle POSTed to
+  its own `linkAddress` and read nothing off the response but `message`, so a row whose
+  tint, timestamp or status the server recomputed on the same request kept describing the
+  state it had just left until something refetched the table.
+
+  A `{ "row": { … } }` response is now **merged over the row**, exactly as an inline
+  edit's already was (§3.5) — one `adoptRow()` shared by the text edit, the image upload
+  and the toggle, since all three change one cell of a row the server may have changed
+  more of. A response carrying only a message still works: the switch moves and nothing
+  else does. `_row_color` on a searchable table's rows was never written down anywhere;
+  it is now §3.1.2.
+
+- **The platform brand could be pinned to a cached snapshot.** `/api/platform` was fetched
+  during SSR and the result travelled in the page payload — but that payload is part of
+  the rendered HTML, so a CDN, an `swr`/`isr` route rule, a prerendered route or the
+  back-forward cache handed the next visitor whatever brand was current when the page was
+  *rendered*. A tenant who changed their logo had to wait out a cache they could not see.
+
+  The client now re-requests **at every app start**, in the background, without blocking
+  boot: the payload's brand is already painted, this only corrects it. `useHead` is
+  reactive rather than a snapshot taken during setup, so a brand that moved repaints as
+  soon as it lands; a failed refresh keeps whatever is on screen. A host that wants only
+  the one request overrides `app/plugins/dynamic-platform.ts`, as it can any layer file.
+
+- **An image column that used `->image()` could not be edited.** Not a frontend fault, but
+  the API made it near-impossible to get right: `->image($key)` hangs a thumbnail *beside*
+  a text cell, so `->editable()` on such a column gives a text box over the URL and a
+  thumbnail that ignores clicks — the upload editor dispatches on `display_type`, which
+  never became `"image"`. The backend gains `TableColumn::imageCell()` (v1.9.2); §3.6 and
+  the wiki now name the trap instead of leaving it to be rediscovered.
+
+---
+
 ## [1.9.1] — 2026-09-16
 
 **Patch.** One addition, one removal. Pairs with `ariya-tech/dynamic-ui` **v1.9.1**.

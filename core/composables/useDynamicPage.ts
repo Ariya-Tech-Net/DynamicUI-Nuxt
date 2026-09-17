@@ -52,6 +52,7 @@ export const useDynamicPage = () => {
 		isLoading: true,
 		notFound: false,
 		error: null,
+		status: null,
 	});
 
 	let lastResolveUrl = "";
@@ -79,6 +80,7 @@ export const useDynamicPage = () => {
 		state.value.isLoading = true;
 		state.value.notFound = false;
 		state.value.error = null;
+		state.value.status = null;
 
 		try {
 			const response = (await http(resolveUrl, {
@@ -100,7 +102,10 @@ export const useDynamicPage = () => {
 			page.value = resolved;
 			return resolved;
 		} catch (error) {
-			if (statusOf(error) === 404) {
+			const status = statusOf(error);
+			state.value.status = status;
+
+			if (status === 404) {
 				page.value = null;
 				state.value.notFound = true;
 				return null;
