@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type Ref } from "vue";
-import { useState } from "#app";
+import { useNuxtApp, useRuntimeConfig, useState } from "#app";
 import { platformIcon, platformFavicon, platformThemeColor } from "@ariyatech/dynamic-ui";
 import type { DynamicPlatform, DynamicTheme } from "@ariyatech/dynamic-ui";
 import { useDark } from "./useDark";
@@ -36,14 +36,49 @@ export interface UsePlatform {
 	theme: ComputedRef<DynamicTheme | null>;
 	/** The brand colour for the current mode, as a hex — for a non-CSS sink. */
 	themeColor: ComputedRef<string | null>;
+	/**
+	 * Re-request the platform endpoint and repaint.
+	 *
+	 * For a response that carried `refresh: "platform"` (§15) — an admin who
+	 * just saved the theme should see the new brand without reloading, and the
+	 * head injection is reactive, so replacing the state is all it takes.
+	 *
+	 * Fails open like the plugin does: a failed refresh keeps whatever brand is
+	 * already on screen rather than blanking a working one.
+	 */
+	refresh: () => Promise<void>;
 }
 
 export const usePlatform = (): UsePlatform => {
 	const platform = useState<DynamicPlatform | null>("dui-platform", () => null);
 	const { isDark } = useDark();
 
+	const refresh = async (): Promise<void> => {
+		const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
+		const url = cfg.platformUrl || "/api/platform";
+		const nuxtApp = useNuxtApp();
+		const hostHttp = (nuxtApp as any).$dynamicUiHttp as
+			| ((u: string, o?: any) => Promise<any>)
+			| undefined;
+
+		try {
+			const response = hostHttp
+				? await hostHttp(url)
+				: await $fetch(url, {
+						baseURL: /^https?:\/\//.test(url) ? undefined : cfg.apiBase || undefined,
+					});
+			// Envelope or bare object, matching what the plugin accepts.
+			const fresh = (response as any)?.platform ?? (response as any) ?? null;
+			if (fresh) platform.value = fresh;
+		}
+		catch {
+			// Fails open — see the docblock. A brand already painted stays.
+		}
+	};
+
 	return {
 		platform,
+		refresh,
 		name: computed(() => platform.value?.name || null),
 		icon: computed(() => platformIcon(platform.value, isDark.value)),
 		favicon: computed(() => platformFavicon(platform.value, isDark.value)),

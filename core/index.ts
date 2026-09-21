@@ -193,11 +193,16 @@ export { iconImageSrc, iconLucideName } from "./utils/iconSource";
 // Server-driven brand (§11): turns the platform payload's hex colours into the
 // `--dui-*` hooks `assets/css/_theme.css` reads. Only validated shades are emitted,
 // so an absent or malformed colour falls through to the built-in palette.
+// A response's "re-fetch this afterwards" flag (§15) — the brand after a theme
+// save, the sidebar after a permission change.
+export { refreshTargets, wantsRefresh } from "./utils/appRefresh";
+export type { AppRefreshTarget } from "./utils/appRefresh";
 export { hexToChannels, themeCss, themeCssVars } from "./utils/brandTheme";
 export type { ThemeTier } from "./utils/brandTheme";
 // The shipped presets, and the `panel` default the layer paints into the
 // `--dui-default-*` tier when a platform response carries no colours (§11.8).
-export { DEFAULT_PANEL_THEME, THEME_PRESETS, themePreset, themePresetNames } from "./utils/themePresets";
+export { DEFAULT_PANEL_THEME, THEME_PRESETS, themePreset, themePresetNames, themePresetOptions } from "./utils/themePresets";
+export type { ThemePreset } from "./utils/themePresets";
 // Which logo/favicon/theme-colour applies in the current colour scheme (§11).
 // One place, so the sidebar, the head injection and a host's own header agree.
 export { platformFavicon, platformIcon, platformThemeColor } from "./utils/platformBrand";

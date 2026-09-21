@@ -67,6 +67,9 @@ export default <Config>{
     "border-primary",
     "border-primary-light",
     "border-primary-dark",
+    "bg-secondary",
+    "text-secondary",
+    "border-secondary",
     "bg-blue-500/50",
     "bg-green-500/50",
     "bg-yellow-500/50",
@@ -93,6 +96,16 @@ export default <Config>{
           700: "#BE9130",
           800: "#957024",
           900: "#75581C",
+        },
+        // The accent, same mechanism. No numeric ramp: a secondary colour is
+        // used as one tone, and inventing nine shades of it would be nine more
+        // literals to keep in step with a palette the server owns.
+        //
+        // `--c-secondary` falls back to `--c-primary` in _theme.css, so
+        // `bg-secondary` on an app that never set one is simply the brand rather
+        // than an arbitrary second hue.
+        secondary: {
+          DEFAULT: "rgb(var(--c-secondary) / <alpha-value>)",
         },
       },
       animation: {

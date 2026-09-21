@@ -64,6 +64,13 @@
     --svg-primary: var(--dui-svg-primary, var(--dui-default-svg-primary, #e5b84a));
     --color-primary: var(--dui-color-primary, var(--dui-default-color-primary, #e5b84a));
     --color-primary-light: var(--dui-color-primary-light, var(--dui-default-color-primary-light, #f3d485));
+
+    /* The ACCENT. Same three tiers as the primary above. Its built-in fallback
+       is the primary's own channels, not a second hardcoded hue: an app that
+       has never set a secondary should look monochrome-branded rather than
+       sprouting an arbitrary teal next to its logo. */
+    --c-secondary: var(--dui-secondary, var(--dui-default-secondary, var(--c-primary)));
+    --color-secondary: var(--dui-color-secondary, var(--dui-default-color-secondary, var(--color-primary)));
   }
 
   .dark {
@@ -75,5 +82,8 @@
     --svg-primary: var(--dui-dark-svg-primary, var(--dui-svg-primary, var(--dui-default-dark-svg-primary, var(--dui-default-svg-primary, #be9130))));
     --color-primary: var(--dui-dark-color-primary, var(--dui-color-primary, var(--dui-default-dark-color-primary, var(--dui-default-color-primary, #e5b84a))));
     --color-primary-light: var(--dui-dark-color-primary-light, var(--dui-color-primary-light, var(--dui-default-dark-color-primary-light, var(--dui-default-color-primary-light, #f3d485))));
+
+    --c-secondary: var(--dui-dark-secondary, var(--dui-secondary, var(--dui-default-dark-secondary, var(--dui-default-secondary, var(--c-primary)))));
+    --color-secondary: var(--dui-dark-color-secondary, var(--dui-color-secondary, var(--dui-default-dark-color-secondary, var(--dui-default-color-secondary, var(--color-primary)))));
   }
 }

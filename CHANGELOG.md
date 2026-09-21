@@ -12,6 +12,51 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.11.0] — 2026-09-22
+
+**Minor.** A fourth theme colour, ten named presets, and acting on a response's
+`refresh` flag. Pairs with `ariya-tech/dynamic-ui` **v1.11.0**.
+
+### Added
+
+- **`secondary` — a fourth themed colour** (§11.4). New `--dui-secondary` /
+  `--dui-color-secondary` hooks, the same three-tier chain as the primary, wired into
+  `--c-secondary` and registered with Tailwind so `bg-secondary`, `text-secondary` and
+  `border-secondary` work.
+
+  Its built-in fallback is the PRIMARY's own channels, not a second hardcoded hue: an app
+  that has never set an accent should look monochrome-branded rather than sprouting an
+  arbitrary teal next to its logo. No numeric ramp — a secondary is used as one tone, and
+  nine shades of it would be nine more literals to keep in step with a palette the server
+  owns.
+
+- **Ten named theme presets** (§11.8), each setting all four colours in both modes.
+  `themePresetOptions()` returns `{ value, label, swatch }` per preset, where `swatch` is
+  the four hexes — so a picker can show the palette and not just its name. The eight
+  1.10.0 slugs are unchanged; `light-blue` and `crimson` are new.
+
+- **Acting on a response's `refresh` flag** (§15). `refreshTargets(response)` /
+  `wantsRefresh(response, target)` read it, and `usePlatform().refresh()` re-requests the
+  brand and repaints — the head injection is reactive, so replacing the state is all it
+  takes.
+
+  The layer honours the flag in `plugins/dynamic-ui.ts`, which wraps the HTTP adapter:
+  that is the one place every library request passes through whatever adapter the host
+  supplied, so it is honoured once rather than in each caller. Targets apply
+  narrowest-first with `app` LAST, because a full reload discards everything in flight
+  including the other refreshes.
+
+  It runs inside `nuxtApp.runWithContext()`. This fires after an `await` on the request,
+  so no component instance is current and no Nuxt context is on the stack — the
+  `useNuxtApp()` that `useState` reaches for would throw `[nuxt] instance unavailable`, on
+  exactly the successful save the feature exists for. Same class of bug as the 401 handler.
+
+  `session` is announced rather than performed: the session lives in the host's own auth
+  store, so the layer dispatches a `dui:refresh-session` window event. Doing nothing
+  silently would make the flag look supported when it is not.
+
+---
+
 ## [1.10.0] — 2026-09-21
 
 **Minor.** Server-composed dashboards, a shared error page, and a real dark-mode brand.

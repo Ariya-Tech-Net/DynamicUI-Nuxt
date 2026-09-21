@@ -53,6 +53,10 @@ const SHADE_HOOKS: Record<keyof DynamicThemeShades, { channels: string; hex: str
 	// The stylesheet reads no `--dui-color-primary-dark`, so the dark shade feeds only
 	// the channel hook. Inventing a hex hook here would define a variable nothing reads.
 	primaryDark: { channels: "primary-dark", hex: [] },
+	// The accent. It gets a hex twin because the places a secondary colour
+	// actually lands — an inline SVG fill, a chart series — want a colour rather
+	// than channels, which is the same reason `primary` has one.
+	secondary: { channels: "secondary", hex: ["color-secondary"] },
 };
 
 function collect(

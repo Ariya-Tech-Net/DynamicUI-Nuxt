@@ -16,6 +16,14 @@ export interface DynamicThemeShades {
 	primary?: string | null;
 	primaryLight?: string | null;
 	primaryDark?: string | null;
+	/**
+	 * The accent beside the brand — a secondary action, a chart's second series.
+	 *
+	 * Feeds `--dui-secondary` / `--dui-color-secondary`, which `_theme.css`
+	 * chains into `--c-secondary` exactly as it does the primary, so Tailwind's
+	 * `bg-secondary/10` works the same way.
+	 */
+	secondary?: string | null;
 }
 
 export interface DynamicTheme extends DynamicThemeShades {

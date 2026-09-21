@@ -1,5 +1,6 @@
-import { defineNuxtPlugin, navigateTo, useRouter, useRuntimeConfig } from "#app";
-import { createDynamicUI, formatDate } from "@ariyatech/dynamic-ui";
+import { defineNuxtPlugin, navigateTo, reloadNuxtApp, useRouter, useRuntimeConfig } from "#app";
+import { createDynamicUI, formatDate, refreshTargets } from "@ariyatech/dynamic-ui";
+import { usePlatform } from "../composables/usePlatform";
 import type { DynamicUiHttp } from "@ariyatech/dynamic-ui";
 import { xhrUpload } from "@ariyatech/dynamic-ui/utils/xhrUpload";
 
@@ -28,6 +29,43 @@ import { xhrUpload } from "@ariyatech/dynamic-ui/utils/xhrUpload";
  * against `runtimeConfig.public.dynamicUi.apiBase`, which is enough for public
  * (unauthenticated) forms.
  */
+/**
+ * Act on a response's `refresh` flag (§15).
+ *
+ * Ordered narrowest-first and `app` LAST, because a full reload discards
+ * everything in flight — including the other refreshes, if they were still
+ * running. When a response asks for both, the narrow one has already happened
+ * by the time the page goes.
+ */
+async function applyRefresh(nuxtApp: any, response: unknown): Promise<void> {
+  const targets = refreshTargets(response);
+  if (!targets.length || import.meta.server) return;
+
+  // EVERY Nuxt call below goes through runWithContext, because this runs after
+  // an `await` on the request: no component instance is current and no Nuxt
+  // context is on the stack, so the `useNuxtApp()` that `useState` and
+  // `useRuntimeConfig` reach for would throw `[nuxt] instance unavailable`.
+  // Same failure the 401 handler had (see the host CLAUDE.md), and it would
+  // land here on exactly the successful save this feature exists for.
+  await nuxtApp.runWithContext(async () => {
+    if (targets.includes("platform")) {
+      await usePlatform().refresh();
+    }
+
+    if (targets.includes("session")) {
+      // The session lives in the HOST's auth store, which this layer cannot
+      // reach — so it is announced rather than performed, and a host that has
+      // a session to refresh listens for it. Doing nothing silently would make
+      // the flag look supported when it is not.
+      (globalThis as any).dispatchEvent?.(new CustomEvent("dui:refresh-session"));
+    }
+
+    if (targets.includes("app")) {
+      reloadNuxtApp({ persistState: false });
+    }
+  });
+}
+
 export default defineNuxtPlugin({
   name: "dynamic-ui",
 
@@ -74,9 +112,22 @@ export default defineNuxtPlugin({
 
     nuxtApp.vueApp.use(
       createDynamicUI({
-        http: (url, o = {}) => {
+        http: async (url, o = {}) => {
           const hostHttp = (nuxtApp as any).$dynamicUiHttp as DynamicUiHttp | undefined;
-          return (hostHttp ?? fallbackHttp)(url, o);
+          const response = await (hostHttp ?? fallbackHttp)(url, o);
+
+          // §15: a response may ask for something OUTSIDE this screen to be
+          // re-fetched — the brand after a theme save, the sidebar after a
+          // permission change. This is the one place every library request
+          // passes through whatever adapter the host supplied, which is why the
+          // flag is honoured here rather than in each caller.
+          //
+          // Awaited but never allowed to fail the request: the mutation already
+          // succeeded, and turning a failed repaint into a failed save would be
+          // a strictly worse outcome than a stale logo.
+          void applyRefresh(nuxtApp, response);
+
+          return response;
         },
 
         config: {
