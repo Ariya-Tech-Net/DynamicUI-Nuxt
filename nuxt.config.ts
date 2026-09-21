@@ -95,6 +95,16 @@ export default defineNuxtConfig({
          */
         platformUrl:
           process.env.NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL || "/api/platform",
+        /**
+         * The preset painted into the `--dui-default-*` tier when the platform
+         * response carries no colours (§11.8). `""` paints none, leaving the
+         * library's legacy palette.
+         *
+         * A separate TIER, not a default value for the brand: it sits below
+         * `--dui-*` in the stylesheet's chain, so it can never outrank a host's
+         * own `brand.css` or a tenant's payload. See assets/css/_theme.css.
+         */
+        defaultTheme: process.env.NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME ?? "panel",
         /** Empty → MapPicker/MapView fall back to the keyless Leaflet/OSM components. */
         googleMapsApiKey: process.env.NUXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
         /** Default map centre, "lat,lng". */

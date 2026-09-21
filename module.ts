@@ -85,6 +85,14 @@ const DYNAMIC_UI_ENV_KEYS: DynamicUiEnvKey[] = [
 			"branding (§11) is fetched from /api/platform; a miss leaves the built-in palette and app name.",
 	},
 	{
+		env: "NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME",
+		key: "defaultTheme",
+		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME",
+		fallback: "panel",
+		effect:
+			"an unbranded tenant gets the `panel` preset in the --dui-default-* tier (§11.8). Set another preset name to change it, or \"\" to paint none and keep the library's legacy palette.",
+	},
+	{
 		env: "NUXT_PUBLIC_GOOGLE_MAPS_API_KEY",
 		key: "googleMapsApiKey",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY",

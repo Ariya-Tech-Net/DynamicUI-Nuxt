@@ -47,6 +47,20 @@ one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
   `linkAction`), not from a URL on the column. `linkAddress` is a separate feature — a
   cell's own text linking to a related entity, and the `toggle` cell's POST target — so
   don't reach for it to make a row navigable. `NUXT_INTEGRATION.md` §3.3.
+- **Declare every bare import in `package.json`.** The package is normally installed as a
+  git dependency, which puts it UNDER the host's `node_modules` root — so an undeclared
+  import quietly resolves to the host's copy and the gap is invisible. Link it from a
+  folder outside the host tree (the ordinary way to develop against an app) and the build
+  fails, sometimes in a place that names nothing useful: a missing `@jd1378/tailwindcss-rtl`
+  dies inside `tailwind.config.ts`, and a missing `vue-multiselect` dies on a CSS
+  `@import`. Two were found this way in 1.10.0. When testing a link, `pnpm install` inside
+  this package too; Vite dedupes `vue` across the link, so its duplicate copy is not bundled.
+- **The brand hooks are THREE tiers, not two** (`assets/css/_theme.css`): `--dui-*` (the
+  tenant's brand or the host's CSS) → `--dui-default-*` (the package's default panel theme)
+  → the literal built-in. Anything the PACKAGE paints by default goes in the middle tier.
+  Writing it into `--dui-*` puts the plugin's injected `<style>` in a specificity tie with
+  every host's own `brand.css`, later in document order, and silently re-colours apps that
+  have been branded for years.
 - **Only the `vibrant` theme is active** (the sole import in `assets/css/main.css`). Don't
   assume other theme files apply.
 - **Watch for JS built-ins on scalars.** `String.prototype.link` exists on every string,

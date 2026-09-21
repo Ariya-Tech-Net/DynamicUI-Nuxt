@@ -92,6 +92,29 @@ export { default as DynamicShowComponent } from "./components/show/DynamicShowCo
 export { default as DynamicPageComponent } from "./components/page/DynamicPageComponent.vue";
 export { default as DynamicHtmlPage } from "./components/page/DynamicHtmlPage.vue";
 
+// --- Dashboard components (§12) ---
+// A server-composed dashboard: KPI tiles plus a 12-column widget grid of charts,
+// leaderboards, static tables, calendars and server markup. Every chart is plain
+// SVG/CSS — there is no charting dependency to install. `DynamicDashboardComponent`
+// is the one a host renders; the rest are exported for a host that lays out its own
+// dashboard but wants the same tiles and plots.
+export { default as DynamicDashboardComponent } from "./components/dashboard/DynamicDashboardComponent.vue";
+export { default as DashboardStatCard } from "./components/dashboard/DashboardStatCard.vue";
+export { default as DashboardWidgetCard } from "./components/dashboard/DashboardWidgetCard.vue";
+export { default as DashboardWidgetComponent } from "./components/dashboard/DashboardWidgetComponent.vue";
+export { default as DashboardList } from "./components/dashboard/DashboardList.vue";
+export { default as DashboardCalendar } from "./components/dashboard/DashboardCalendar.vue";
+export { default as DashboardChart } from "./components/dashboard/charts/DashboardChart.vue";
+export { default as DashboardLineChart } from "./components/dashboard/charts/DashboardLineChart.vue";
+export { default as DashboardBarChart } from "./components/dashboard/charts/DashboardBarChart.vue";
+export { default as DashboardArcChart } from "./components/dashboard/charts/DashboardArcChart.vue";
+
+// --- Error page (§13) ---
+// The branded 404 / 403 / 401 / 5xx screen. Presentational only: it emits
+// `action` and lets the HOST redirect, because only the host knows where its
+// login lives and which cookie holds that portal's token.
+export { default as DynamicErrorPage } from "./components/page/DynamicErrorPage.vue";
+
 // --- Shared base components ---
 export { default as BaseBadge } from "./components/base/BaseBadge.vue";
 export { default as BaseDivider } from "./components/base/BaseDivider.vue";
@@ -171,6 +194,27 @@ export { iconImageSrc, iconLucideName } from "./utils/iconSource";
 // `--dui-*` hooks `assets/css/_theme.css` reads. Only validated shades are emitted,
 // so an absent or malformed colour falls through to the built-in palette.
 export { hexToChannels, themeCss, themeCssVars } from "./utils/brandTheme";
+export type { ThemeTier } from "./utils/brandTheme";
+// The shipped presets, and the `panel` default the layer paints into the
+// `--dui-default-*` tier when a platform response carries no colours (§11.8).
+export { DEFAULT_PANEL_THEME, THEME_PRESETS, themePreset, themePresetNames } from "./utils/themePresets";
+// Which logo/favicon/theme-colour applies in the current colour scheme (§11).
+// One place, so the sidebar, the head injection and a host's own header agree.
+export { platformFavicon, platformIcon, platformThemeColor } from "./utils/platformBrand";
+// Chart maths, for a host drawing its own plots against the §12 payload.
+export {
+	alignSeries,
+	arcSlices,
+	areaPath,
+	CHART_PALETTE,
+	chartColor,
+	colorAt,
+	formatValue,
+	plotPoints,
+	smoothPath,
+	valueBounds,
+} from "./utils/chartGeometry";
+export type { ArcSlice, PlotPoint, ValueBounds } from "./utils/chartGeometry";
 // The open tab of a show page / tabbed form, carried in the URL hash — so a
 // reload comes back to it and "Edit" opens the same tab (§6, §7).
 export { initialTabKey, readTabHash, withTabHash, writeTabHash } from "./utils/tabHash";
@@ -209,6 +253,7 @@ export * from "./types/SearchableTable";
 export * from "./types/DynamicShow";
 export * from "./types/DynamicTree";
 export * from "./types/DynamicPage";
+export * from "./types/DynamicDashboard";
 export * from "./types/DynamicSidebar";
 export * from "./types/DynamicPlatform";
 export * from "./types/AvailableLanguage";

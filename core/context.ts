@@ -45,6 +45,16 @@ export interface DynamicUiConfig {
 	mapQuery?: string;
 	/** Forces AppSplash to render the ariya-tech logo, ignoring its `logo` prop. */
 	forceAriyaLogo?: boolean;
+	/**
+	 * BCP-47 tag for number formatting — `"ar"`, `"en-GB"`.
+	 *
+	 * Supplied rather than left to `toLocaleString()`'s default because that
+	 * default is the ENVIRONMENT's, and the server's environment is not the
+	 * browser's: a dashboard figure renders "1,240" on one side and "١٬٢٤٠" on the
+	 * other, which Vue reports as a hydration mismatch on the most prominent
+	 * number on the page. The Nuxt layer fills this from the active i18n locale.
+	 */
+	locale?: string;
 }
 
 /**

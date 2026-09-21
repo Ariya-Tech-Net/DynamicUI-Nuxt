@@ -1,0 +1,204 @@
+<script setup lang="ts">
+/**
+ * The branded error screen — 404, 403, 401/419, 500, offline
+ * (NUXT_INTEGRATION.md §13).
+ *
+ * Every app in this family was writing this page again, and every one of them
+ * wrote it slightly differently: different copy, a hard-coded brand colour, and
+ * usually no distinction between the four statuses that need four different
+ * things from the reader. So it lives here, themed off the `--dui-*` hooks like
+ * everything else, with the copy going through `tr()` so a host translates it by
+ * defining keys rather than by forking the component.
+ *
+ * ── What it deliberately does NOT do ────────────────────────────────────────
+ * It does not redirect, does not clear a cookie, and does not know where the
+ * host's login lives. A 401 here renders a "sign in" button and emits
+ * `action` — the host decides what that means, because only the host knows
+ * which of its portals the browser is on and which cookie holds that portal's
+ * token. That split is the same one §10 draws for a failed resolve: this side
+ * reports the status faithfully, the host acts on it.
+ *
+ * ── Why it takes no layout ──────────────────────────────────────────────────
+ * A fatal error can come FROM the layout — a malformed sidebar payload is the
+ * classic one — and an error page that re-mounts the thing that just threw
+ * renders a blank screen instead of the message. So this is a full-height
+ * standalone surface, and a host that wants chrome around it wraps it itself.
+ */
+import { computed } from "vue";
+import LucideIcon from "../base/LucideIcon.vue";
+import { iconImageSrc } from "../../utils/iconSource";
+import { useDynamicUi } from "../../context";
+
+const props = withDefaults(
+	defineProps<{
+		/** The HTTP status. Anything unrecognised is treated as a generic failure. */
+		status?: number | string;
+		/** Overrides the built-in heading for this status. */
+		title?: string;
+		/** Overrides the built-in body copy. */
+		message?: string;
+		/** The platform logo, shown above the code. */
+		logo?: string;
+		/** Where "go home" points. Emitted with the `home` action. */
+		home?: string;
+		/** Hide the retry button on a 5xx (e.g. when the host knows it is fatal). */
+		allowRetry?: boolean;
+		/**
+		 * Technical detail — a stack, a request id. Rendered in a collapsed block,
+		 * and ONLY when the host passes it: this is a page an end user sees, and a
+		 * framework stack trace on it is both noise and an information leak.
+		 */
+		details?: string;
+	}>(),
+	{ allowRetry: true, home: "/" },
+);
+
+const emit = defineEmits<{
+	/**
+	 * A button was pressed. `home` / `retry` / `login` — the host decides what
+	 * each one does, for the reasons in the header comment.
+	 */
+	(e: "action", action: "home" | "retry" | "login"): void;
+}>();
+
+const { tr } = useDynamicUi();
+
+const code = computed(() => Number(props.status) || 500);
+
+/**
+ * The four cases that need different copy AND a different action.
+ *
+ * 403 is NOT grouped with 401, and that is the distinction most hand-written
+ * error pages miss: on a 401 the caller is unknown and a login form is the
+ * answer, while on a 403 the caller is known and merely lacks a permission — so
+ * sending them to a login form they are already past just loops them through it.
+ */
+const kind = computed<"notFound" | "forbidden" | "unauthenticated" | "offline" | "server">(() => {
+	if (code.value === 404 || code.value === 410) return "notFound";
+	if (code.value === 403) return "forbidden";
+	if (code.value === 401 || code.value === 419) return "unauthenticated";
+	// 502/503/504 are "the backend is not answering", which is a different thing
+	// to tell someone than "the app broke": one is worth retrying in ten seconds.
+	if ([502, 503, 504].includes(code.value)) return "offline";
+	return "server";
+});
+
+const COPY = {
+	notFound: {
+		icon: "FileQuestion",
+		title: ["ui.error.not_found_title", "Page not found"],
+		message: [
+			"ui.error.not_found_message",
+			"The page you are looking for does not exist, or it has been moved.",
+		],
+	},
+	forbidden: {
+		icon: "ShieldX",
+		title: ["ui.error.forbidden_title", "You do not have access"],
+		message: [
+			"ui.error.forbidden_message",
+			"Your account does not have permission to view this page. Ask an administrator if you think this is a mistake.",
+		],
+	},
+	unauthenticated: {
+		icon: "LogIn",
+		title: ["ui.error.session_expired_title", "Your session has expired"],
+		message: ["ui.error.session_expired_message", "Please sign in again to continue."],
+	},
+	offline: {
+		icon: "CloudOff",
+		title: ["ui.error.offline_title", "Service unavailable"],
+		message: [
+			"ui.error.offline_message",
+			"We could not reach the server. This is usually temporary — try again in a moment.",
+		],
+	},
+	server: {
+		icon: "TriangleAlert",
+		title: ["ui.error.generic_title", "Something went wrong"],
+		message: [
+			"ui.error.generic_message",
+			"An unexpected error occurred. Try again, or go back to a page you know works.",
+		],
+	},
+} as const;
+
+const copy = computed(() => COPY[kind.value]);
+
+const heading = computed(() => props.title || tr(copy.value.title[0], copy.value.title[1]));
+const body = computed(() => props.message || tr(copy.value.message[0], copy.value.message[1]));
+
+const logoSrc = computed(() => iconImageSrc(props.logo));
+
+/** A 4xx is not worth retrying — the same request will fail the same way. */
+const canRetry = computed(() => props.allowRetry && code.value >= 500);
+</script>
+
+<template>
+  <main class="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 dark:bg-gray-900">
+    <div class="w-full max-w-md text-center">
+      <img
+        v-if="logoSrc"
+        :src="logoSrc"
+        alt=""
+        class="mx-auto mb-8 h-12 w-auto object-contain">
+
+      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
+        <LucideIcon
+          :name="copy.icon"
+          icon-classes="text-primary"
+          class="h-8 w-8" />
+      </span>
+
+      <p class="mt-6 text-6xl font-black tracking-tight text-primary">
+        {{ code }}
+      </p>
+
+      <h1 class="mt-3 text-xl font-semibold text-gray-900 dark:text-gray-100">
+        {{ heading }}
+      </h1>
+
+      <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+        {{ body }}
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button
+          v-if="kind === 'unauthenticated'"
+          type="button"
+          class="ui-btn ui-btn--primary"
+          @click="emit('action', 'login')">
+          {{ tr("ui.error.sign_in", "Sign in") }}
+        </button>
+
+        <button
+          v-else
+          type="button"
+          class="ui-btn ui-btn--primary"
+          @click="emit('action', 'home')">
+          {{ tr("ui.error.go_home", "Go to the home page") }}
+        </button>
+
+        <button
+          v-if="canRetry"
+          type="button"
+          class="ui-btn ui-btn--secondary"
+          @click="emit('action', 'retry')">
+          {{ tr("ui.error.retry", "Try again") }}
+        </button>
+      </div>
+
+      <!-- Collapsed, and only when the host opted in — see the `details` prop. -->
+      <details
+        v-if="details"
+        class="mt-8 text-start">
+        <summary class="cursor-pointer text-xs font-medium text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+          {{ tr("ui.error.details", "Technical details") }}
+        </summary>
+        <pre class="mt-2 max-h-48 overflow-auto rounded-lg bg-gray-100 p-3 text-start text-[11px] leading-relaxed text-gray-600 dark:bg-white/5 dark:text-gray-400">{{ details }}</pre>
+      </details>
+
+      <slot />
+    </div>
+  </main>
+</template>

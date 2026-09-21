@@ -39,6 +39,7 @@ import PageTitle from "../table/PageTitle.vue";
 import LucideIcon from "../base/LucideIcon.vue";
 import BaseErrorMessage from "../base/BaseErrorMessage.vue";
 import DynamicHtmlPage from "./DynamicHtmlPage.vue";
+import DynamicDashboardComponent from "../dashboard/DynamicDashboardComponent.vue";
 
 const props = withDefaults(
 	defineProps<{
@@ -291,6 +292,17 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
             v-bind="slotProps" />
         </template>
       </DynamicFormComponent>
+
+      <!-- dashboard -->
+      <!-- `reload` is passed straight through: a dashboard that polls
+           (§12, `refreshInterval`) re-resolves the WHOLE descriptor rather than
+           re-fetching a data endpoint of its own, because the figures ARE the
+           descriptor here — the same reason a show action refreshes the page
+           instead of one field. -->
+      <DynamicDashboardComponent
+        v-else-if="page.type === 'dashboard'"
+        :dashboard="page.schema"
+        :reload="reload" />
 
       <!-- tabbed_form -->
       <DynamicTabbedFormComponent

@@ -36,6 +36,7 @@ integrations (HTTP, i18n, toasts, navigation) through **dependency injection**.
 5. [Dynamic tables](#5-dynamic-tables)
 6. [Show pages](#6-show-pages)
 7. [Dynamic pages](#7-dynamic-pages)
+7b. [Dashboards](#7b-dashboards)
 8. [The panel shell & page header](#8-the-panel-shell--page-header)
 9. [Notifications & push (FCM)](#9-notifications--push-fcm)
 10. [Maps](#10-maps)
@@ -191,6 +192,7 @@ runtimeConfig: {
       apiBase: "",                          // fallback $fetch base URL
       pageResolveUrl: "/api/dynamic-page",  // the §10 catch-all's resolver
       platformUrl: "/api/platform",         // branding, public (§11)
+      defaultTheme: "panel",                // preset painted when no brand is sent (§11.8)
       googleMapsApiKey: "",                 // empty → the keyless Leaflet/OSM map components
       mapQuery: "33.5,36.2",                // default map centre, "lat,lng"
       forceAriyaLogo: false,                // staging splash, from NUXT_IS_PREVIEW_MODE
@@ -216,12 +218,13 @@ is the only one that can still move the value in an **already-built** app.
 | `NUXT_PUBLIC_DYNAMIC_UI_API_BASE` | *(same)* | relative paths go to the Nuxt origin — fine only with a host `$dynamicUiHttp` or a proxy |
 | `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` | *(same)* | `/api/dynamic-page` |
 | `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL` | *(same)* | `/api/platform` |
+| `NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME` | *(same)* | `panel` — an unbranded tenant gets that preset in the `--dui-default-*` tier; `""` paints none |
 | `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY` | maps fall back to keyless Leaflet/OSM |
 | `NUXT_PUBLIC_MAP_QUERY` | `NUXT_PUBLIC_DYNAMIC_UI_MAP_QUERY` | no configured map centre |
 | `NUXT_IS_PREVIEW_MODE` | `NUXT_PUBLIC_DYNAMIC_UI_FORCE_ARIYA_LOGO` | the splash uses the host logo — a staging build looks like production |
 
 > **The layer warns about each one it finds unset**, once, at dev/build start
-> (`WARN [dynamic-ui] N of 6 env keys are not set`), naming the key and what the app
+> (`WARN [dynamic-ui] N of 7 env keys are not set`), naming the key and what the app
 > does without it. Every key has a fallback, so an unset one is otherwise invisible
 > until the feature it feeds silently does nothing. A value supplied any other way —
 > either env name, or `runtimeConfig.public.dynamicUi` in your own `nuxt.config.ts` —
@@ -1101,6 +1104,45 @@ renderer. Pass it a descriptor you fetched however you like.
 
 ---
 
+## 7b. Dashboards
+
+A `dashboard` dynamic page (or a host-routed `{ "dashboard": … }` response) renders
+KPI tiles plus a 12-column widget grid, entirely from the backend's description. The
+full contract is [`NUXT_INTEGRATION.md` §12](./NUXT_INTEGRATION.md#12-dashboards-dynamicdashboard).
+
+```vue
+<DynamicDashboardComponent :dashboard="schema" :reload="reload" />
+```
+
+A §10 `dashboard` page needs nothing — `DynamicPageComponent` wires it, `reload`
+included, so polling works out of the box.
+
+Five widget types — `chart`, `list`, `table`, `html`, `calendar` — and eight chart
+kinds: line, area, bar, stacked bar, horizontal bar, donut, pie, radial.
+
+**There is no charting dependency.** Every plot is plain SVG and CSS. That is also
+why the kind list is closed: a backend can only ask for a shape the panel can draw,
+rather than naming one and having the widget silently vanish. If you need something
+else, the maths is exported (`plotPoints`, `smoothPath`, `arcSlices`, …) and an
+`html` widget will render whatever you draw yourself.
+
+Three things to know before you build one:
+
+- **`width` is a fraction** (`half`, `two_thirds`, …), not a column count — the grid
+  is 12 columns on desktop and 1 on mobile, and the backend cannot see which.
+- **A `null` in a series is a gap, not a zero.** The line breaks across it, and a
+  series with any gap gets no area fill: closing the shape across a gap would fill
+  under data that does not exist.
+- **`refreshInterval` pauses while the tab is hidden** and fires once on focus, so a
+  dashboard left open overnight is current the moment it is looked at again.
+
+A `table` widget carries a §6.2 `ShowTableSection` **verbatim** and is rendered by
+the show page's own table component — so badge columns, money cells, image cells,
+row tints and remote sorting behave identically on both screens. For a table that
+filters and pages, link to a `table` dynamic page instead of embedding it.
+
+---
+
 ## 8. The panel shell & page header
 
 Beyond the auto-imported `Dui*` components (§2.6), `PageTitle` is the standard
@@ -1252,6 +1294,17 @@ Named `…Component` because `DynamicTree` is the schema **type**, same as
 
 **Show components:** `DynamicShowComponent`.
 
+**Dashboard components (§12):** `DynamicDashboardComponent` — the one a host
+renders — plus `DashboardStatCard`, `DashboardWidgetCard`,
+`DashboardWidgetComponent`, `DashboardList`, `DashboardCalendar`,
+`DashboardChart`, `DashboardLineChart`, `DashboardBarChart`, `DashboardArcChart`
+for a host laying out its own dashboard. Every chart is plain SVG/CSS — there is
+no charting dependency.
+
+**Error page (§13):** `DynamicErrorPage` — the branded 404/403/401/5xx screen. It
+emits `action` (`"home"` | `"retry"` | `"login"`) and never redirects itself;
+only the host knows where its login lives.
+
 **Base components:** `BaseBadge`, `BaseDivider`, `BaseErrorMessage`, `BaseModal`,
 `LucideIcon`, `DynamicCell` (the shared `display_type` renderer used by rows, cards
 and tree nodes), `StarRating` (gold stars out of `max` — shared by the rating input,
@@ -1261,6 +1314,11 @@ the `rating` cell and the `rating` show field).
 `MapTracker`.
 
 **Notification components:** `NotificationList`, `NotificationsBell`.
+
+**Nuxt-tier composables (auto-imported):** `useDark`, `usePlatform` — the
+resolved platform brand (`name`, `icon`, `favicon`, `theme`, `themeColor`) with
+the light/dark variants already picked. It reads the plugin's state and never
+re-requests.
 
 **Composables:** `useDynamicForm`, `useFormDataConverter`, `useTableData`,
 `useDynamicShow` (+ `SHOW_ACTION`), `useTableExport`, `useInputValidator`,
@@ -1272,7 +1330,12 @@ the `rating` cell and the `rating` show field).
 `isExternalNotificationLink`; cell helpers `badgeStyle`, `brParts`, `buildRowLink`,
 `getActions`, `isExternalLink`, `linkTemplate`, `toInternalPath`; tree helpers
 `buildTree`, `searchTree`, `idsToDepth`, `isAncestor`, `findNode`, `collectIds`
-(+ type `TreeSearchResult`).
+(+ type `TreeSearchResult`); brand helpers `themeCss`, `themeCssVars`,
+`hexToChannels`, `THEME_PRESETS`, `themePreset`, `themePresetNames`,
+`DEFAULT_PANEL_THEME`, `platformIcon`, `platformFavicon`, `platformThemeColor`;
+chart maths `plotPoints`, `smoothPath`, `areaPath`, `arcSlices`, `valueBounds`,
+`alignSeries`, `colorAt`, `chartColor`, `formatValue`, `CHART_PALETTE` (+ types
+`PlotPoint`, `ArcSlice`, `ValueBounds`).
 
 **Push notifications (FCM):** `enableFcm`, `getFcmTokenIfPermitted`,
 `initFcmForeground`, `registerFcmSw`, `fcmToken`, `fcmPermission`,
@@ -1284,7 +1347,9 @@ the `rating` cell and the `rating` show field).
 
 **Types:** everything in `IDynamicForm` (incl. `SelectInputOption`, `isContainer`),
 `SearchableTable` (incl. `TableColumns`, `TableColumn`, `ITableColumns`),
-`DynamicShow`, and `AvailableLanguage`.
+`DynamicShow`, `DynamicPage`, `DynamicDashboard` (incl. `DashboardStat`,
+`DashboardWidget`, `ChartKind`, `isDashboardWidget`), `DynamicPlatform`,
+`DynamicSidebar`, and `AvailableLanguage`.
 
 ### `useDynamicForm()` returns
 `dynamicFormData`, `tabbedFormData`, `formState`

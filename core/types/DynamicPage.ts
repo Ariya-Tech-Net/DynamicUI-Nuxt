@@ -21,6 +21,7 @@ import type { IDynamicFormData, ITabbedForm } from "./IDynamicForm";
 import type { DynamicShow } from "./DynamicShow";
 import type { DynamicTable } from "./SearchableTable";
 import type { DynamicTree } from "./DynamicTree";
+import type { DynamicDashboard } from "./DynamicDashboard";
 
 export type DynamicPageType =
 	| "form"
@@ -29,6 +30,7 @@ export type DynamicPageType =
 	| "table"
 	| "cards"
 	| "tree"
+	| "dashboard"
 	| "html";
 
 /** Fields every descriptor carries, whatever its type. */
@@ -127,6 +129,17 @@ export interface DynamicTreePage extends DynamicPageBase, DynamicPageRowSource {
 	schema?: DynamicTree;
 }
 
+export interface DynamicDashboardPage extends DynamicPageBase {
+	type: "dashboard";
+	/**
+	 * The §12 dashboard. It carries its own title, greeting and icon, so the
+	 * page-level chrome above is ignored for this type rather than drawn a second
+	 * time over the dashboard's own header — the same rule `form` and `show`
+	 * follow.
+	 */
+	schema: DynamicDashboard;
+}
+
 export interface DynamicHtmlPage extends DynamicPageBase {
 	type: "html";
 	/**
@@ -143,6 +156,7 @@ export type DynamicPageDescriptor =
 	| DynamicShowPage
 	| DynamicTablePage
 	| DynamicTreePage
+	| DynamicDashboardPage
 	| DynamicHtmlPage;
 
 /**
@@ -181,6 +195,7 @@ const PAGE_TYPES: DynamicPageType[] = [
 	"table",
 	"cards",
 	"tree",
+	"dashboard",
 	"html",
 ];
 

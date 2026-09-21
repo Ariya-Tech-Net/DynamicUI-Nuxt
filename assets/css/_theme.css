@@ -25,29 +25,55 @@
    unconditionally, at any specificity, in any order. Setting just `--dui-primary`
    covers dark mode too — each dark rule chains through the light hook before it
    reaches the built-in gold.
+
+   ── The `--dui-default-*` tier (1.10.0) ──────────────────────────────────────
+   There are now THREE tiers, not two, and the middle one is the default panel
+   theme (§11.8) that `plugins/dynamic-platform.ts` paints when the platform
+   endpoint sends no colours at all.
+
+     --dui-*           the brand: the platform payload, or the host's own CSS
+     --dui-default-*   the package's default panel theme
+     the literal       the legacy built-in gold
+
+   It is a separate tier precisely so it CANNOT outrank a host. Emitting the
+   default into `--dui-*` would have made the plugin's injected `<style>` compete
+   with the host's own `brand.css` at equal specificity and later document order
+   — i.e. an app that has been branded for two years would have silently turned
+   indigo on upgrade. Reading it one link further down the chain means a host or
+   a tenant that has said anything at all still wins, and the default only
+   applies where nothing else did.
+
+   Precedence, per mode:
+     dark mode:  --dui-dark-*  →  --dui-*  →  --dui-default-dark-*  →  --dui-default-*  →  gold
+     light mode: --dui-*       →  --dui-default-*  →  gold
+
+   Note the dark chain puts an explicit LIGHT brand above the default's DARK
+   shade. That is intentional: a host that set one brand colour meant it to apply
+   in both modes, and a package default should not override a stated choice just
+   because it happens to have a dark variant and the host did not.
    ========================================================================== */
 @layer base {
   :root {
     /* LIGHT: the fallback gold is deliberately darker than the brand gold
        (#E5B84A), which is nearly invisible as text on white panel surfaces. */
-    --c-primary: var(--dui-primary, 149 112 36); /* #957024 — readable on white */
-    --c-primary-light: var(--dui-primary-light, 190 145 48); /* #BE9130 */
-    --c-primary-dark: var(--dui-primary-dark, 117 88 28); /* #75581C */
+    --c-primary: var(--dui-primary, var(--dui-default-primary, 149 112 36)); /* #957024 — readable on white */
+    --c-primary-light: var(--dui-primary-light, var(--dui-default-primary-light, 190 145 48)); /* #BE9130 */
+    --c-primary-dark: var(--dui-primary-dark, var(--dui-default-primary-dark, 117 88 28)); /* #75581C */
 
     /* Non-scale contexts (NuxtLoadingIndicator, inline SVG fills) want a hex. */
-    --svg-primary: var(--dui-svg-primary, #e5b84a);
-    --color-primary: var(--dui-color-primary, #e5b84a);
-    --color-primary-light: var(--dui-color-primary-light, #f3d485);
+    --svg-primary: var(--dui-svg-primary, var(--dui-default-svg-primary, #e5b84a));
+    --color-primary: var(--dui-color-primary, var(--dui-default-color-primary, #e5b84a));
+    --color-primary-light: var(--dui-color-primary-light, var(--dui-default-color-primary-light, #f3d485));
   }
 
   .dark {
     /* Define the `--dui-dark-*` hooks only to diverge from your own light brand. */
-    --c-primary: var(--dui-dark-primary, var(--dui-primary, 229 184 74)); /* #E5B84A */
-    --c-primary-light: var(--dui-dark-primary-light, var(--dui-primary-light, 243 212 133)); /* #F3D485 */
-    --c-primary-dark: var(--dui-dark-primary-dark, var(--dui-primary-dark, 190 145 48)); /* #BE9130 */
+    --c-primary: var(--dui-dark-primary, var(--dui-primary, var(--dui-default-dark-primary, var(--dui-default-primary, 229 184 74)))); /* #E5B84A */
+    --c-primary-light: var(--dui-dark-primary-light, var(--dui-primary-light, var(--dui-default-dark-primary-light, var(--dui-default-primary-light, 243 212 133)))); /* #F3D485 */
+    --c-primary-dark: var(--dui-dark-primary-dark, var(--dui-primary-dark, var(--dui-default-dark-primary-dark, var(--dui-default-primary-dark, 190 145 48)))); /* #BE9130 */
 
-    --svg-primary: var(--dui-dark-svg-primary, var(--dui-svg-primary, #be9130));
-    --color-primary: var(--dui-dark-color-primary, var(--dui-color-primary, #e5b84a));
-    --color-primary-light: var(--dui-dark-color-primary-light, var(--dui-color-primary-light, #f3d485));
+    --svg-primary: var(--dui-dark-svg-primary, var(--dui-svg-primary, var(--dui-default-dark-svg-primary, var(--dui-default-svg-primary, #be9130))));
+    --color-primary: var(--dui-dark-color-primary, var(--dui-color-primary, var(--dui-default-dark-color-primary, var(--dui-default-color-primary, #e5b84a))));
+    --color-primary-light: var(--dui-dark-color-primary-light, var(--dui-color-primary-light, var(--dui-default-dark-color-primary-light, var(--dui-default-color-primary-light, #f3d485))));
   }
 }

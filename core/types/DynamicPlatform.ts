@@ -32,8 +32,26 @@ export interface DynamicPlatform {
 	name?: string | null;
 	/** App logo — the splash mark and the sidebar brand, beneath `sidebar.logo`. */
 	icon?: string | null;
+	/**
+	 * A logo for DARK mode. Absent ⇒ `icon` is used in both.
+	 *
+	 * A field rather than something derived, because a raster logo cannot be: the
+	 * stylesheet can chain a light brand COLOUR into dark mode (§11.4), but a
+	 * wordmark exported as dark ink on transparent is simply invisible on a
+	 * near-black sidebar, and the usual workaround — a white plate behind it —
+	 * puts a bright rectangle in the quietest corner of a dark panel.
+	 */
+	iconDark?: string | null;
 	/** Browser-tab icon. */
 	favicon?: string | null;
+	/**
+	 * A favicon for dark mode. Absent ⇒ `favicon`.
+	 *
+	 * Swapped with the APP's colour scheme, not the operating system's — that is
+	 * the one the frontend can observe, and a light OS running the panel in dark
+	 * mode is the common case this exists for.
+	 */
+	faviconDark?: string | null;
 	/** Brand colours, mapped onto the `--dui-*` hooks. */
 	theme?: DynamicTheme | null;
 }

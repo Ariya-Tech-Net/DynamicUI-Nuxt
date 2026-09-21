@@ -10,3 +10,10 @@ dist
 .env
 .env.*
 !.env.example
+
+# Only produced when the package is LINKED into a host for development (its own
+# peers have to resolve from here then). Consumers install it as a git dependency
+# and never read this file, and the whole repo ships to them — so it would be 400 KB
+# of noise in every consuming node_modules.
+pnpm-lock.yaml
+package-lock.json

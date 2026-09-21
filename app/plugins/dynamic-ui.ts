@@ -83,6 +83,11 @@ export default defineNuxtPlugin({
           googleMapsApiKey: cfg.googleMapsApiKey || "",
           mapQuery: cfg.mapQuery || "",
           forceAriyaLogo: Boolean(cfg.forceAriyaLogo),
+          // `.value` because @nuxtjs/i18n exposes a ref; read lazily via the
+          // getter so switching language re-formats numbers without a reload.
+          get locale() {
+            return (i18n?.locale?.value as string) || "";
+          },
         },
 
         t: (key) => (i18n ? i18n.t(key) : key),

@@ -1,7 +1,14 @@
 import { computed } from "vue";
 import { defineNuxtPlugin, useHead, useRuntimeConfig, useState } from "#app";
-import { iconImageSrc, themeCss } from "@ariyatech/dynamic-ui";
+import {
+  DEFAULT_PANEL_THEME,
+  platformFavicon,
+  platformThemeColor,
+  themeCss,
+  themePreset,
+} from "@ariyatech/dynamic-ui";
 import type { DynamicPlatform, IDynamicPlatformResponse } from "@ariyatech/dynamic-ui";
+import { useDark } from "../composables/useDark";
 
 /**
  * Applies the platform's brand — name, icon, favicon, colours — from the public
@@ -34,6 +41,21 @@ import type { DynamicPlatform, IDynamicPlatformResponse } from "@ariyatech/dynam
  * overrides anything else in the layer: its own `app/plugins/dynamic-platform.ts`
  * wins over this one.
  *
+ * ── The default panel theme (1.10.0) ────────────────────────────────────────────
+ * A tenant that sends no colours at all now still gets a coherent brand: the `panel`
+ * preset (§11.8) is emitted into the `--dui-default-*` tier alongside whatever the
+ * server sent.
+ *
+ * The TIER is the whole design. `--dui-default-*` sits BELOW `--dui-*` in the
+ * stylesheet's fallback chain, so this cannot outrank the platform payload — and,
+ * more importantly, it cannot outrank a host's own `brand.css`. Writing the default
+ * into `--dui-*` would have put this injected `<style>` in a specificity tie with
+ * every host stylesheet, later in document order, and quietly turned apps that have
+ * been branded for years indigo the day they upgraded.
+ *
+ * Set `dynamicUi.defaultTheme` to another preset name to change it, or to `""` to
+ * paint no default tier at all and keep the library's legacy palette.
+ *
  * ── Why it fails open ───────────────────────────────────────────────────────────
  * Every part of this is optional by design. `assets/css/_theme.css` already resolves
  * every `--dui-*` hook to a built-in palette when undefined, and `<AppSplash>` /
@@ -50,7 +72,9 @@ export default defineNuxtPlugin({
     const url = cfg.platformUrl || "/api/platform";
 
     // `useState` rather than a module-scope variable: it transfers the payload from
-    // server to client, so the first paint in the browser is already branded.
+    // server to client, so the first paint in the browser is already branded. The
+    // same key `usePlatform()` reads, which is what lets the sidebar and the splash
+    // default to this brand without a second request.
     const platform = useState<DynamicPlatform | null>("dui-platform", () => null);
 
     // The host's adapter when it exists, else plain `$fetch` against `apiBase` — the
@@ -93,24 +117,63 @@ export default defineNuxtPlugin({
       });
     }
 
+    // The colour scheme, from the same cookie-backed state the toggle writes — so it
+    // resolves identically on the server and the client, and the dark favicon does
+    // not flip on hydration.
+    const { isDark } = useDark();
+
+    // Resolved ONCE, outside the reactive head below: `defaultTheme` cannot change at
+    // runtime, so re-deriving it on every flush of the brand is work for nothing.
+    //
+    // `??` and not `||`: an explicit `""` means "paint no default tier", which is how
+    // a host keeps the library's legacy palette, and `||` would silently turn that
+    // back into `panel`.
+    const defaultCss = themeCss(
+      themePreset(cfg.defaultTheme ?? DEFAULT_PANEL_THEME),
+      "default",
+    );
+
     // REACTIVE, not a snapshot. Read once during setup, a background refresh that
     // lands after boot would update `platform` and change nothing in the document —
     // which is the whole point of making the second request.
     useHead(
       computed(() => {
         const brand = platform.value;
-        const css = brand ? themeCss(brand.theme) : "";
+        const dark = isDark.value;
+
+        // Default tier first, brand second. They are DIFFERENT custom properties, so
+        // the order does not actually decide precedence — the stylesheet's fallback
+        // chain does — but writing them in chain order is what stops the next reader
+        // having to work that out from `_theme.css`.
+        const css = `${defaultCss}${brand ? themeCss(brand.theme) : ""}`;
+
         // VALIDATED, not trusted: these are URLs from a JSON payload heading for an
         // HTML sink. `iconImageSrc()` is the single place that decides what counts as
         // an image source — the `//evil.host` and `javascript:` rules live there and
-        // must not be re-derived here (see CLAUDE.md).
-        const favicon = brand ? iconImageSrc(brand.favicon) : null;
+        // must not be re-derived here (see CLAUDE.md). `platformFavicon()` applies it
+        // and picks the mode's variant.
+        const favicon = platformFavicon(brand, dark);
+        const themeColor = platformThemeColor(brand?.theme, dark);
         const name = brand?.name;
 
         return {
           // `id` so a republish replaces this tag rather than stacking another one.
           style: css ? [{ id: "dui-theme", innerHTML: css }] : [],
-          link: favicon ? [{ rel: "icon", href: favicon }] : [],
+          link: favicon
+            ? [
+                { rel: "icon", href: favicon, key: "dui-favicon" },
+                // The home-screen icon for an installed PWA. The same asset: a
+                // dedicated square export would be better, but a wrong-shaped icon
+                // beats iOS falling back to a screenshot of the page.
+                { rel: "apple-touch-icon", href: favicon, key: "dui-apple-icon" },
+              ]
+            : [],
+          // The colour the browser paints its chrome (and an installed PWA its
+          // splash) with, following the APP's light/dark state rather than the OS's
+          // — see `platformThemeColor()`.
+          meta: themeColor
+            ? [{ name: "theme-color", content: themeColor, key: "dui-theme-color" }]
+            : [],
           // A TEMPLATE, not a title: pages set their own (PageTitle writes
           // document.title), and this only supplies the suffix when they do not.
           titleTemplate: name ? (title?: string) => (title ? `${title} · ${name}` : name) : undefined,

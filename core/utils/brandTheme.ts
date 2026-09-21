@@ -57,7 +57,7 @@ const SHADE_HOOKS: Record<keyof DynamicThemeShades, { channels: string; hex: str
 
 function collect(
 	shades: DynamicThemeShades | null | undefined,
-	prefix: "" | "dark-",
+	prefix: string,
 	into: Record<string, string>,
 ): void {
 	if (!shades) {
@@ -77,15 +77,37 @@ function collect(
 }
 
 /**
+ * Which TIER a theme is written into (see the header of `assets/css/_theme.css`).
+ *
+ *   "brand"   → `--dui-*`          the tenant's brand, or the host's own CSS
+ *   "default" → `--dui-default-*`  the package's default panel theme
+ *
+ * They are separate tiers so the default cannot outrank a host. Both are emitted
+ * into the same injected `<style>`, and the stylesheet reads brand first — so an
+ * app that has been branded for years does not silently change colour the day it
+ * upgrades and starts receiving a default.
+ */
+export type ThemeTier = "brand" | "default";
+
+const TIER_PREFIX: Record<ThemeTier, string> = {
+	brand: "",
+	default: "default-",
+};
+
+/**
  * The `--dui-*` declarations for a theme, as a plain map. Only validated shades appear.
  */
-export function themeCssVars(theme: DynamicTheme | null | undefined): Record<string, string> {
+export function themeCssVars(
+	theme: DynamicTheme | null | undefined,
+	tier: ThemeTier = "brand",
+): Record<string, string> {
 	const vars: Record<string, string> = {};
 	if (!theme) {
 		return vars;
 	}
-	collect(theme, "", vars);
-	collect(theme.dark, "dark-", vars);
+	const prefix = TIER_PREFIX[tier] ?? "";
+	collect(theme, prefix, vars);
+	collect(theme.dark, `${prefix}dark-`, vars);
 	return vars;
 }
 
@@ -96,8 +118,11 @@ export function themeCssVars(theme: DynamicTheme | null | undefined): Record<str
  * the `.dark` rules only READ `--dui-dark-*`, so a second selector would buy nothing and
  * would reintroduce the specificity question the hook design exists to avoid.
  */
-export function themeCss(theme: DynamicTheme | null | undefined): string {
-	const vars = themeCssVars(theme);
+export function themeCss(
+	theme: DynamicTheme | null | undefined,
+	tier: ThemeTier = "brand",
+): string {
+	const vars = themeCssVars(theme, tier);
 	const body = Object.entries(vars)
 		.map(([name, value]) => `${name}:${value}`)
 		.join(";");

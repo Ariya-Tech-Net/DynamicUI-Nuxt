@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCookie, useRoute } from "#app";
+import { usePlatform } from "../composables/usePlatform";
 import * as lucideIcons from "lucide-vue-next";
 
 const { Menu, X, ChevronsUpDown, ChevronDown } = lucideIcons;
@@ -10,7 +11,9 @@ const { Menu, X, ChevronsUpDown, ChevronDown } = lucideIcons;
 // column on desktop that collapses to an icon rail. Drives a back-office panel and
 // a customer portal from the same markup:
 //   • `variant` picks the light/dark-gray panel theme or the dark-gold portal one.
-//   • `nav`, `home`, `user`, `logo`, `brandName` supply the data.
+//   • `nav`, `home`, `user`, `logo`, `brandName` supply the data. The last two
+//     fall back to the PLATFORM brand (NUXT_INTEGRATION.md §11) when omitted, so
+//     a tenant's name and logo reach the shell without the host wiring them.
 //   • per-portal chrome lives in slots:
 //       #header-actions  — top of the shell; rendered BOTH in the mobile top bar
 //                          and in the desktop brand row, and receives
@@ -59,7 +62,13 @@ const props = withDefaults(
     nav: DuiSidebarNavItem[];
     /** Brand link target (dashboard / account home). */
     home: string;
-    brandName: string;
+    /**
+     * Overrides the platform brand name (§11.5). Send `sidebar.brandName` here
+     * when the session payload carries one — it is authoritative, because one app
+     * can serve an admin panel and a customer portal under different names.
+     */
+    brandName?: string;
+    /** Same precedence as `brandName`: sidebar → platform → the default below. */
     logo?: string;
     user: { name: string; email?: string; avatar?: string };
     /** Cookie name for the persisted desktop-collapse state. */
@@ -70,13 +79,21 @@ const props = withDefaults(
     menuLabel?: string;
   }>(),
   {
-    logo: "/images/logo.png",
+    brandName: "",
+    logo: "",
     mainClass: "mx-auto w-full max-w-9xl px-4 py-6 sm:px-6 lg:px-8",
     menuLabel: "Menu",
   },
 );
 
 const route = useRoute();
+
+// §11.5: sidebar → platform → the built-in default. The props win when they
+// carry anything, because a per-portal name/logo on the session payload is a
+// decision this component has no way to second-guess.
+const { name: platformName, icon: platformIcon } = usePlatform();
+const brand = computed(() => props.brandName || platformName.value || "");
+const brandLogo = computed(() => props.logo || platformIcon.value || "/images/logo.png");
 
 const isSidebarOpen = ref(false); // mobile drawer
 const isProfileOpen = ref(false); // profile popup
@@ -223,10 +240,10 @@ const resolveIcon = (icon: any) =>
         class="flex items-center gap-2 font-extrabold tracking-tight"
         :class="t.brandText">
         <img
-          :src="logo"
-          :alt="brandName"
+          :src="brandLogo"
+          :alt="brand"
           class="h-8 w-8 rounded-lg object-contain">
-        {{ brandName }}
+        {{ brand }}
       </NuxtLink>
       <div class="ms-auto flex items-center gap-1">
         <slot
@@ -273,10 +290,10 @@ const resolveIcon = (icon: any) =>
           class="flex items-center gap-2 text-lg font-extrabold tracking-tight"
           :class="t.brandText">
           <img
-            :src="logo"
-            :alt="brandName"
+            :src="brandLogo"
+            :alt="brand"
             class="h-9 w-9 rounded-xl object-contain">
-          <span class="text-sm">{{ brandName }}</span>
+          <span class="text-sm">{{ brand }}</span>
         </NuxtLink>
         <!-- Desktop counterpart of the mobile-bar actions. Both this and the close
              button below claim `ms-auto`, which is safe: they are `lg:`-exclusive,

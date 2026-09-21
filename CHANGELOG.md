@@ -12,6 +12,139 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.10.0] — 2026-09-21
+
+**Minor.** Server-composed dashboards, a shared error page, and a real dark-mode brand.
+Pairs with `ariya-tech/dynamic-ui` **v1.10.0**.
+
+### Added
+
+- **Dashboards (§12) — the one screen every panel had to hand-write.** A
+  `DynamicDashboard` is now the same kind of object as a table or a show page: the
+  backend describes the KPI tiles and the widget grid, `<DynamicDashboardComponent>`
+  renders them, and **adding a chart is a backend change**. A new `dashboard` dynamic
+  page type (§10) wires it to a URL, so a second app gets the same dashboard for the
+  cost of a resolver.
+
+  Five widget types on a 12-column grid: `chart`, `list` (a leaderboard), `table`,
+  `html` and `calendar` (resources against days, with weekly availability and one-off
+  events). Eight chart kinds — line, area, bar, stacked bar, horizontal bar, donut, pie
+  and radial.
+
+  **There is no charting dependency.** Every plot is plain SVG and CSS, which is also
+  why the kind list is a closed union: a backend can only ask for a shape the panel can
+  actually draw, instead of naming one and having the widget silently vanish. The maths
+  a charting library would have provided is exported (`plotPoints`, `smoothPath`,
+  `areaPath`, `arcSlices`, `valueBounds`, `alignSeries`, `colorAt`, `CHART_PALETTE`) for
+  a host laying out its own plots.
+
+  Two decisions worth knowing before building one: a widget's `width` is a **fraction**
+  (`half`, `two_thirds`) and not a column count, because the grid is 12 columns on
+  desktop and 1 on mobile and the backend cannot see the breakpoint; and a `null` in a
+  series is a **gap**, not a zero — the line breaks across it rather than interpolating
+  data that does not exist, and a gappy series gets no area fill for the same reason.
+
+  `refreshInterval` polls, **pauses while the tab is hidden**, and fires once the moment
+  it regains focus. A dashboard left open overnight costs nothing and is current the
+  second it is looked at again, instead of showing yesterday until the next tick.
+
+- **`<DynamicErrorPage>` (§13) — the 404/403/401/5xx screen, once.** Every app in this
+  family was writing its own, and each one slightly differently: different copy, a
+  hard-coded brand colour, and usually no distinction between the statuses that need
+  different things from the reader. This one is themed off the `--dui-*` hooks and its
+  copy goes through `t()`, so a host translates it instead of forking it.
+
+  It **does not redirect**. A 401 renders a "sign in" button and emits `action`; the
+  host decides what that means, because only the host knows which portal the browser is
+  on and which cookie holds that portal's token — the same split §10 already draws for a
+  failed resolve. It also takes no layout, because a fatal error can come *from* the
+  layout, and an error page that re-mounts the thing that just threw renders a blank
+  screen instead of the message.
+
+  **403 is deliberately not grouped with 401**, which is the distinction most
+  hand-written error pages miss: on a 401 the caller is unknown and a login form is the
+  answer; on a 403 they are known and merely lack a permission, so a login form they are
+  already past just loops them.
+
+- **Theme presets and a default panel theme (§11.8).** Eight presets — `panel`,
+  `emerald`, `blue`, `violet`, `rose`, `amber`, `slate`, `teal` — each carrying **both**
+  modes' shades, exported as `THEME_PRESETS` / `themePreset()` / `themePresetNames()`.
+
+  `panel` is painted automatically when a platform response carries no colours, so a
+  tenant who has never opened a branding screen gets a coherent panel in both modes
+  instead of the library's legacy gold. Override with
+  `NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME`, or set it to `""` to paint none.
+
+- **`iconDark` / `faviconDark` on the platform payload (§11.9).** Fields rather than
+  something derived, because a colour can be chained from light to dark by the
+  stylesheet and a raster logo cannot: a wordmark exported as dark ink on transparent is
+  simply invisible on a near-black sidebar. Both swap with the **app's** colour scheme,
+  not the OS's — that is the one the frontend can observe, and a light OS running the
+  panel in dark mode is the common case they exist for. Absent ⇒ the light asset is used
+  in both modes.
+
+- **`usePlatform()`** — the resolved brand (`name`, `icon`, `favicon`, `theme`,
+  `themeColor`), with the light/dark variants already picked. It **reads** the plugin's
+  state and never re-requests: a component that fetched on its own would race the
+  plugin, and a page with both a sidebar and a splash would do it twice.
+
+- **`<meta name="theme-color">` and `<link rel="apple-touch-icon">`** are now emitted
+  from the platform payload, so the browser chrome and an installed PWA's splash match
+  the panel instead of disagreeing with it. The colour is derived from the brand rather
+  than being its own field — a separate one would immediately drift from the brand it is
+  meant to match, and nobody notices a wrong `theme-color` until they install the app.
+
+- **`config.locale`** in the DI context, filled by the layer from the active i18n
+  locale. Number formatting needs an explicit locale because `toLocaleString()`'s
+  default is the **environment's**, and the server's is not the browser's — a dashboard
+  figure rendered "1,240" on one side and "١٬٢٤٠" on the other, i.e. a hydration
+  mismatch on the most prominent number on the page.
+
+### Changed
+
+- **`<DuiSidebar>` falls back to the platform brand.** `brandName` and `logo` are now
+  optional, and an empty one makes the component read `usePlatform()` itself — so the
+  §11.5 order (sidebar → platform → the host's prop) holds with no host wiring. Passing
+  both still wins, unchanged.
+
+- **`assets/css/_theme.css` gained a third tier**, `--dui-default-*`, between the brand
+  hooks and the built-in palette. The default panel theme is written **there**, and the
+  tier is the whole design: emitting it into `--dui-*` would have put the plugin's
+  injected `<style>` in a specificity tie with every host's own `brand.css`, later in
+  document order — and quietly turned apps that have been branded for years indigo the
+  day they upgraded. A host or a tenant that has said anything at all still wins.
+
+- **`themeCss()` / `themeCssVars()` take an optional tier** (`"brand"` | `"default"`).
+  The default is `"brand"`, so existing calls are unchanged.
+
+- **A dashboard widget's `width` may now be an integer 1-12**, not only one of the six
+  named fractions (§12.2). `WidgetWidth` widened to `WidgetWidthName | number`, and the
+  renderer carries a second literal class map for the twelve counts — written out in
+  full, like the first, because a generated `lg:col-span-${n}` is invisible to
+  Tailwind's scanner and survives dev while vanishing in production.
+
+  The tablet span is derived by halving and rounding up (a 5 becomes 3, a 1 stays 1),
+  which is exactly the reinterpretation the fractions exist to avoid — so they remain
+  the recommended spelling. A count arriving as the string `"4"` is accepted, since
+  that is what a hand-built payload often sends and treating it as an unknown fraction
+  would silently full-width the widget.
+
+- **The `vue` peer range is now `^3.5.0`** (was `^3.4.0`). The charts use `useId()`,
+  which landed in 3.5 — and the range was already understated, since the `nuxt ^4.0`
+  peer next to it cannot be satisfied by anything older than 3.5 anyway.
+
+### Fixed
+
+- **Two dependencies the package imports were never declared** — `vue-multiselect`
+  (imported by `BaseSelect.vue` *and* `@import`ed by `assets/css/_selectInput.css`) and
+  `@vueform/toggle`. Installed as a git dependency the package sits under the host's
+  `node_modules` root, so upward resolution quietly found the host's copies and the gap
+  was invisible. Link it from a folder outside the host tree — the ordinary way to
+  develop against it — and the build fails on a CSS `@import` it cannot resolve. Both
+  are now real dependencies.
+
+---
+
 ## [1.9.2] — 2026-09-17
 
 **Patch.** Four bug fixes. Pairs with `ariya-tech/dynamic-ui` **v1.9.2**.
