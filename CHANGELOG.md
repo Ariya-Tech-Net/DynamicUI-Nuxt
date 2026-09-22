@@ -12,6 +12,21 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.12.0] — 2026-09-22
+
+**Minor, backend-only.** No frontend changes. Released to hold the lockstep with
+`ariya-tech/dynamic-ui` **v1.12.0**, which moves the Telegram database backup out
+of env and into the admin panel.
+
+Nothing in this layer needed to change: the backup settings screen is built from
+the PHP side's `BackupSettingsForm`, so it arrives as an ordinary DynamicForm
+and the existing `list`, `text` and `boolean` inputs render it. That is the
+contract working as intended rather than an omission.
+
+Upgrade both halves together, as always — the version numbers are the pairing.
+
+---
+
 ## [1.11.0] — 2026-09-22
 
 **Minor.** A fourth theme colour, ten named presets, and acting on a response's
