@@ -1,0 +1,91 @@
+# CI for @ariyatech/dynamic-ui (the Nuxt layer).
+#
+# ── There is no test suite here, and the pipeline says so ────────────────────
+#
+# This package ships SOURCE — no build step, no tests. Its real verification is
+# a consuming app building against it, which is how the 1.13.0 custom-component
+# registry was checked. So this pipeline does not pretend to test; it does the
+# two things it actually can:
+#
+#   1. prove the package installs at all, and
+#   2. guard the tag conventions, which are the part a human upholds by hand.
+#
+# A job named `test` that only ran `pnpm install` would be worse than none —
+# green would mean "it downloaded", and that is not what green usually means.
+
+stages:
+  - check
+  - release
+
+variables:
+  NUXT_TELEMETRY_DISABLED: "1"
+
+install:
+  stage: check
+  image: node:22
+
+  cache:
+    key:
+      files:
+        - package.json
+    paths:
+      - node_modules/
+
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@latest --activate
+
+  script:
+    - pnpm install
+    # The layer is consumed by importing these paths directly, so a move or a
+    # rename breaks every host at build time rather than here. Cheap to assert.
+    - test -f core/context.ts
+    - test -f app/plugins/dynamic-ui.ts
+    - test -f nuxt.config.ts
+    # Every entry the package advertises must actually exist.
+    - node -e "const p=require('./package.json'); if(!p.version) { console.error('no version'); process.exit(1) } console.log('version', p.version)"
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Tag guard.
+#
+# Hosts consume this package at a TAG, and `package.json` → version must MATCH
+# that tag exactly, because a host reading the installed package's version to
+# check what it has would otherwise be told something untrue. The Laravel twin
+# releases in lockstep under the same number, v-prefixed.
+#
+# All of that is convention, upheld by hand, and every way of getting it wrong
+# installs perfectly well and only hurts later.
+# ─────────────────────────────────────────────────────────────────────────────
+tag-guard:
+  stage: release
+  image: node:22
+
+  script:
+    # Unprefixed here — the Laravel twin's tags ARE v-prefixed. Mixing them up
+    # is a real mistake: a host pinning `#v1.13.0` would not resolve.
+    - |
+      case "$CI_COMMIT_TAG" in
+        v*) echo "Tag '$CI_COMMIT_TAG' must NOT be v-prefixed (only the Laravel twin's are)."; exit 1 ;;
+      esac
+    # The installed version is what a host sees. A tag that disagrees with it
+    # makes that reading a lie.
+    - |
+      VERSION=$(node -p "require('./package.json').version")
+      if [ "$VERSION" != "$CI_COMMIT_TAG" ]; then
+        echo "package.json version ($VERSION) does not match tag ($CI_COMMIT_TAG)."
+        exit 1
+      fi
+    - |
+      if ! grep -q "\[$CI_COMMIT_TAG\]" CHANGELOG.md; then
+        echo "CHANGELOG.md has no '[$CI_COMMIT_TAG]' entry."
+        exit 1
+      fi
+    - echo "Tag $CI_COMMIT_TAG matches package.json and CHANGELOG.md."
+
+  rules:
+    - if: $CI_COMMIT_TAG

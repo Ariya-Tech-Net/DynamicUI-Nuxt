@@ -15,5 +15,7 @@ dist
 # peers have to resolve from here then). Consumers install it as a git dependency
 # and never read this file, and the whole repo ships to them — so it would be 400 KB
 # of noise in every consuming node_modules.
-pnpm-lock.yaml
+# pnpm-lock.yaml is COMMITTED, for this package's own CI. It does not
+# constrain a consuming app: hosts install this layer from a git tag and
+# resolve their own tree.
 package-lock.json
