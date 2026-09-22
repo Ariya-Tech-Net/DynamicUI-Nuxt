@@ -12,6 +12,45 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.13.0] — 2026-09-23
+
+**Minor.** A registry for server-declared custom components, so a host no longer
+needs a page file per portal just to forward a slot. Pairs with
+`ariya-tech/dynamic-ui` **v1.13.0**.
+
+### Added
+
+- **`createDynamicUI({ customComponents })`** — components for `custom` fields
+  (§2.13) and `custom` show sections (§6.2), keyed by the name the backend
+  sends:
+
+      customComponents: { TeethSelector, TeethChart }
+
+  `DynamicFormInput` and `DynamicShowComponent` resolve them directly, so a
+  screen carrying a custom widget can be a plain resolved page.
+
+- **`normaliseCustomName()`**, exported. Lookup tolerates casing and
+  separators, so `TeethChart`, `teeth-chart` and `teeth_chart` are one key. A
+  spelling mismatch between the backend and the host would otherwise render
+  NOTHING, silently — an absent custom component is indistinguishable from a
+  field the schema chose to omit.
+
+### Notes
+
+- **The `#custom` / `#custom-section` slots still WIN.** The registry is their
+  fallback, so an app already forwarding slots is untouched and adopting this is
+  additive rather than a migration.
+- **The registry resolves LAZILY, and that is not an optimisation.** Layer
+  plugins run before host plugins — the same ordering that makes
+  `$dynamicUiHttp` a lazy read rather than a captured value — so a registry
+  snapshotted at install would be permanently empty for exactly the hosts that
+  use it. It is memoised only once something is actually registered, so a host
+  plugin that has not run yet cannot pin an empty result forever.
+- The Nuxt layer reads the host's entry through `$dynamicUiCustomComponents`,
+  the same seam `$dynamicUiHttp` uses.
+
+---
+
 ## [1.12.0] — 2026-09-22
 
 **Minor, backend-only.** No frontend changes. Released to hold the lockstep with

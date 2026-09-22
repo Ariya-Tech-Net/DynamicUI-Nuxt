@@ -78,6 +78,21 @@ export interface DynamicUiServices {
 	loadLocaleMessages?: (code: string) => void | Promise<void>;
 	/** Format an ISO date string for display. */
 	formatDate?: (value: string) => string;
+	/**
+	 * Components for the server-declared `custom` fields and sections
+	 * (§2.13 / §6.2), keyed by the name the backend sends.
+	 *
+	 *     customComponents: { TeethSelector, TeethChart }
+	 *
+	 * Registering them here is what removes the need for a host PAGE per portal
+	 * whose only job was to pass a `#custom` slot down. Lookup tolerates casing
+	 * and separators, so "TeethChart", "teeth-chart" and "teeth_chart" all find
+	 * the same component.
+	 *
+	 * A `#custom` slot still wins where one is given, so adopting this is
+	 * additive rather than a migration.
+	 */
+	customComponents?: Record<string, unknown> | (() => Record<string, unknown>);
 }
 
 /** Built-in English strings so the library renders with no i18n configured. */
@@ -118,6 +133,20 @@ export const DYNAMIC_UI_KEY: InjectionKey<DynamicUiContext> = Symbol.for(
 	"dynamic-ui-services",
 );
 
+/**
+ * Normalise a custom-component name so the registry is forgiving about casing
+ * and separators: "TeethChart", "teeth-chart" and "teeth_chart" are one key.
+ *
+ * A server that spells a component slightly differently from the host that
+ * registered it would otherwise render NOTHING — silently, because an absent
+ * custom component is indistinguishable from a field the schema chose to omit.
+ */
+export function normaliseCustomName(name: unknown): string {
+	return String(name ?? "")
+		.toLowerCase()
+		.replace(/[-_\s]/g, "");
+}
+
 /** What components/composables actually consume (services + resolved helpers). */
 export interface DynamicUiContext extends Required<Pick<DynamicUiServices, "http">> {
 	http: DynamicUiHttp;
@@ -128,12 +157,52 @@ export interface DynamicUiContext extends Required<Pick<DynamicUiServices, "http
 	navigateBack: () => void;
 	loadLocaleMessages: (code: string) => void | Promise<void>;
 	formatDate: (value: string) => string;
+	/**
+	 * A host component registered for a server-declared `custom` field or
+	 * section (§2.13 / §6.2), or null when nothing is registered under that name.
+	 *
+	 * This is what lets a host stop writing a page file per portal just to pass
+	 * a `#custom` slot down. The slots still work and still WIN — see
+	 * DynamicFormInput — so registering is additive, not a migration.
+	 */
+	customComponent: (name: unknown) => unknown | null;
 }
 
 const defaultFormatDate = (value: string) =>
 	value ? new Date(value).toLocaleDateString() : "";
 
 function buildContext(services: DynamicUiServices): DynamicUiContext {
+	/*
+	 * Resolved LAZILY, and that is not an optimisation.
+	 *
+	 * Layer plugins run BEFORE host plugins, so whatever the host wants to
+	 * register does not exist yet when this context is built — the same ordering
+	 * that makes `$dynamicUiHttp` a lazy read rather than a captured value. A
+	 * registry snapshotted here would be permanently empty for exactly the hosts
+	 * that use it.
+	 *
+	 * Memoised after the first successful lookup so the normalising loop does not
+	 * run on every render of every custom field.
+	 */
+	let registry: Record<string, unknown> | null = null;
+
+	const resolveRegistry = (): Record<string, unknown> => {
+		if (registry) return registry;
+
+		const source = services.customComponents;
+		const entries = typeof source === "function" ? source() : source;
+
+		// Not cached until something is actually registered: a host plugin that
+		// has not run yet would otherwise pin an empty registry forever.
+		if (!entries || Object.keys(entries).length === 0) return {};
+
+		registry = {};
+		for (const [name, component] of Object.entries(entries)) {
+			registry[normaliseCustomName(name)] = component;
+		}
+		return registry;
+	};
+
 	const tr = (key: string, fallback?: string) => {
 		const fromHost = services.t?.(key);
 		if (fromHost && fromHost !== key) {
@@ -162,6 +231,7 @@ function buildContext(services: DynamicUiServices): DynamicUiContext {
 			}),
 		loadLocaleMessages: services.loadLocaleMessages ?? (() => {}),
 		formatDate: services.formatDate ?? defaultFormatDate,
+		customComponent: (name: unknown) => resolveRegistry()[normaliseCustomName(name)] ?? null,
 	};
 }
 

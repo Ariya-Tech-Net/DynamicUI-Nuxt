@@ -112,6 +112,23 @@ export default defineNuxtPlugin({
 
     nuxtApp.vueApp.use(
       createDynamicUI({
+        /*
+         * The host's components for server-declared `custom` fields and sections
+         * (§2.13 / §6.2), read LAZILY for the same reason `$dynamicUiHttp` is:
+         * layer plugins run before host plugins, so a value captured here would
+         * be whatever existed before the host had a chance to register anything.
+         *
+         *     // app/plugins/dynamic-ui-custom.ts
+         *     export default defineNuxtPlugin(() => ({
+         *       provide: { dynamicUiCustomComponents: { TeethSelector, TeethChart } },
+         *     }))
+         *
+         * Registering removes the need for a host PAGE per portal whose only job
+         * was forwarding a #custom slot. A slot still wins where one is given.
+         */
+        customComponents: () =>
+          ((nuxtApp as any).$dynamicUiCustomComponents as Record<string, unknown>) ?? {},
+
         http: async (url, o = {}) => {
           const hostHttp = (nuxtApp as any).$dynamicUiHttp as DynamicUiHttp | undefined;
           const response = await (hostHttp ?? fallbackHttp)(url, o);

@@ -36,7 +36,16 @@ const emit = defineEmits<{
 	cellEmit: [name: string, value: unknown, row: Record<string, unknown>];
 }>();
 
-const { navigate, http, notify, tr } = useDynamicUi();
+const { navigate, http, notify, tr, customComponent } = useDynamicUi();
+
+/**
+ * The component the HOST registered for a custom SECTION, if any.
+ *
+ * The #custom-section slot still wins; this is its fallback, so a show
+ * page needs no host wrapper just to render a server-declared widget.
+ */
+const registeredCustomSection = (section: ShowCustomSection) =>
+	customComponent(section?.component);
 
 // The page's `icon` carries EITHER a Lucide name or an image URL (§6.0) — the
 // backend types it `LucideIcons|string|null` and emits whichever it was given.
@@ -285,7 +294,15 @@ provide(SHOW_ACTION, handleAction);
         <slot
           v-else-if="section.type === 'custom'"
           name="custom-section"
-          :section="(section as ShowCustomSection)" />
+          :section="(section as ShowCustomSection)">
+          <!-- Same deal as the form's custom field: the host's slot wins, and a
+               registered component is the fallback so a show page needs no host
+               wrapper at all. -->
+          <component
+            :is="registeredCustomSection(section as ShowCustomSection)"
+            v-if="registeredCustomSection(section as ShowCustomSection)"
+            :section="(section as ShowCustomSection)" />
+        </slot>
       </template>
     </div>
   </div>

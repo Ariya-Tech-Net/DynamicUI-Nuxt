@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useDynamicUi } from '../../context'
 import type { IDynamicFormInput, SelectInputOption } from '../../types/IDynamicForm'
 import BaseInput from './BaseInput.vue'
 import BaseSelect from './BaseSelect.vue'
@@ -41,6 +42,8 @@ const emit = defineEmits<{
 	'update:fields': [fields: Record<string, any>]
 }>()
 
+
+const { customComponent } = useDynamicUi()
 const localValue = ref(props.modelValue)
 
 watch(() => props.modelValue, (newValue) => {
@@ -51,6 +54,17 @@ const handleInput = (value: any) => {
 	localValue.value = value
 	emit('update:modelValue', value)
 }
+
+/**
+ * The component the HOST registered for this custom field, if any.
+ *
+ * Used only as the #custom slot's FALLBACK, so an app that already forwards the
+ * slot behaves exactly as before. Registering is what lets a portal delete the
+ * page file whose only job was that forwarding.
+ */
+const registeredCustom = computed(() =>
+	props.input?.type === 'custom' ? customComponent(props.input?.component) : null,
+)
 
 // Map field (type: "map", §2.3): derive the marker from the two scalar keys this
 // widget owns, falling back to its defaultCenter; on pick, write both keys back.
@@ -272,11 +286,24 @@ const colSpanClasses = computed(() => {
          and the field keeps its position in the server-declared order because it renders
          right here, inline in the loop. -->
     <div v-else-if="input.type === 'custom'">
+      <!-- The host's slot WINS. Registering a component is additive: an app that
+           already passes #custom keeps working untouched. -->
       <slot
         name="custom"
         :input="input"
         :model-value="localValue"
-        :update="handleInput" />
+        :update="handleInput">
+        <!-- Slot fallback: the registered component, if the host registered one
+             under this name (createDynamicUI({ customComponents })). This is
+             what lets a portal drop its host page — the one whose only job was
+             to forward this slot. -->
+        <component
+          :is="registeredCustom"
+          v-if="registeredCustom"
+          :input="input"
+          :model-value="localValue"
+          :update="handleInput" />
+      </slot>
     </div>
     <BaseInput
       v-else
