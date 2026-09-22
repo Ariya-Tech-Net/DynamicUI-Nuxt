@@ -286,7 +286,9 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
         v-if="page.type === 'form'"
         :dynamic-form="form"
         @success="emit('success', $event)">
-        <template #custom="slotProps">
+        <template
+        v-if="$slots.custom"
+        #custom="slotProps">
           <slot
             name="custom"
             v-bind="slotProps" />
@@ -314,12 +316,16 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
         v-else-if="page.type === 'show'"
         :show="page.schema"
         @action="onDynamicEmit">
-        <template #custom="slotProps">
+        <template
+        v-if="$slots.custom"
+        #custom="slotProps">
           <slot
             name="custom"
             v-bind="slotProps" />
         </template>
-        <template #custom-section="slotProps">
+        <template
+        v-if="$slots['custom-section']"
+        #custom-section="slotProps">
           <slot
             name="custom-section"
             v-bind="slotProps" />

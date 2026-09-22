@@ -59,7 +59,9 @@ defineExpose({ submit, dynamicForm })
     :dynamic-form="dynamicForm"
     :locale="locale ?? 'en'"
     @success="emit('saved')">
-    <template #custom="slotProps">
+    <template
+        v-if="$slots.custom"
+        #custom="slotProps">
       <slot
         name="custom"
         v-bind="slotProps" />

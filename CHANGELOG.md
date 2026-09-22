@@ -12,6 +12,44 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.13.1] — 2026-09-23
+
+**Patch.** The 1.13.0 custom-component registry never rendered anything. Pairs
+with `ariya-tech/dynamic-ui` **v1.13.1**.
+
+### Fixed
+
+- **A forwarded slot suppressed the fallback the registry lives in.** Every
+  component that passes `#custom` / `#custom-section` down declared it
+  UNCONDITIONALLY:
+
+      <template #custom="slotProps">
+        <slot name="custom" v-bind="slotProps" />
+      </template>
+
+  So the child always received a `custom` slot — one that rendered nothing when
+  the host had given none. A slot's fallback only runs when the slot is
+  *absent*, so the registry lookup added in 1.13.0 was unreachable: a host that
+  registered components instead of forwarding a slot got a blank space where the
+  widget should be.
+
+  All eight forwarding sites are now guarded on `$slots.custom` /
+  `$slots['custom-section']`, so the slot is declared only when the host
+  actually supplied one.
+
+### Notes
+
+- **Nothing that worked before was affected.** A host passing a real `#custom`
+  slot behaved correctly throughout — the guard preserves slot precedence, and
+  that case is covered. Only the 1.13.0 registry path was broken, and it had no
+  users yet.
+- The failure was invisible to a build. It compiles, it type-checks, it renders
+  an empty node. Verified this time with an actual SSR render of the structure:
+  unguarded + no host slot renders nothing; guarded + no host slot renders the
+  registered component; guarded + a host slot still renders the host's.
+
+---
+
 ## [1.13.0] — 2026-09-23
 
 **Minor.** A registry for server-declared custom components, so a host no longer

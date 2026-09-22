@@ -266,7 +266,9 @@ watch(
         :form="tab.form"
         :locale="locale"
         @saved="statuses[tab.key] = 'saved'">
-        <template #custom="slotProps">
+        <template
+        v-if="$slots.custom"
+        #custom="slotProps">
           <slot
             name="custom"
             v-bind="slotProps" />

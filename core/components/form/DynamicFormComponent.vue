@@ -118,7 +118,9 @@ const handleCancel = () => emit('cancel')
     <!-- Keep forwarding the host's #custom slot down the tabbed branch: each tab
          body is its own DynamicFormComponent, so a `custom` field inside a tab
          only renders if the slot survives the whole hop down (§2.13). -->
-    <template #custom="slotProps">
+    <template
+        v-if="$slots.custom"
+        #custom="slotProps">
       <slot
         name="custom"
         v-bind="slotProps" />
@@ -179,7 +181,9 @@ const handleCancel = () => emit('cancel')
                    field renders the host's component inline at its position (§2.13).
                    The `update` callback flows the value back through the normal
                    change handler, so it submits like any other field. -->
-              <template #custom="slotProps">
+              <template
+        v-if="$slots.custom"
+        #custom="slotProps">
                 <slot
                   name="custom"
                   v-bind="slotProps" />
