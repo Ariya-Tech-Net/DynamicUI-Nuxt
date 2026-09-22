@@ -66,6 +66,28 @@ one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
 - **Watch for JS built-ins on scalars.** `String.prototype.link` exists on every string,
   so `char.link != null` is always true — this once blanked text table cells. Guard
   scalars before any `Object.values()` / action-shape check.
+- **A forwarded slot is ALWAYS "provided" — guard it on `$slots`.** Every component that
+  passes `#custom` / `#custom-section` down must declare the template conditionally:
+
+      <template v-if="$slots.custom" #custom="slotProps">
+
+  Declared unconditionally, the CHILD sees a slot that renders nothing, and a slot's
+  fallback only runs when the slot is *absent* — so the child's fallback becomes
+  unreachable. That is exactly how 1.13.0 shipped a custom-component registry that could
+  never fire: it compiled, type-checked, and rendered an empty node. Eight forwarding
+  sites were affected (form, tab, tabbed form, page, show). Fixed in 1.13.1.
+- **A build does not prove a component renders.** The failure above was invisible to
+  `nuxt build` and to TypeScript. When a change decides *whether* something is rendered
+  — a slot, a `v-if`, a registry lookup — verify with an actual render (an SSR
+  `renderToString` of the structure is enough) rather than by reasoning about it.
+- **Custom components resolve from a registry, then the slot wins.** `createDynamicUI({
+  customComponents })` (1.13.1) is what lets a host stop writing a page file per portal
+  just to forward a slot. Order matters in two ways: a host-provided slot takes
+  precedence over the registry, and the registry itself must be read LAZILY — layer
+  plugins run before host plugins, so anything captured at install time is whatever
+  existed before the host could register. Same reason `$dynamicUiHttp` is a lazy read.
+  Lookup normalises case and separators, because a name mismatch renders nothing and
+  looks identical to a field the schema omitted.
 - **Match the surrounding style:** dense, explanatory "why" comments on non-obvious code.
 
 ## Releasing
