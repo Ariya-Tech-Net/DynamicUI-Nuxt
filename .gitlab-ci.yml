@@ -32,8 +32,17 @@ install:
       - node_modules/
 
   before_script:
+    # `packageManager` in package.json pins the exact pnpm, and `corepack enable`
+    # is what makes the shim honour it. Do NOT put `corepack prepare pnpm@latest
+    # --activate` back: it downloads a version this job never runs, and it states
+    # a second, drifting answer to "which pnpm" beside the pin that actually wins.
     - corepack enable
-    - corepack prepare pnpm@latest --activate
+    # Printed because the install is version-sensitive: `allowBuilds` in
+    # pnpm-workspace.yaml is only read by pnpm >= 10.32. On an older pnpm the
+    # allow-list is ignored in silence and the install dies with
+    # ERR_PNPM_IGNORED_BUILDS, which reads like a missing entry rather than the
+    # wrong pnpm. This line is how you tell those two apart from the job log.
+    - pnpm --version
 
   script:
     - pnpm install
