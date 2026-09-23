@@ -88,6 +88,18 @@ one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
   existed before the host could register. Same reason `$dynamicUiHttp` is a lazy read.
   Lookup normalises case and separators, because a name mismatch renders nothing and
   looks identical to a field the schema omitted.
+- **`pnpm-workspace.yaml` -> `allowBuilds` must list every dependency that has an
+  install script, and only a COLD install can tell you.** pnpm 10+ refuses postinstalls
+  by default, and pnpm 11 reads the list from that file, not from `package.json`
+  (`pnpm.onlyBuiltDependencies`). With the file missing, a cold install exits 1 with
+  `ERR_PNPM_IGNORED_BUILDS` -- which is CI only, because a warm local install is a no-op
+  that prints no warning, and `pnpm rebuild <pkg>` bypasses the list by design and
+  succeeds on a package the list forbids. So neither of the two obvious local checks can
+  confirm an entry. Verify by installing into an empty directory OUTSIDE this tree (pnpm
+  walks upward for workspace files, so a subdirectory inherits this config and tests
+  nothing). `pnpm ignored-builds` regenerates the list, but needs an installed
+  `node_modules` to answer at all. The version matters too: `allowBuilds` is read by pnpm
+  >= 10.32 only, which is why `packageManager` pins it and CI prints `pnpm --version`.
 - **Match the surrounding style:** dense, explanatory "why" comments on non-obvious code.
 
 ## Releasing

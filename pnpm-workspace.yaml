@@ -1,0 +1,31 @@
+# Which dependencies may run their install scripts.
+#
+# pnpm 10+ refuses a dependency's postinstall by default, and pnpm 11 reads the
+# allow-list from HERE, not from `package.json` (`pnpm.onlyBuiltDependencies`).
+# With no such file at all — which is how this repo stood until now — nothing is
+# allowed and a COLD install exits 1 with ERR_PNPM_IGNORED_BUILDS. It only shows
+# up in CI, because a warm local install is a no-op that prints no warning.
+#
+# The list is exactly what pnpm reported as ignored on the CI platform
+# (linux, node:22). To regenerate after a dependency bump:
+#
+#     pnpm ignored-builds
+#
+# It needs an installed `node_modules` to answer — with none it says so rather
+# than printing an empty list, which would read like "nothing to allow".
+#
+# What each one is for:
+#
+#   esbuild       — fetches its own platform binary. Two versions are in the
+#                   tree (Nuxt/Vite pull different ones); the name covers both.
+#   @firebase/util — ordinary postinstall.
+#   protobufjs    — generates its type definitions.
+#
+# Deliberately explicit rather than a blanket allow: a postinstall is arbitrary
+# code from a transitive package, and the point is to have decided about each.
+# A dependency bump that adds a new one FAILS the pipeline rather than silently
+# skipping the build — that is the design, and the fix is to add it here.
+allowBuilds:
+  '@firebase/util': true
+  esbuild: true
+  protobufjs: true

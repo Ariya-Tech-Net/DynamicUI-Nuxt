@@ -25,9 +25,12 @@ install:
   image: node:22
 
   cache:
+    # Keyed on the LOCKFILE, which IS tracked in this repo, so a restored cache
+    # always matches the exact tree about to be installed. package.json would
+    # miss a transitive bump that did not change a declared range.
     key:
       files:
-        - package.json
+        - pnpm-lock.yaml
     paths:
       - node_modules/
 
@@ -45,7 +48,11 @@ install:
     - pnpm --version
 
   script:
-    - pnpm install
+    # --frozen-lockfile: install what was committed, and FAIL if package.json and
+    # the lockfile disagree rather than quietly resolving something new. The
+    # lockfile is tracked here, so a plain `pnpm install` was free to update it
+    # in CI and go green on a tree nobody had committed.
+    - pnpm install --frozen-lockfile
     # The layer is consumed by importing these paths directly, so a move or a
     # rename breaks every host at build time rather than here. Cheap to assert.
     - test -f core/context.ts
