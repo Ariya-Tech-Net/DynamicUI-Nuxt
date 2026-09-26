@@ -162,11 +162,15 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
         {{ body }}
       </p>
 
+      <!-- The padding is set HERE because `.ui-btn` carries none in any theme:
+           sizing is BaseButton's job (its `size` prop), so a bare `ui-btn` renders
+           as a label with a background hugging it. BaseButton is not used here
+           because its `mx-1` fights the `gap-3` row. -->
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
         <button
           v-if="kind === 'unauthenticated'"
           type="button"
-          class="ui-btn ui-btn--primary"
+          class="ui-btn ui-btn--primary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'login')">
           {{ tr("ui.error.sign_in", "Sign in") }}
         </button>
@@ -174,7 +178,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
         <button
           v-else
           type="button"
-          class="ui-btn ui-btn--primary"
+          class="ui-btn ui-btn--primary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'home')">
           {{ tr("ui.error.go_home", "Go to the home page") }}
         </button>
@@ -182,7 +186,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
         <button
           v-if="canRetry"
           type="button"
-          class="ui-btn ui-btn--secondary"
+          class="ui-btn ui-btn--secondary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'retry')">
           {{ tr("ui.error.retry", "Try again") }}
         </button>

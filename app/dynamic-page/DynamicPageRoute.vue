@@ -153,14 +153,26 @@ function resolutionError() {
 		: createError({ statusCode: 404, statusMessage: "Page Not Found", fatal: true });
 }
 
-// First render (SSR and the initial client load): throw, so the HTTP response
-// actually carries the status code rather than a 200 that merely looks like a 404.
+// No page on first setup: raise the error through `showError`, NOT by throwing.
+//
+// A throw out of setup travels Vue's error handler, which Nuxt surfaces as the
+// `vue:error` hook — and error trackers report that hook UNCONDITIONALLY.
+// @sentry/nuxt does: every URL nobody has a page for, every bot probing
+// `/wp-admin`, became a Sentry issue. `showError` goes through `app:error`
+// instead, which is the hook those trackers filter on status (Sentry drops
+// 3xx/4xx there), so a 404 or a 403 stays out of the tracker while a real 5xx
+// is still reported.
+//
+// The HTTP status is unchanged: on the server, `showError` records the error on
+// the payload and Nuxt's renderer answers with its status once the render
+// finishes, exactly as the throw did. The template below is guarded, so nothing
+// renders against the missing descriptor in the meantime.
 if (!data.value) {
-	throw resolutionError();
+	nuxtApp.runWithContext(() => showError(resolutionError()));
 }
 
-// Later client-side navigations: setup has already run, so the throw above can
-// never fire again — `showError` is the equivalent once the app is live.
+// Later client-side navigations: setup has already run, so the check above can
+// never fire again — the watcher is its equivalent once the app is live.
 //
 // EVERYTHING NUXT IN HERE RUNS THROUGH `runWithContext`, and that is not belt-and-
 // braces. A watcher callback fires from a reactive flush: there is no component
@@ -205,6 +217,7 @@ async function reloadPage() {
 -->
 <template>
   <DynamicPageComponent
+    v-if="page || data || status === 'pending'"
     :page="page ?? data"
     :loading="status === 'pending'"
     :reload="reloadPage" />

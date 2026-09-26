@@ -12,6 +12,30 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.14.0] — 2026-09-26
+
+**Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.14.0**, which adds the platform
+settings screen behind `ALLOW_EDIT_PLATFORM_SETTING`. No layer change is needed to
+render it: it is a §7 tabbed form served through the §10 dynamic-page route, and it
+answers the existing §11 brand endpoint.
+
+### Fixed
+
+- **A 404 from the dynamic-page route was reported to Sentry.** A resolve with
+  no page `throw`-ed out of setup, which reaches error trackers through Vue's
+  error handler (`vue:error`) — and @sentry/nuxt reports that hook whatever the
+  status, so every unknown URL and every bot probe became an issue. The first
+  render now raises it with `showError()`, which goes through `app:error`, where
+  trackers filter 3xx/4xx and still report a 5xx. The HTTP response keeps the
+  real status. A host with its own catch-all page copied from this one should
+  make the same change.
+- **The error page's buttons had no padding.** `.ui-btn` carries none in any
+  theme — sizing is `BaseButton`'s `size` prop — so the bare buttons on
+  `DynamicErrorPage` rendered as a label with a background hugging it. They are
+  now padded and share a minimum width.
+
+---
+
 ## [1.13.1] — 2026-09-23
 
 **Patch.** The 1.13.0 custom-component registry never rendered anything. Pairs
