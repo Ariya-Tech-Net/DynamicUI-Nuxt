@@ -12,6 +12,24 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.15.0] — 2026-09-27
+
+**Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.15.0**.
+
+### Added
+
+- **An editable avatar beside a cell's value (`image_editable`, §3.6).** The
+  `image_key` thumbnail a name column shows could only be looked at; changing the
+  picture needed a second, `display_type: "image"` column showing the same face
+  again. With `image_editable: true` the avatar itself is the upload target: clicking
+  it picks a file and POSTs `{ id, column: image_key, value: <file> }` as multipart
+  to the table's `editableUrl` — the request an image cell already makes, so an
+  endpoint that accepted an avatar column accepts this unchanged. Independent of
+  `editable`: the value beside it stays read-only unless that is set too. A row with
+  no avatar shows a placeholder that is itself the upload button.
+
+---
+
 ## [1.14.0] — 2026-09-26
 
 **Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.14.0**, which adds the platform

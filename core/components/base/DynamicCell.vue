@@ -397,13 +397,30 @@ const canEditImage = computed(() => canEdit.value && isImageCell.value);
 /** A non-editable image is still worth opening full size, exactly as a show page's is. */
 const canViewImage = computed(() => !canEditImage.value && !!imageSrc.value);
 
+/**
+ * The `image_key` avatar BESIDE a text value is an upload target (`image_editable`).
+ *
+ * Gated on its own flag, not on `editable`: that one is the VALUE's editor, and a
+ * name column should take a new avatar without its name turning into a text box.
+ * It still needs the table's `editableUrl`, the one endpoint every in-place write
+ * goes to — this uploads there exactly as an image cell does, naming `image_key`
+ * as the column, so a host that already accepted an avatar column accepts this.
+ */
+const canEditAvatar = computed(() =>
+	!!props.editUrl
+	&& !!props.column.image_editable
+	&& !!props.column.image_key
+	&& !isImageCell.value
+	&& !props.column.has_action,
+);
+
 const fileInput = ref<HTMLInputElement | null>(null);
 const lightboxOpen = ref(false);
 
 const { toFormData } = useFormDataConverter();
 
 function pickImage() {
-	if (!canEditImage.value || saving.value) {
+	if (!(canEditImage.value || canEditAvatar.value) || saving.value) {
 		return;
 	}
 	fileInput.value?.click();
@@ -463,7 +480,9 @@ async function commitImage(file: File) {
 			method: "POST",
 			body: toFormData({
 				id: props.entity[props.idKey ?? "id"],
-				column: props.column.search_key,
+				// An image cell names its own column; an avatar names the key it
+				// renders from — the column's search_key is the NAME it sits beside.
+				column: isImageCell.value ? props.column.search_key : props.column.image_key,
 				value: file,
 			}),
 			contentType: "multipart/form-data",
@@ -656,8 +675,47 @@ const href = () => {
            goes through `iconImageSrc()` like every other server-supplied one, and it
            is suppressed on an image CELL, which renders its own thumbnail below from
            the same key rather than printing it twice. -->
+      <!-- Editable avatar (`image_editable`): the same round thumbnail, as a button
+           that picks and uploads a replacement. Rendered even with no image yet, as a
+           placeholder — a row without an avatar is the one most needing one, and an
+           empty slot is nothing to click. `.stop` so the pick doesn't also fire the
+           row's click or the value's own editor. -->
+      <template v-if="canEditAvatar">
+        <button
+          type="button"
+          class="group/img relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-50 text-gray-400 hover:border-primary/40 dark:border-white/10 dark:bg-white/5"
+          :title="t('ui.click_to_edit', 'Click to edit')"
+          :disabled="saving"
+          @click.stop="pickImage">
+          <img
+            v-if="imageSrc"
+            :src="imageSrc"
+            alt=""
+            class="h-full w-full object-cover">
+          <ImageIcon
+            v-else
+            class="h-4 w-4" />
+          <span
+            class="absolute inset-0 flex items-center justify-center bg-black/50 text-white transition"
+            :class="saving ? 'opacity-100' : 'opacity-0 group-hover/img:opacity-100'">
+            <LoaderCircleIcon
+              v-if="saving"
+              class="h-3.5 w-3.5 animate-spin" />
+            <UploadCloudIcon
+              v-else
+              class="h-3.5 w-3.5" />
+          </span>
+        </button>
+        <input
+          ref="fileInput"
+          type="file"
+          accept="image/*"
+          class="hidden"
+          @change="onImagePicked">
+      </template>
+
       <img
-        v-if="column.image_key && !isImageCell && imageSrc"
+        v-else-if="column.image_key && !isImageCell && imageSrc"
         :src="imageSrc"
         alt=""
         class="h-8 w-8 shrink-0 rounded-full object-cover">

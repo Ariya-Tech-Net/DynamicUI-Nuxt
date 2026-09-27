@@ -63,6 +63,10 @@ export interface TableColumn {
     show_in_table: boolean;
     has_action: boolean;
     image_key: string;
+    // The `image_key` thumbnail beside the value is an upload target (§3.6): clicking
+    // it POSTs `{ id, column: image_key, value: <file> }` to `editableUrl`. Separate
+    // from `editable`, which is the VALUE's editor.
+    image_editable?: boolean;
     allowedSearchMethods: AllowedSearchMethod[];
     allowed_values?: AllowedValues;
 
