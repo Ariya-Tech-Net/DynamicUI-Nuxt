@@ -12,6 +12,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.15.1] — 2026-09-28
+
+**Patch.** Pairs with `ariya-tech/dynamic-ui` **v1.15.1**.
+
+### Fixed
+
+- **A `multiple` select no longer closes after each pick.** `BaseSelect` hard-coded
+  `close-on-select` to `true`, so choosing several options meant reopening the
+  dropdown (and re-typing the search) once per option. It now closes on select only
+  in single mode; a multi-select stays open until the user clicks away.
+
+---
+
 ## [1.15.0] — 2026-09-27
 
 **Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.15.0**.

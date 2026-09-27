@@ -266,7 +266,7 @@ const handleSearchChange = (query: string) => {
         selected-label=""
         deselect-label=""
         deselect-group-label=""
-        :close-on-select="true"
+        :close-on-select="!multiple"
         :clear-on-select="false"
         :searchable="true"
         :class="inputClasses"
