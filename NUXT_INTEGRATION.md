@@ -3356,7 +3356,6 @@ forking the component.
 ```vue
 <DynamicErrorPage
   :status="error.statusCode"
-  :logo="icon"
   @action="onAction" />
 ```
 
@@ -3364,7 +3363,6 @@ forking the component.
 |---|---|
 | `status` | the HTTP status; anything unrecognised is treated as a generic failure |
 | `title` / `message` | override the built-in copy for this status |
-| `logo` | the platform logo, above the code (validated as an `src`) |
 | `home` | where "go home" points |
 | `allowRetry` | hide the retry button on a 5xx the host knows is fatal |
 | `details` | a stack or a request id, in a collapsed block — **only** when the host passes one |

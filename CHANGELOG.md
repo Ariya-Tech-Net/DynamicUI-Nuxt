@@ -12,6 +12,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.16.1] — 2026-09-28
+
+**Patch.** Pairs with `ariya-tech/dynamic-ui` **v1.16.1** (no code changed there;
+version alignment only).
+
+### Changed
+
+- **`<DynamicErrorPage>` drops the `logo` prop.** Sat above the status icon,
+  competing with it for the same "what is this screen" attention the icon
+  badge (1.16.0) already carries — one focal point reads clearer than two. A
+  host still passing `:logo` sees it silently dropped (Vue forwards it as a
+  plain attribute on the root `<main>`, which does nothing); remove the prop.
+
 ## [1.16.0] — 2026-09-28
 
 **Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.16.0** (no code changed there;

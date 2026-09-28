@@ -26,7 +26,6 @@
  */
 import { computed } from "vue";
 import LucideIcon from "../base/LucideIcon.vue";
-import { iconImageSrc } from "../../utils/iconSource";
 import { useDynamicUi } from "../../context";
 
 const props = withDefaults(
@@ -37,8 +36,6 @@ const props = withDefaults(
 		title?: string;
 		/** Overrides the built-in body copy. */
 		message?: string;
-		/** The platform logo, shown above the code. */
-		logo?: string;
 		/** Where "go home" points. Emitted with the `home` action. */
 		home?: string;
 		/** Hide the retry button on a 5xx (e.g. when the host knows it is fatal). */
@@ -128,8 +125,6 @@ const copy = computed(() => COPY[kind.value]);
 const heading = computed(() => props.title || tr(copy.value.title[0], copy.value.title[1]));
 const body = computed(() => props.message || tr(copy.value.message[0], copy.value.message[1]));
 
-const logoSrc = computed(() => iconImageSrc(props.logo));
-
 /** A 4xx is not worth retrying — the same request will fail the same way. */
 const canRetry = computed(() => props.allowRetry && code.value >= 500);
 </script>
@@ -137,12 +132,6 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
 <template>
   <main class="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 dark:bg-gray-900">
     <div class="w-full max-w-md text-center">
-      <img
-        v-if="logoSrc"
-        :src="logoSrc"
-        alt=""
-        class="mx-auto mb-8 h-16 w-auto object-contain">
-
       <!-- A soft glow behind a ringed badge, both on the SAME `primary` token as
            everything else — the earlier flat 64px/20px pairing read as a smudge
            rather than a status icon at a glance. Glow is `aria-hidden`; the icon
