@@ -2512,20 +2512,33 @@ treated as "no page" — a newer backend sending a type an older frontend doesn'
 is an ordinary deployment state, and a 404 is a much better answer to it than a
 blank shell.
 
-**A failed resolve is re-raised with the status the backend gave it.** Any status in
-`400`–`599` reaches the frontend's own error page unchanged — `401`, `403`, `419`, `422`,
+**A failed resolve is reported with the status the backend gave it.** Any status in
+`400`–`599` reaches `<DynamicErrorPage>` unchanged — `401`, `403`, `419`, `422`,
 `429`, `503`; only a request that produced no usable status at all (DNS, TLS, CORS, a
 timeout) becomes a `502`. This matters because the resolver sits behind the same auth middleware as the
-pages it describes: an expired session answers `401`, and **the host's error handler is
-what redirects to sign-in**, exactly as it is for the session request (§9.6). Collapsing
-that into "the API is unreachable" showed "Bad Gateway" to a user who had simply been
-logged out, and left the host's `error.vue` with no way to tell the two apart.
+pages it describes: an expired session answers `401`, and **the "sign in" button
+`<DynamicErrorPage>` renders for it is what gets someone back to signing in**, exactly
+as it is for the session request (§9.6). Collapsing that into "the API is unreachable"
+showed "Bad Gateway" to a user who had simply been logged out.
+
+**Rendered in place, not as a fatal error.** The Nuxt layer's `DynamicPageRoute.vue`
+renders `<DynamicErrorPage>` directly rather than calling `showError({ fatal: true })` —
+a fatal error unmounts the WHOLE app and mounts only the host's `error.vue`, which is
+right for "the app itself broke" and far too heavy for "this one URL has nothing behind
+it" (a stale link, a bot probing `/wp-admin`), the overwhelmingly common case. Rendering
+inline keeps the route's own layout — sidebar, header, every other open tab's client
+state — mounted exactly as it was; only this route's content changes. The HTTP status is
+still set faithfully (`setResponseStatus`), so a crawler, an uptime check or a cache layer
+still sees the real code. A host building its own catch-all (§10.6) should do the same:
+render its error state in place rather than raising a fatal error for an ordinary 404.
 
 ### 10.4 Rendering checklist (dynamic page)
 
 1. Register a catch-all route **last**, so every real page outranks it.
-2. `GET {resolveUrl}?path=…`. No page ⇒ raise the framework's own 404 (Nuxt:
-   `createError({ statusCode: 404 })`), so the response carries a real status.
+2. `GET {resolveUrl}?path=…`. No page ⇒ render the error state IN PLACE (the Nuxt
+   layer's `<DynamicErrorPage>`, §13) and still set the real HTTP status on the
+   response (Nuxt: `setResponseStatus`) — not a fatal error, which would tear down
+   the whole app for what is usually just one missing URL.
 3. Dispatch on `type` and hand `schema` to the renderer that type already has.
 4. `table`/`cards`/`tree`: seed sort/paging from the schema (§3), fetch `dataUrl`
    with the §4 payload, and re-fetch on every sort/filter/page change.
@@ -2648,7 +2661,11 @@ import { dynamicPageRoute } from '#dynamic-ui-app/dynamic-page/route'
 export default <RouterConfig>{
   routes: (_routes) => [
     ..._routes,
-    dynamicPageRoute({ layout: 'dynamic-panel' }),   // LAST; layout = fallback only
+    dynamicPageRoute({
+      layout: 'dynamic-panel',   // LAST; fallback only — the payload's own `layout` wins
+      home: '/dashboard',        // where the inline error screen's "go home" goes (default '/')
+      loginPath: '/login',       // where its "sign in" goes on a 401/419 (default '/login')
+    }),
   ],
 }
 ```
@@ -2658,23 +2675,28 @@ resolve — including client-side navigations — so moving from an admin table 
 customer detail page switches shells.
 
 Either way, nothing else is needed — the route resolves, renders and 404s on its
-own. A host that needs a `#custom` slot or its own handling of an `emitName` row
-action writes a thin page around the component instead:
+own **in place** (§10.3 — no fatal error, no lost layout). A host that needs a
+`#custom` slot or its own handling of an `emitName` row action writes a thin page
+around the component instead, rendering its own not-found state the same way:
 
 ```vue
 <script setup lang="ts">
-import { DynamicPageComponent, useDynamicPage } from '@ariyatech/dynamic-ui'
+import { DynamicErrorPage, DynamicPageComponent, useDynamicPage } from '@ariyatech/dynamic-ui'
 
 const route = useRoute()
 const { page, state, resolvePage, reload } = useDynamicPage()
 await resolvePage('/api/dynamic-page', route.path)
-if (state.value.notFound) throw createError({ statusCode: 404 })
 </script>
 
 <template>
-  <DynamicPageComponent :page="page" :reload="reload" @dynamic-emit="onAction">
+  <DynamicPageComponent
+    v-if="page"
+    :page="page"
+    :reload="reload"
+    @dynamic-emit="onAction">
     <template #custom="{ field }">…</template>
   </DynamicPageComponent>
+  <DynamicErrorPage v-else :status="state.notFound ? 404 : (state.status ?? 502)" @action="onAction" />
 </template>
 ```
 ---

@@ -49,6 +49,20 @@ export interface DynamicPageRouteOptions {
 	 * it never goes through that pass.
 	 */
 	layout?: string;
+	/**
+	 * Where the inline error screen's "go home" button navigates on a failed
+	 * resolve (401/403/404/5xx — see DynamicPageRoute.vue). Default `/`.
+	 */
+	home?: string;
+	/**
+	 * Where its "sign in" button navigates on a 401/419. Default `/login`.
+	 *
+	 * Both are route meta for the same reason `layout` is: this component is
+	 * mounted directly by `<RouterView>`, with no parent to pass them as props.
+	 * A host whose portals log in at different paths needs its own catch-all per
+	 * portal (narrow `path` below to scope each one) rather than one shared route.
+	 */
+	loginPath?: string;
 	/** Route name. Change it only if it collides with one of the host's own. */
 	name?: string;
 	/**
@@ -64,7 +78,14 @@ export interface DynamicPageRouteOptions {
 export function dynamicPageRoute(
 	options: DynamicPageRouteOptions = {},
 ): RouteRecordRaw {
-	const { layout, name = "dynamic-ui-page", path = "/:pathMatch(.*)*", meta = {} } = options;
+	const {
+		layout,
+		home,
+		loginPath,
+		name = "dynamic-ui-page",
+		path = "/:pathMatch(.*)*",
+		meta = {},
+	} = options;
 
 	return {
 		name,
@@ -76,6 +97,8 @@ export function dynamicPageRoute(
 		meta: {
 			...meta,
 			...(layout ? { layout } : {}),
+			...(home ? { home } : {}),
+			...(loginPath ? { loginPath } : {}),
 		},
 	};
 }

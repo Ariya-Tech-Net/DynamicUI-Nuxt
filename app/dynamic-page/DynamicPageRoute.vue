@@ -5,7 +5,23 @@
  * Registered LAST, so it only ever sees URLs no real page claimed — it is the
  * frontend's 404 handler, asking the backend "is this actually a page?" before
  * giving up. The server answers with a descriptor (table, form, show, tree, cards,
- * html) or with nothing, and nothing means the host's own `error.vue` renders.
+ * html) or with nothing, and nothing means this renders `<DynamicErrorPage>` itself.
+ *
+ * A failed resolve is rendered IN PLACE, not raised as a Nuxt fatal error. It used
+ * to call `showError()` with `fatal: true` — correct for "the app itself broke",
+ * wrong for "this one URL has nothing behind it", which is the overwhelmingly
+ * common case (a stale link, a bot probing `/wp-admin`, a deleted record). `fatal`
+ * unmounts the WHOLE app and mounts only the host's `error.vue` in its place — so
+ * an admin whose bookmark points at a deleted product lost their sidebar and every
+ * other open tab's worth of client state just to be told "not found". Rendering
+ * `<DynamicErrorPage>` here instead keeps this route's own layout (and everything
+ * else in the app) exactly as mounted; only this route's own content changes.
+ *
+ * The HTTP status is still reported faithfully — `setResponseStatus` sets it on
+ * the real response without touching Nuxt's fatal-error machinery, so a 404 still
+ * answers 404 (crawlers, uptime checks and cache layers all see the real code),
+ * a bot still can't tell this apart from a hand-rolled 404 page, and a 401/403/5xx
+ * still carries its own status for a host that inspects it.
  *
  * Deliberately NOT under `app/pages/`: Nuxt auto-scans a layer's pages directory,
  * which would force this route on every host that extends the layer. Registering it
@@ -14,21 +30,31 @@
  */
 import { computed, watch } from "vue";
 import {
-	createError,
+	navigateTo,
 	setPageLayout,
-	showError,
+	setResponseStatus,
 	useAsyncData,
 	useNuxtApp,
+	useRequestEvent,
 	useRequestURL,
 	useRoute,
 	useRuntimeConfig,
 } from "#app";
-import { DynamicPageComponent, useDynamicPage } from "@ariyatech/dynamic-ui";
+import { DynamicErrorPage, DynamicPageComponent, useDynamicPage } from "@ariyatech/dynamic-ui";
 
 const route = useRoute();
 const nuxtApp = useNuxtApp();
 const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
 const resolveUrl = cfg.pageResolveUrl || "/api/dynamic-page";
+
+/**
+ * Where the inline error screen's "home"/"sign in" buttons go. Both are
+ * `dynamicPageRoute()` options (see route.ts), read as route meta because this
+ * component has no parent to take them as props from (it is mounted directly by
+ * `<RouterView>`) — the same reason `layout` already travels this way.
+ */
+const homePath = computed(() => (route.meta.home as string | undefined) ?? "/");
+const loginPath = computed(() => (route.meta.loginPath as string | undefined) ?? "/login");
 
 /**
  * The domain the USER is on, sent with every resolve.
@@ -119,11 +145,11 @@ nuxtApp.runWithContext(applyLayout);
  * The statuses this route ANSWERS WITH rather than swallowing.
  *
  * A resolve that came back 401 or 403 is not a broken backend — it is the backend
- * saying who the caller is, and only the host can act on that (its auth middleware
- * owns the redirect to /login, exactly as §9.6 says of the session request). Raising
- * it as the generic "the API is unreachable" status threw that fact away: the host's
- * `error.vue` saw a 502, could not tell an expired session from a dead server, and
- * the user got "Bad Gateway" on what was really a sign-in prompt.
+ * saying who the caller is, and `<DynamicErrorPage>` renders a "sign in" button for
+ * it (§13), not a redirect: only the caller knows which portal it is on and which
+ * cookie holds that portal's token. Collapsing every failure into the generic "the
+ * API is unreachable" status threw that fact away — a dead server and an expired
+ * session both used to show "Bad Gateway".
  *
  * Every real status is passed through, not a chosen few: 419 (Laravel's expired
  * session), 429 and 503 are all things a host may want to answer differently, and a
@@ -144,31 +170,34 @@ function failureStatus(): number {
 	return 502;
 }
 
-/** The error to raise when a resolve produced no page. */
-function resolutionError() {
-	// A failed REQUEST is not a missing page. Collapsing the two would make a
-	// backend outage look like every URL in the app having been deleted.
-	return state.value.error
-		? createError({ statusCode: failureStatus(), statusMessage: state.value.error, fatal: true })
-		: createError({ statusCode: 404, statusMessage: "Page Not Found", fatal: true });
+/**
+ * The status to show when a resolve produced no page.
+ *
+ * A failed REQUEST is not a missing page — collapsing the two would make a
+ * backend outage look like every URL in the app having been deleted — so only a
+ * real request failure keeps `failureStatus()`'s own code; no error at all just
+ * means "no such page", i.e. 404.
+ */
+const errorStatus = computed(() => (state.value.error ? failureStatus() : 404));
+
+/**
+ * Put the real status on the response, without Nuxt's fatal-error machinery.
+ *
+ * SERVER ONLY: the status line is already sent by the time a client-side
+ * navigation could reach this, so there is nothing left to set — `errorStatus`
+ * still drives the inline `<DynamicErrorPage>` below on the client, which is
+ * the part a visitor actually sees.
+ */
+function reportStatus() {
+	if (!import.meta.server) return;
+	const event = useRequestEvent();
+	if (event) setResponseStatus(event, errorStatus.value);
 }
 
-// No page on first setup: raise the error through `showError`, NOT by throwing.
-//
-// A throw out of setup travels Vue's error handler, which Nuxt surfaces as the
-// `vue:error` hook — and error trackers report that hook UNCONDITIONALLY.
-// @sentry/nuxt does: every URL nobody has a page for, every bot probing
-// `/wp-admin`, became a Sentry issue. `showError` goes through `app:error`
-// instead, which is the hook those trackers filter on status (Sentry drops
-// 3xx/4xx there), so a 404 or a 403 stays out of the tracker while a real 5xx
-// is still reported.
-//
-// The HTTP status is unchanged: on the server, `showError` records the error on
-// the payload and Nuxt's renderer answers with its status once the render
-// finishes, exactly as the throw did. The template below is guarded, so nothing
-// renders against the missing descriptor in the meantime.
+// No page on first setup: report the status now, through the context — see the
+// watcher below for why every Nuxt call in this file goes through it.
 if (!data.value) {
-	nuxtApp.runWithContext(() => showError(resolutionError()));
+	nuxtApp.runWithContext(reportStatus);
 }
 
 // Later client-side navigations: setup has already run, so the check above can
@@ -177,20 +206,34 @@ if (!data.value) {
 // EVERYTHING NUXT IN HERE RUNS THROUGH `runWithContext`, and that is not belt-and-
 // braces. A watcher callback fires from a reactive flush: there is no component
 // instance current and no Nuxt context on the stack, so `useNuxtApp()` — which
-// `setPageLayout` and `showError` both reach for — has nothing to resolve against
-// and throws "[nuxt] instance unavailable". The failing path was the one that
-// mattered most: a resolve that came back 401/403 lands here with `resolved` null,
-// so the very request that should have sent the user to sign in crashed the page
-// instead. `nuxtApp` was captured during setup, when the context still existed.
+// `setPageLayout` and `useRequestEvent` both reach for — has nothing to resolve
+// against and throws "[nuxt] instance unavailable". The failing path was the one
+// that mattered most: a resolve that came back 401/403 lands here with `resolved`
+// null, so the very check that should have shown a sign-in prompt crashed the
+// page instead. `nuxtApp` was captured during setup, when the context still existed.
 watch(data, (resolved) => {
 	if (!resolved) {
-		nuxtApp.runWithContext(() => showError(resolutionError()));
+		nuxtApp.runWithContext(reportStatus);
 		return;
 	}
 	// A navigation can land on a page with a different layout — an admin table to a
 	// customer-facing detail page — so this re-runs per resolve, not just at setup.
 	nuxtApp.runWithContext(applyLayout);
 });
+
+/**
+ * The inline error screen's buttons. `retry` re-resolves in place (a 4xx will
+ * just fail the same way again, which is exactly why `<DynamicErrorPage>` only
+ * offers it on a 5xx); `home`/`login` navigate, through the context for the same
+ * reason `reloadPage` below does — a click handler has none of its own.
+ */
+function onErrorAction(action: "home" | "retry" | "login") {
+	if (action === "retry") {
+		reloadPage();
+		return;
+	}
+	nuxtApp.runWithContext(() => navigateTo(action === "login" ? loginPath.value : homePath.value));
+}
 
 /**
  * Re-resolve this page. Handed to the component so a show page's own actions
@@ -208,12 +251,14 @@ async function reloadPage() {
 </script>
 
 <!--
-  No slots and no emit handler here, and neither is an oversight: a component
-  rendered by <RouterView> has no parent to take a slot from or emit to. So a host
-  that needs either — a `#custom` show section, or its own handling of an
-  `emitName` row action — writes its own catch-all route around
-  <DynamicPageComponent> instead of using this one. That is the documented escape
-  hatch (README § Dynamic pages); everything else works with no host file at all.
+  No slots and no emit handler on <DynamicPageComponent>, and neither is an
+  oversight: a component rendered by <RouterView> has no parent to take a slot
+  from or emit to. So a host that needs either — a `#custom` show section, or
+  its own handling of an `emitName` row action — writes its own catch-all route
+  around <DynamicPageComponent> instead of using this one. That is the
+  documented escape hatch (README § Dynamic pages); everything else works with
+  no host file at all. <DynamicErrorPage>'s `action` event is handled locally
+  (`onErrorAction`) for the same reason — there is nowhere else for it to go.
 -->
 <template>
   <DynamicPageComponent
@@ -221,4 +266,9 @@ async function reloadPage() {
     :page="page ?? data"
     :loading="status === 'pending'"
     :reload="reloadPage" />
+  <DynamicErrorPage
+    v-else
+    :status="errorStatus"
+    :home="homePath"
+    @action="onErrorAction" />
 </template>

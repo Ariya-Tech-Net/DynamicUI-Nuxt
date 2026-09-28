@@ -12,6 +12,43 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.16.0] — 2026-09-28
+
+**Minor.** Pairs with `ariya-tech/dynamic-ui` **v1.16.0** (no code changed there;
+version alignment only).
+
+### Changed
+
+- **A failed dynamic-page resolve no longer tears down the whole app (§10, §13).**
+  `DynamicPageRoute.vue` used to answer a missing/failed page with
+  `showError({ fatal: true })`, which unmounts the ENTIRE app and mounts only the
+  host's `error.vue` in its place — correct for "the app itself broke", far too
+  heavy for "this one URL has nothing behind it" (a stale link, a bot probing
+  `/wp-admin`, a deleted record), which is the overwhelmingly common case. It now
+  renders `<DynamicErrorPage>` **in place** instead: the route's own layout (sidebar,
+  chrome, every other tab's client state) stays exactly as mounted, and only that
+  route's content changes. The real HTTP status is still reported faithfully via
+  `setResponseStatus`, so a 404 still answers 404 (crawlers, uptime checks and cache
+  layers all see the real code) and a 401/403/5xx still carries its own status.
+  `dynamicPageRoute()` gained two new options to support this — `home` and
+  `loginPath` (both default sensibly, `/` and `/login`) — since this component has
+  no parent to hand the error screen's "go home"/"sign in" clicks to. A host that
+  was relying on `error.vue` seeing a failed resolve (a custom Sentry breadcrumb, a
+  redirect there) needs to move that logic to `DynamicPageRoute.vue`'s new inline
+  path instead; `error.vue` is unaffected for every other kind of fatal error.
+
+### Fixed
+
+- **`<DynamicErrorPage>`'s icon read as a smudge, not a status.** A flat 64px badge
+  holding a 20–32px icon (the exact pixel size depended on which of two
+  conflicting size hints — the `size` prop vs. the `class`, whichever CSS or the
+  attribute happened to win) had no visual weight next to the surrounding copy.
+  The badge is 96px now, with a soft glow behind it and a ring for definition, the
+  icon itself an explicit 40px; the logo above it went from 48px to 64px tall.
+  Themed off the same `primary` token as before — no new host configuration.
+
+---
+
 ## [1.15.1] — 2026-09-28
 
 **Patch.** Pairs with `ariya-tech/dynamic-ui` **v1.15.1**.

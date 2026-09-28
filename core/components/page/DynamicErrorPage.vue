@@ -141,16 +141,26 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
         v-if="logoSrc"
         :src="logoSrc"
         alt=""
-        class="mx-auto mb-8 h-12 w-auto object-contain">
+        class="mx-auto mb-8 h-16 w-auto object-contain">
 
-      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
-        <LucideIcon
-          :name="copy.icon"
-          icon-classes="text-primary"
-          class="h-8 w-8" />
-      </span>
+      <!-- A soft glow behind a ringed badge, both on the SAME `primary` token as
+           everything else — the earlier flat 64px/20px pairing read as a smudge
+           rather than a status icon at a glance. Glow is `aria-hidden`; the icon
+           alone carries the meaning. -->
+      <div class="relative mx-auto flex h-24 w-24 items-center justify-center">
+        <span
+          class="absolute inset-0 rounded-full bg-primary/15 blur-2xl"
+          aria-hidden="true" />
+        <span class="relative flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/25">
+          <LucideIcon
+            :name="copy.icon"
+            icon-classes="text-primary"
+            :size="40"
+            class="h-10 w-10" />
+        </span>
+      </div>
 
-      <p class="mt-6 text-6xl font-black tracking-tight text-primary">
+      <p class="mt-8 text-7xl font-black tracking-tight text-primary">
         {{ code }}
       </p>
 

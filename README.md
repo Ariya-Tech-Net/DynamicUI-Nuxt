@@ -1049,11 +1049,14 @@ Full contract, including the Laravel side: [`NUXT_INTEGRATION.md` §10](NUXT_INT
 
 ### Three behaviours worth knowing
 
-- **404 and "it broke" stay separate.** No page ⇒ `createError({ statusCode: 404 })`,
-  so your `error.vue` renders with a real status. A 500 or a network failure raises a
-  502 instead — collapsing the two would make a backend outage look like every URL in
-  your app having been deleted. An unrecognised `type` counts as "no page" too: a
-  newer backend deploying first is normal, and a 404 beats a blank shell.
+- **404 and "it broke" stay separate, and neither is fatal.** No page ⇒
+  `<DynamicErrorPage>` (§13) renders **in place**, with the real status still set
+  on the response — not a fatal `error.vue` takeover, which would unmount your
+  whole app (sidebar, every open tab's state) just to say "not found". A 500 or a
+  network failure reports 502 instead of 404 — collapsing the two would make a
+  backend outage look like every URL in your app having been deleted. An
+  unrecognised `type` counts as "no page" too: a newer backend deploying first is
+  normal, and a 404 beats a blank shell.
 
 - **The locale prefix is already stripped, and the domain is sent.** The path comes
   from `pathMatch`, not `route.path`, so `/ar/products` and `/products` both resolve
@@ -1074,28 +1077,30 @@ Full contract, including the Laravel side: [`NUXT_INTEGRATION.md` §10](NUXT_INT
 The shipped route component takes no slots and emits nothing — a component rendered
 by `<RouterView>` has no parent to take a slot from or emit to. If you need a
 `#custom` show section, or your own handling of an `emitName` row action, write a
-thin page around the component instead of using the built-in route:
+thin page around the component instead of using the built-in route — rendering its
+own not-found state the same way (in place, not a fatal `error.vue`):
 
 ```vue
 <script setup lang="ts">
-import { DynamicPageComponent, useDynamicPage } from '@ariyatech/dynamic-ui'
+import { DynamicErrorPage, DynamicPageComponent, useDynamicPage } from '@ariyatech/dynamic-ui'
 
 const route = useRoute()
 const { page, state, resolvePage, reload } = useDynamicPage()
 
 await resolvePage('/api/dynamic-page', route.path)
-if (state.value.notFound) throw createError({ statusCode: 404, fatal: true })
 
 function onAction(action) { /* your emitName handling */ }
 </script>
 
 <template>
   <DynamicPageComponent
+    v-if="page"
     :page="page"
     :reload="reload"
     @dynamic-emit="onAction">
     <template #custom="{ field }">…</template>
   </DynamicPageComponent>
+  <DynamicErrorPage v-else :status="state.notFound ? 404 : (state.status ?? 502)" @action="onAction" />
 </template>
 ```
 
