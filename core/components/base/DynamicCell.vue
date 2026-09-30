@@ -387,8 +387,10 @@ const isImageCell = computed(() => props.column.display_type === "image");
 // `->onlineStatus($status_key)` hangs a presence dot beside this cell's value — on the
 // corner of its `image_key` avatar when there is one, else just before the value.
 // Like the avatar it is an add-on to ANY column, never a column of its own, so a name
-// reads "face + dot + name" in one cell (§3.1).
-const hasStatus = computed(() => !!props.column.status_key && !props.column.has_action);
+// reads "face + dot + name" in one cell (§3.1). A `has_action` column (a name that
+// links to its show page) is the usual host for it, so it is NOT excluded: the dot and
+// avatar render ahead of the action section, beside the link.
+const hasStatus = computed(() => !!props.column.status_key);
 const statusValue = computed(() => props.entity[props.column.status_key as string]);
 
 // The row key holding the URL. `image_key` is the existing "thumbnail beside the

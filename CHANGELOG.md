@@ -12,6 +12,17 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.18.1] — 2026-09-30
+
+### Fixed
+
+- **The presence dot now renders on a `has_action` column.** `DynamicCell` suppressed
+  `->onlineStatus()` whenever the column was an action column, but the usual host for
+  the dot is a name that links to its show page — which is `has_action`. The avatar and
+  dot already render ahead of the action section, so the exclusion was simply removed.
+
+---
+
 ## [1.18.0] — 2026-09-30
 
 **Minor, with a behaviour change for hosts that relied on the defaults.** Pairs with
