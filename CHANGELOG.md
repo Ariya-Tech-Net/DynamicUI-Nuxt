@@ -12,6 +12,29 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.18.0] — 2026-09-30
+
+**Minor, with a behaviour change for hosts that relied on the defaults.** Pairs with
+`ariya-tech/dynamic-ui` v1.18.0 (no code changed there; version alignment).
+
+### Changed
+
+- **`dynamicUi.pageResolveUrl` and `dynamicUi.platformUrl` have no default any more.**
+  `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` used to fall back to `/api/dynamic-page`
+  and `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL` to `/api/platform`, so every host that never
+  implemented §10/§11 paid a guaranteed-404 request — the platform one on every app
+  start, from SSR *and* the browser. Unset now means **not called at all**:
+  - `plugins/dynamic-platform.ts` and `usePlatform().refresh()` skip the request; the
+    app keeps the built-in palette and its own name/logo props, exactly as a failed
+    request already left it. The `defaultTheme` tier is still painted.
+  - `DynamicPageRoute.vue` skips the resolve and renders the in-place 404.
+  - The dev/build env warning now describes these consequences.
+
+  **Upgrading:** a host that serves either endpoint and relied on the default must now
+  set the env var (or `runtimeConfig.public.dynamicUi.*`) explicitly.
+
+---
+
 ## [1.17.0] — 2026-09-30
 
 **Minor.** Pairs with `ariya-tech/dynamic-ui` (the `onlineStatus()` builders).

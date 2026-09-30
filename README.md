@@ -190,8 +190,8 @@ runtimeConfig: {
   public: {
     dynamicUi: {
       apiBase: "",                          // fallback $fetch base URL
-      pageResolveUrl: "/api/dynamic-page",  // the §10 catch-all's resolver
-      platformUrl: "/api/platform",         // branding, public (§11)
+      pageResolveUrl: "/api/dynamic-page",  // the §10 catch-all's resolver — unset ⇒ no request, plain 404
+      platformUrl: "/api/platform",         // branding, public (§11) — unset ⇒ never requested
       defaultTheme: "panel",                // preset painted when no brand is sent (§11.8)
       googleMapsApiKey: "",                 // empty → the keyless Leaflet/OSM map components
       mapQuery: "33.5,36.2",                // default map centre, "lat,lng"
@@ -216,8 +216,8 @@ is the only one that can still move the value in an **already-built** app.
 | Build-time env | Runtime override (built app) | Unset means |
 |---|---|---|
 | `NUXT_PUBLIC_DYNAMIC_UI_API_BASE` | *(same)* | relative paths go to the Nuxt origin — fine only with a host `$dynamicUiHttp` or a proxy |
-| `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` | *(same)* | `/api/dynamic-page` |
-| `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL` | *(same)* | `/api/platform` |
+| `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` | *(same)* | no resolver — the catch-all makes no request and every unmatched URL is a 404 (usually `/api/dynamic-page`) |
+| `NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL` | *(same)* | no platform request — built-in palette and the host's own props (usually `/api/platform`) |
 | `NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME` | *(same)* | `panel` — an unbranded tenant gets that preset in the `--dui-default-*` tier; `""` paints none |
 | `NUXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `NUXT_PUBLIC_DYNAMIC_UI_GOOGLE_MAPS_API_KEY` | maps fall back to keyless Leaflet/OSM |
 | `NUXT_PUBLIC_MAP_QUERY` | `NUXT_PUBLIC_DYNAMIC_UI_MAP_QUERY` | no configured map centre |
@@ -1391,7 +1391,7 @@ Each redefines the same class contract.
 ### Brand colours from the server
 
 Branding can come from the backend instead of being fixed at deploy — one **public**
-endpoint (`dynamicUi.platformUrl`, default `/api/platform`) carrying the platform's
+endpoint (`dynamicUi.platformUrl`, e.g. `/api/platform` — no default; unset, nothing is requested) carrying the platform's
 name, icon, favicon and colours:
 
 ```jsonc

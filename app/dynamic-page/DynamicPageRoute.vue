@@ -45,7 +45,9 @@ import { DynamicErrorPage, DynamicPageComponent, useDynamicPage } from "@ariyate
 const route = useRoute();
 const nuxtApp = useNuxtApp();
 const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
-const resolveUrl = cfg.pageResolveUrl || "/api/dynamic-page";
+// No fallback endpoint: unset means "this app has no resolver", so nothing is
+// requested and every URL that reaches this route renders as a plain 404 below.
+const resolveUrl = cfg.pageResolveUrl || "";
 
 /**
  * Where the inline error screen's "home"/"sign in" buttons go. Both are
@@ -110,13 +112,15 @@ const locale = computed(() => (nuxtApp.$i18n as any)?.locale?.value as string | 
 const { data, refresh, status } = await useAsyncData(
 	computed(() => `dui-page:${path.value}`),
 	() =>
-		nuxtApp.runWithContext(() =>
-			resolvePage(resolveUrl, path.value, {
-				...route.query,
-				domain,
-				...(locale.value ? { locale: locale.value } : {}),
-			}),
-		),
+		!resolveUrl
+			? Promise.resolve(null)
+			: nuxtApp.runWithContext(() =>
+					resolvePage(resolveUrl, path.value, {
+						...route.query,
+						domain,
+						...(locale.value ? { locale: locale.value } : {}),
+					}),
+				),
 );
 
 /**

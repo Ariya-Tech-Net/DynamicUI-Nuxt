@@ -69,7 +69,9 @@ export default defineNuxtPlugin({
 
   async setup(nuxtApp) {
     const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
-    const url = cfg.platformUrl || "/api/platform";
+    // No fallback endpoint: unset means the host has no §11 endpoint, so nothing is
+    // requested — the same outcome as a failed request, without the request.
+    const url = cfg.platformUrl || "";
 
     // `useState` rather than a module-scope variable: it transfers the payload from
     // server to client, so the first paint in the browser is already branded. The
@@ -83,6 +85,7 @@ export default defineNuxtPlugin({
     // resolve against in a plugin. This endpoint is public, so the bare-$fetch path is
     // fully sufficient when a host adapter has not registered yet.
     const fetchPlatform = async (): Promise<DynamicPlatform | null> => {
+      if (!url) return null;
       const hostHttp = (nuxtApp as any).$dynamicUiHttp as
         | ((u: string, o?: any) => Promise<any>)
         | undefined;

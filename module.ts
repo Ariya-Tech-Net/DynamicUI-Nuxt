@@ -73,16 +73,16 @@ const DYNAMIC_UI_ENV_KEYS: DynamicUiEnvKey[] = [
 		env: "NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL",
 		key: "pageResolveUrl",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL",
-		fallback: "/api/dynamic-page",
-		effect: "the §10 catch-all asks /api/dynamic-page what an unmatched URL is.",
+		fallback: "",
+		effect: "the §10 catch-all resolves nothing — every unmatched URL is a plain 404, and no request is made.",
 	},
 	{
 		env: "NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL",
 		key: "platformUrl",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL",
-		fallback: "/api/platform",
+		fallback: "",
 		effect:
-			"branding (§11) is fetched from /api/platform; a miss leaves the built-in palette and app name.",
+			"branding (§11) is never requested — the built-in palette and the host's own name/logo props apply.",
 	},
 	{
 		env: "NUXT_PUBLIC_DYNAMIC_UI_DEFAULT_THEME",

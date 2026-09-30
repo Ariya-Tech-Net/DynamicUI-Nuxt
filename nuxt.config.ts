@@ -82,9 +82,13 @@ export default defineNuxtConfig({
          * config rather than a module option because it is an ENDPOINT — it can
          * differ per deploy, while whether the route exists at all is a build-time
          * decision (see `dynamicUi.dynamicPage.enabled` in module.ts).
+         *
+         * No default (1.18.0): unset means the catch-all never asks anyone and every
+         * unmatched URL is a plain 404. A guessed `/api/dynamic-page` sent a request
+         * per unknown URL to an endpoint most hosts never registered.
          */
         pageResolveUrl:
-          process.env.NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL || "/api/dynamic-page",
+          process.env.NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL || "",
         /**
          * The platform request (§11): name, icon, favicon and brand colours, from ONE
          * PUBLIC endpoint.
@@ -92,9 +96,14 @@ export default defineNuxtConfig({
          * Deliberately not the session request — the login screen has to be branded
          * before a session exists, and branding is per-TENANT where the session is
          * per-USER, so this response is cacheable in a way session data never is.
+         *
+         * No default (1.18.0): unset means no platform request at all — the app keeps
+         * the built-in palette and its own props, exactly as a failed request would,
+         * minus the request. A guessed `/api/platform` 404'd on every app start in
+         * every host that never implemented §11.
          */
         platformUrl:
-          process.env.NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL || "/api/platform",
+          process.env.NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL || "",
         /**
          * The preset painted into the `--dui-default-*` tier when the platform
          * response carries no colours (§11.8). `""` paints none, leaving the

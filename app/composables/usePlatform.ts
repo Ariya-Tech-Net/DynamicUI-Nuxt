@@ -55,7 +55,9 @@ export const usePlatform = (): UsePlatform => {
 
 	const refresh = async (): Promise<void> => {
 		const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
-		const url = cfg.platformUrl || "/api/platform";
+		// Unset ⇒ the host has no platform endpoint; nothing to re-request.
+		const url = cfg.platformUrl || "";
+		if (!url) return;
 		const nuxtApp = useNuxtApp();
 		const hostHttp = (nuxtApp as any).$dynamicUiHttp as
 			| ((u: string, o?: any) => Promise<any>)

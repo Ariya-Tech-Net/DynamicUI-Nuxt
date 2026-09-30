@@ -2457,9 +2457,10 @@ GET {resolveUrl}?path=/products/42&domain=admin.acme.com&locale=ar&…
 > requested from. Read it with `$request->query('domain')`; combine it with `path` to
 > resolve the same path to different pages per domain.
 
-`resolveUrl` defaults to `/api/dynamic-page` on both sides and is configurable —
-`dynamic-ui.pages.route` in Laravel, `NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` in
-Nuxt. **They must match.**
+`resolveUrl` is `dynamic-ui.pages.route` in Laravel (default `/api/dynamic-page`) and
+`NUXT_PUBLIC_DYNAMIC_UI_PAGE_RESOLVE_URL` in Nuxt. **They must match.** The Nuxt side
+has **no default** since 1.18.0: left unset, the catch-all makes no request and renders
+every unmatched URL as a plain 404 — so set it explicitly wherever dynamic pages are on.
 
 > The resolver can describe any page in the app, so put it behind the same auth
 > middleware as the pages it describes (`dynamic-ui.pages.middleware`).
@@ -2766,7 +2767,7 @@ So: unauthenticated, cacheable, and safe to call before anything else.
 ### 11.2 The request
 
 ```
-GET {platformUrl}        // frontend default: /api/platform
+GET {platformUrl}        // NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL — no default; unset ⇒ never requested
 ```
 
 ```jsonc

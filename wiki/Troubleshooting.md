@@ -183,7 +183,7 @@ branch with the session already gone, which is also the second fault: a failed r
 raised as **502** whatever the backend said. It now keeps its own status — any `400`–`599`
 passes through, and only a request that produced no usable status at all becomes a 502.
 
-**Since [Unreleased]**, that status also no longer reaches your `error.vue` at all — a
+**Since 1.16.0**, that status also no longer reaches your `error.vue` at all — a
 failed resolve renders `<DynamicErrorPage>` **in place** instead of a fatal takeover (see
 Dynamic-Pages.md), and it can tell an expired session ("sign in") from a dead backend
 ("try again") on sight.
