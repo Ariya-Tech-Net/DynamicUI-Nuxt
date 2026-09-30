@@ -128,6 +128,10 @@ export { default as ImageLightbox } from "./components/base/ImageLightbox.vue";
 // Gold stars out of `max` — shared by the rating input, the `rating` cell and the
 // `rating` show field, so 3-of-5 looks the same everywhere.
 export { default as StarRating } from "./components/base/StarRating.vue";
+// Presence dot (online/away/busy/offline, pinging) — what `->onlineStatus()` hangs
+// beside a cell, show field, show-table column or show header.
+export { default as OnlineStatusDot } from "./components/base/OnlineStatusDot.vue";
+export type { OnlineStatus } from "./components/base/OnlineStatusDot.vue";
 // App-start boot screen — render once at the host's root (app.vue) while it
 // hydrates. See the component's own header comment for the `tone`/branding props.
 export { default as AppSplash } from "./components/base/AppSplash.vue";

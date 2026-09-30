@@ -73,6 +73,8 @@ const cellField = (col: ShowColumn, row: Record<string, unknown>): ShowFieldType
 	value: row[col.key],
 	type: col.type,
 	max: col.type === "rating" ? (col.max ?? 5) : undefined,
+	status: col.status_key ? (row[col.status_key] as string | undefined) ?? "offline" : undefined,
+	status_labels: col.status_key ? col.status_labels : undefined,
 	currency: col.type === "money" ? col.currency : undefined,
 	badge: col.type === "badge" ? col.badge_colors?.[String(row[col.key])] : undefined,
 	href:

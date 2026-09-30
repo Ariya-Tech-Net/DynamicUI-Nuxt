@@ -89,6 +89,12 @@ export interface TableColumn {
     // display_type "rating" — how many stars in total (default 5).
     max?: number;
 
+    // `->onlineStatus($key)`: a presence dot beside the value (on the avatar's corner
+    // when `image_key` is set), read from `row[status_key]` — online/away/busy/offline
+    // or a boolean (§3.1). `status_labels` is value → label for its tooltip.
+    status_key?: string;
+    status_labels?: Record<string, string>;
+
     // Inline editing (§3.5): this cell can be edited in place. The EDITOR is chosen
     // from `type` (select ⇒ dropdown from allowed_values, date ⇒ date picker, …),
     // which is exactly what `type` already means for the filter UI — so an editable

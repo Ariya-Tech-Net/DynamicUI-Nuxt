@@ -5,6 +5,7 @@ import BaseBadge from "./BaseBadge.vue";
 import ImageLightbox from "./ImageLightbox.vue";
 import LucideIcon from "./LucideIcon.vue";
 import StarRating from "./StarRating.vue";
+import OnlineStatusDot from "./OnlineStatusDot.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import type { SelectInputOption } from "../../types/IDynamicForm";
 import { useDynamicUi } from "../../context";
@@ -383,6 +384,13 @@ async function commitEdit(next: any) {
 // existing column plus `display_type: "image"`.
 const isImageCell = computed(() => props.column.display_type === "image");
 
+// `->onlineStatus($status_key)` hangs a presence dot beside this cell's value — on the
+// corner of its `image_key` avatar when there is one, else just before the value.
+// Like the avatar it is an add-on to ANY column, never a column of its own, so a name
+// reads "face + dot + name" in one cell (§3.1).
+const hasStatus = computed(() => !!props.column.status_key && !props.column.has_action);
+const statusValue = computed(() => props.entity[props.column.status_key as string]);
+
 // The row key holding the URL. `image_key` is the existing "thumbnail beside the
 // value" opt-in and wins when set, so `->image('avatar_url')` keeps pointing at the
 // field it always did; with no `image_key` the column's OWN value is the image.
@@ -681,31 +689,39 @@ const href = () => {
            empty slot is nothing to click. `.stop` so the pick doesn't also fire the
            row's click or the value's own editor. -->
       <template v-if="canEditAvatar">
-        <button
-          type="button"
-          class="group/img relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-50 text-gray-400 hover:border-primary/40 dark:border-white/10 dark:bg-white/5"
-          :title="t('ui.click_to_edit', 'Click to edit')"
-          :disabled="saving"
-          @click.stop="pickImage">
-          <img
-            v-if="imageSrc"
-            :src="imageSrc"
-            alt=""
-            class="h-full w-full object-cover">
-          <ImageIcon
-            v-else
-            class="h-4 w-4" />
-          <span
-            class="absolute inset-0 flex items-center justify-center bg-black/50 text-white transition"
-            :class="saving ? 'opacity-100' : 'opacity-0 group-hover/img:opacity-100'">
-            <LoaderCircleIcon
-              v-if="saving"
-              class="h-3.5 w-3.5 animate-spin" />
-            <UploadCloudIcon
+        <span class="relative inline-flex shrink-0">
+          <button
+            type="button"
+            class="group/img relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-50 text-gray-400 hover:border-primary/40 dark:border-white/10 dark:bg-white/5"
+            :title="t('ui.click_to_edit', 'Click to edit')"
+            :disabled="saving"
+            @click.stop="pickImage">
+            <img
+              v-if="imageSrc"
+              :src="imageSrc"
+              alt=""
+              class="h-full w-full object-cover">
+            <ImageIcon
               v-else
-              class="h-3.5 w-3.5" />
-          </span>
-        </button>
+              class="h-4 w-4" />
+            <span
+              class="absolute inset-0 flex items-center justify-center bg-black/50 text-white transition"
+              :class="saving ? 'opacity-100' : 'opacity-0 group-hover/img:opacity-100'">
+              <LoaderCircleIcon
+                v-if="saving"
+                class="h-3.5 w-3.5 animate-spin" />
+              <UploadCloudIcon
+                v-else
+                class="h-3.5 w-3.5" />
+            </span>
+          </button>
+          <OnlineStatusDot
+            v-if="hasStatus"
+            :value="statusValue"
+            :labels="column.status_labels"
+            :show-label="false"
+            class="absolute -bottom-0.5 -end-0.5" />
+        </span>
         <input
           ref="fileInput"
           type="file"
@@ -714,11 +730,26 @@ const href = () => {
           @change="onImagePicked">
       </template>
 
-      <img
+      <span
         v-else-if="column.image_key && !isImageCell && imageSrc"
-        :src="imageSrc"
-        alt=""
-        class="h-8 w-8 shrink-0 rounded-full object-cover">
+        class="relative inline-flex shrink-0">
+        <img
+          :src="imageSrc"
+          alt=""
+          class="h-8 w-8 rounded-full object-cover">
+        <OnlineStatusDot
+          v-if="hasStatus"
+          :value="statusValue"
+          :labels="column.status_labels"
+          :show-label="false"
+          class="absolute -bottom-0.5 -end-0.5" />
+      </span>
+      <!-- No avatar ⇒ the dot leads the value itself. -->
+      <OnlineStatusDot
+        v-else-if="hasStatus"
+        :value="statusValue"
+        :labels="column.status_labels"
+        :show-label="false" />
 
       <section
         v-if="column.has_action"

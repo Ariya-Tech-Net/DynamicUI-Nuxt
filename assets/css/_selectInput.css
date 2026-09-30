@@ -55,7 +55,19 @@
  * lands after this layer's stylesheet and repaints every chip green again.
  * `.multiselect .multiselect__tag` is (0,2,0) and simply wins. */
 .multiselect .multiselect__tag {
-  @apply mb-0 mt-0 inline-flex items-center rounded-full bg-primary py-1 ps-3 pe-7 text-xs font-semibold text-white;
+  @apply mx-0 mb-0 mt-0 inline-flex items-center rounded-full bg-primary py-1 ps-3 pe-7 text-xs font-semibold text-white;
+}
+
+/* The remove "×". The chip reserves room for it on its logical END (`pe-7` above),
+ * but the vendor pins the icon to the PHYSICAL right (`right: 0`, plus a stray
+ * `margin-left`) and its own `[dir=rtl]` rules never flip it. In LTR the two agree;
+ * in RTL the × sat on top of the chip's first letters while the reserved gap stayed
+ * empty on the other side. `right: auto` must come BEFORE `inset-inline-end` — they
+ * map to the same physical side, so the later declaration is the one that wins. */
+.multiselect .multiselect__tag-icon {
+  right: auto;
+  inset-inline-end: 0.25rem;
+  margin: 0;
 }
 
 .multiselect .multiselect__tag-icon::after,

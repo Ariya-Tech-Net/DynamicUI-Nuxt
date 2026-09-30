@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { ShowField } from "../../types/DynamicShow";
 import LucideIcon from "../base/LucideIcon.vue";
 import StarRating from "../base/StarRating.vue";
+import OnlineStatusDot from "../base/OnlineStatusDot.vue";
 import ImageLightbox from "../base/ImageLightbox.vue";
 import MapTracker from "../map/MapTracker.vue";
 import { useDynamicUi } from "../../context";
@@ -115,6 +116,12 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
 
     <!-- Value -->
     <div class="text-sm text-gray-900 dark:text-gray-100">
+      <OnlineStatusDot
+        v-if="field.status !== undefined"
+        :value="field.status"
+        :labels="field.status_labels"
+        :show-label="false"
+        class="me-2 align-middle" />
       <span
         v-if="isEmpty && field.type !== 'boolean'"
         class="text-gray-400">—</span>

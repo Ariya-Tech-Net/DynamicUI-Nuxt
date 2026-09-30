@@ -31,6 +31,10 @@ export interface ShowField {
 	href?: string; // when type = 'link'
 	currency?: string; // when type = 'money' — appended to the formatted amount
 	max?: number; // when type = 'rating' — how many stars (default 5)
+	// `->onlineStatus($value)`: a presence dot before the value (§6.3) —
+	// online/away/busy/offline; `status_labels` is value → label for its tooltip.
+	status?: string;
+	status_labels?: Record<string, string>;
 	colSpan?: number;
 }
 
@@ -61,6 +65,9 @@ export interface ShowColumn {
 	emitName?: string;
 	// when type = 'rating' — how many stars (default 5)
 	max?: number;
+	// `->onlineStatus($key)`: a presence dot before each cell, read from row[status_key]
+	status_key?: string;
+	status_labels?: Record<string, string>;
 }
 
 export interface ShowKeyValueSection {
@@ -147,6 +154,10 @@ export interface DynamicShow {
 	// A page backdrop: a hex colour or an image URL, same sources as `icon` (§6.7).
 	// Validated before it reaches the style attribute; anything else is ignored.
 	background?: string;
+	// `->onlineStatus($value)`: a presence dot on the header avatar, or beside the
+	// title when there is none (§6.1).
+	status?: string;
+	status_labels?: Record<string, string>;
 	actions?: ShowAction[];
 	tabs: ShowTab[];
 	/**

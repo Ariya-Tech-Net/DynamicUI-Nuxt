@@ -12,6 +12,31 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [Unreleased]
+
+**Minor.** Pairs with `ariya-tech/dynamic-ui` (the `onlineStatus()` builders).
+
+### Added
+
+- **Presence dot beside a value** (`->onlineStatus()` on the backend). A column's
+  `status_key` puts it on the corner of the cell's `image_key` avatar — or before
+  the value when there is none — the way `image_key` adds the avatar; a show
+  field's / the show header's `status` does the same there, and a show-table
+  column's `status_key` before each cell. `online` → green, `away` → yellow,
+  `busy` → red, each pinging; `offline` → a still gray dot. Booleans and `1`/`0`
+  are accepted (true ⇒ online), as are `idle`/`dnd`; anything else is offline.
+  Tooltip from `status_labels`, else the host's `ui.status_<status>`, else
+  English. The ping honours `prefers-reduced-motion`. Exported as
+  `<OnlineStatusDot>` (+ the `OnlineStatus` type). NUXT_INTEGRATION.md §6.0.1.
+
+### Fixed
+
+- **RTL: a multi-select chip's remove "×" overlapped its text.** vue-multiselect
+  pins the icon to the physical right and doesn't flip it for `dir="rtl"`, so in
+  Arabic it sat on the chip's first letters while the room reserved for it (the
+  chip's logical end padding) stayed empty. The icon now sits at the chip's
+  logical end in both directions.
+
 ## [1.16.1] — 2026-09-28
 
 **Patch.** Pairs with `ariya-tech/dynamic-ui` **v1.16.1** (no code changed there;

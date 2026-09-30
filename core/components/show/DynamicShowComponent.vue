@@ -14,6 +14,7 @@ import ShowActionButton from "./ShowActionButton.vue";
 import ShowKeyValueSection from "./ShowKeyValueSection.vue";
 import ShowListSection from "./ShowListSection.vue";
 import ShowTableSection from "./ShowTableSection.vue";
+import OnlineStatusDot from "../base/OnlineStatusDot.vue";
 import DynamicDeleteModal from "../table/DynamicDeleteModal.vue";
 
 const props = withDefaults(
@@ -213,20 +214,38 @@ provide(SHOW_ACTION, handleAction);
              transparent logo's edges. -->
         <div
           v-if="headerImage || headerIcon"
-          class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
-          :class="headerImage ? 'bg-gray-100 dark:bg-white/5' : 'bg-primary/10 text-primary'">
-          <img
-            v-if="headerImage"
-            :src="headerImage"
-            alt=""
-            class="h-full w-full object-cover">
-          <LucideIcon
-            v-else-if="headerIcon"
-            :name="headerIcon"
-            class="h-7 w-7" />
+          class="relative shrink-0">
+          <div
+            class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl"
+            :class="headerImage ? 'bg-gray-100 dark:bg-white/5' : 'bg-primary/10 text-primary'">
+            <img
+              v-if="headerImage"
+              :src="headerImage"
+              alt=""
+              class="h-full w-full object-cover">
+            <LucideIcon
+              v-else-if="headerIcon"
+              :name="headerIcon"
+              class="h-7 w-7" />
+          </div>
+          <!-- Presence (`->onlineStatus()`) sits on the avatar's corner. -->
+          <OnlineStatusDot
+            v-if="show.status !== undefined"
+            :value="show.status"
+            :labels="show.status_labels"
+            :show-label="false"
+            size="h-3.5 w-3.5"
+            class="absolute -bottom-1 -end-1" />
         </div>
         <div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          <h1 class="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+            <!-- No avatar ⇒ the dot leads the title instead. -->
+            <OnlineStatusDot
+              v-if="show.status !== undefined && !(headerImage || headerIcon)"
+              :value="show.status"
+              :labels="show.status_labels"
+              :show-label="false"
+              size="h-3 w-3" />
             {{ show.title }}
           </h1>
           <p
