@@ -12,7 +12,7 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
-## [Unreleased]
+## [1.17.0] — 2026-09-30
 
 **Minor.** Pairs with `ariya-tech/dynamic-ui` (the `onlineStatus()` builders).
 
