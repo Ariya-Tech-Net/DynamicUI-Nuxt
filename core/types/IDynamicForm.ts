@@ -164,6 +164,19 @@ export interface IRedirectOption {
 /** A form's post-submit destination: one URL, or a list to choose from (§2.15). */
 export type RedirectTarget = string | IRedirectOption[];
 
+/**
+ * A button beside the form's submit that sends the CURRENT values to `url` and fills
+ * the form with what comes back — nothing is saved (NUXT_INTEGRATION.md §2.18). The
+ * typical server behind it is a translator: fill the Arabic, press "Translate", get
+ * the English and Kurdish fields filled in.
+ */
+export interface IFormFillAction {
+  label: string; // button text
+  url: string; // the endpoint the values are sent to
+  icon?: string; // Lucide name or image URL (§6.0); OMITTED when not set
+  method?: "POST" | "PUT" | "PATCH"; // OMITTED = POST
+}
+
 export interface IDynamicFormData {
   submitLink: string;
   formTitle: string;
@@ -174,6 +187,8 @@ export interface IDynamicFormData {
   // A form backdrop: a hex colour or an image URL (§2.16). Validated before it
   // reaches the style attribute; anything else is ignored.
   background?: string;
+  // "Fill from the server" buttons beside the submit (§2.18); OMITTED when none.
+  fillActions?: IFormFillAction[];
   inputs: IDynamicFormInput[];
   /** A conventional bag for extra server data, kept off the root. */
   meta?: Record<string, any>;
@@ -195,6 +210,25 @@ export interface IDynamicFormData {
  * anything into, so an option without a usable string `url`/`name` is dropped
  * rather than rendered into a button that navigates somewhere undefined.
  */
+/**
+ * The form's fill actions, filtered like redirect options: the payload is JSON a
+ * client can put anything into, so an entry without a usable string `label`/`url`
+ * is dropped rather than rendered into a button that posts to `undefined`.
+ */
+export function fillActions(form: IDynamicFormData | null | undefined): IFormFillAction[] {
+  const list = form?.fillActions;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (a): a is IFormFillAction =>
+      !!a &&
+      typeof a === "object" &&
+      typeof a.label === "string" &&
+      a.label !== "" &&
+      typeof a.url === "string" &&
+      a.url !== "",
+  );
+}
+
 export function redirectOptions(
   to: RedirectTarget | null | undefined,
 ): IRedirectOption[] | null {

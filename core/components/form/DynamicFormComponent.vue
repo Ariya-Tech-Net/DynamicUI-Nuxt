@@ -5,11 +5,12 @@ import { computed, defineAsyncComponent } from 'vue'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
 import DynamicFormContainer from './DynamicFormContainer.vue'
 import BaseButton from './BaseButton.vue'
+import LucideIcon from '../base/LucideIcon.vue'
 import RedirectChoiceModal from './RedirectChoiceModal.vue'
 import { useDynamicForm } from '../../composables/useDynamicForm'
 import BaseErrorMessage from '../base/BaseErrorMessage.vue'
 import { useDynamicUi } from '../../context'
-import { isContainer } from '../../types/IDynamicForm'
+import { fillActions, isContainer, type IFormFillAction } from '../../types/IDynamicForm'
 import { backgroundStyle } from '../../utils/background'
 
 // Lazily imported to break the DynamicFormComponent ↔ DynamicFormTab cycle:
@@ -104,6 +105,24 @@ const handleSubmit = async () => {
 
 const handleCancel = () => emit('cancel')
 
+// ----------------------
+// Header: title + buttons
+// ----------------------
+
+// The fill actions the server declared (§2.18), already filtered for usable entries.
+const actions = computed(() => fillActions(props.dynamicForm.dynamicFormData.value))
+
+// One request at a time: a fill landing mid-submit would change what was just sent,
+// and a submit mid-fill would save the half-filled form.
+const busy = computed(() => formState.value.isSubmitting || (props.dynamicForm.fillingAction?.value ?? null) !== null)
+
+// The submit sits in the header as well as at the foot, so a long form can be saved
+// without scrolling to the end of it. Not in a modal (`hideTitle`): there the form is
+// short and the modal's own header is the title row.
+const showHeader = computed(() => !props.hideTitle && !!props.dynamicForm.dynamicFormData.value?.submitLink)
+
+const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(action)
+
 
 </script>
 
@@ -130,10 +149,42 @@ const handleCancel = () => emit('cancel')
     v-else
     class="ui-form-shell"
     :style="formBackground">
-    <p
-      v-if="!hideTitle && dynamicForm?.dynamicFormData?.value?.formTitle"
-      class="ui-form-title"
-      v-text="dynamicForm.dynamicFormData.value.formTitle" />
+    <!-- The title row: the form's title, then its fill actions (§2.18) and a second
+         submit. Shown even without a title, so a long untitled form still has its
+         save button at the top. -->
+    <div
+      v-if="showHeader"
+      class="ui-form-title flex flex-wrap items-center justify-between gap-3">
+      <p
+        class="min-w-0"
+        v-text="dynamicForm.dynamicFormData.value?.formTitle" />
+      <div class="ms-auto flex flex-wrap items-center gap-2">
+        <BaseButton
+          v-for="action in actions"
+          :key="action.url"
+          variant="secondary"
+          size="sm"
+          type="button"
+          :title="action.label"
+          :is-loading="dynamicForm.fillingAction?.value === action.url"
+          :disabled="busy"
+          @click="handleFill(action)">
+          <!-- `order-first`: the button lays its default slot after the label. -->
+          <LucideIcon
+            v-if="action.icon && dynamicForm.fillingAction?.value !== action.url"
+            :name="action.icon"
+            class="order-first me-1.5 h-4 w-4" />
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          size="sm"
+          type="button"
+          :title="dynamicForm.dynamicFormData.value?.actionButtonTitle ?? t('ui.save')"
+          :is-loading="formState.isSubmitting"
+          :disabled="busy"
+          @click="handleSubmit" />
+      </div>
+    </div>
 
     <BaseErrorMessage
       v-if="Object.keys(formState.errors).length > 0"
@@ -207,7 +258,7 @@ const handleCancel = () => emit('cancel')
           :title="dynamicForm.dynamicFormData.value.actionButtonTitle ?? t('ui.save')"
           :is-loading="formState.isSubmitting"
           :progress="formState.uploadProgress"
-          :disabled="formState.isSubmitting" />
+          :disabled="busy" />
       </div>
     </form>
 

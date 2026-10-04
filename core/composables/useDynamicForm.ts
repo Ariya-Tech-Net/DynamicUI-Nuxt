@@ -1,5 +1,5 @@
 import {ref} from 'vue'
-import type {IDynamicFormData, IDynamicFormState, IRedirectOption, ITabbedForm, RedirectTarget} from '../types/IDynamicForm'
+import type {IDynamicFormData, IDynamicFormState, IFormFillAction, IRedirectOption, ITabbedForm, RedirectTarget} from '../types/IDynamicForm'
 import {extractLaravelErrors} from '../utils/extractLaravelErrors'
 import {useInputValidator} from './useInputValidator'
 import {useFormDataConverter} from './useFormDataConverter'
@@ -21,6 +21,9 @@ export const useDynamicForm = () => {
     // caller suppressed the navigation (`redirect: false`), so a batch save
     // ("Save all" on a tabbed form, §7) can honour it once every tab is in.
     const lastRedirectTarget = ref<RedirectTarget | null>(null)
+    // The url of the fill action in flight (§2.18), or null — drives that button's
+    // spinner and keeps the other buttons from racing it.
+    const fillingAction = ref<string | null>(null)
     const formState = ref<IDynamicFormState>({
         formData: {},
         errors: {},
@@ -122,6 +125,122 @@ export const useDynamicForm = () => {
         }
     }
 
+    /**
+     * Image/file fields must only submit an actual File (new upload) or null
+     * (explicit clear) — never a plain string. An untouched field still holds its
+     * existing URL (seeded for the preview); sending that back would make the
+     * backend store the URL string as the new value. So drop string-valued
+     * image/file keys and let the backend keep the current file untouched.
+     *
+     * `dropFiles` drops File values too — for a fill action (§2.18), which sends the
+     * values as JSON and has no business uploading anything.
+     */
+    const withoutUntouchedFiles = (data: Record<string, any>, form: IDynamicFormData, dropFiles = false) => {
+        const imageFieldNames = new Set<string>()
+        const collectImageNames = (inputs: any[]) => {
+            inputs.forEach((el) => {
+                if (isContainer(el)) collectImageNames(el.inputs)
+                else if (el.type === 'image' || el.type === 'file') imageFieldNames.add(el.name)
+            })
+        }
+        collectImageNames(form.inputs)
+
+        const cleaned: Record<string, any> = {}
+        for (const [key, value] of Object.entries(data))
+        {
+            // Bracket leaf ("rows[0][photo]" → "photo"); plain keys map to themselves.
+            const leaf = key.replace(/\]$/, '').split(/[\[\]]+/).filter(Boolean).pop() ?? key
+            const isFileField = imageFieldNames.has(key) || imageFieldNames.has(leaf)
+            if (isFileField && (typeof value === 'string' || dropFiles))
+            {
+                continue // untouched URL / empty string → omit, keep existing file
+            }
+            if (dropFiles && typeof File !== 'undefined' && value instanceof File)
+            {
+                continue
+            }
+            cleaned[key] = value
+        }
+        return cleaned
+    }
+
+    /**
+     * Write a server's answer into the form — only into fields the form HAS.
+     *
+     * The answer may be flat (`{"name_translations[en]": "…"}`) or nested
+     * (`{name_translations: {en: "…"}}`, the shape the submit sends), so it is walked
+     * down until a path matches a field: that field takes the value whole (an array for
+     * a multi-select, not one entry per item). A path matching no field is ignored —
+     * the endpoint cannot add fields the schema never declared, or write the `id` of a
+     * repeatable row that does not exist.
+     *
+     * @return how many fields changed
+     */
+    const fillFrom = (values: Record<string, any>, prefix = ''): number => {
+        let changed = 0
+        for (const [key, value] of Object.entries(values ?? {}))
+        {
+            const path = prefix ? `${prefix}[${key}]` : key
+            if (path in formState.value.formData)
+            {
+                if (formState.value.formData[path] !== value)
+                {
+                    formState.value.formData[path] = value
+                    delete formState.value.errors[path]
+                    changed++
+                }
+            }
+            else if (value && typeof value === 'object')
+            {
+                changed += fillFrom(value, path)
+            }
+        }
+        return changed
+    }
+
+    /**
+     * Run a fill action (§2.18): send the form's CURRENT values to its url — the same
+     * nested body a submit sends, minus files — and fill the form with the `data` the
+     * server answers with. Nothing is saved; the user still reviews and submits.
+     *
+     * No client-side validation first: a translator is exactly the endpoint that runs
+     * BEFORE the required English field has a value.
+     */
+    const runFillAction = async (action: IFormFillAction) => {
+        const form = dynamicFormData.value
+        if (!form || fillingAction.value || formState.value.isSubmitting)
+        {
+            return null
+        }
+
+        fillingAction.value = action.url
+        try
+        {
+            const body = convertToNestedDeep(withoutUntouchedFiles(formState.value.formData, form, true))
+            const response: any = await http(action.url, {
+                method: action.method ?? 'POST',
+                body,
+                contentType: 'application/json',
+            })
+
+            fillFrom(response?.data ?? {})
+            notify.success(response?.message || tr('ui.filled', 'Form updated'))
+            return response
+        }
+        catch (error)
+        {
+            console.error('Fill action error:', error)
+            const errors = extractLaravelErrors(error)
+            setErrors(errors)
+            notify.error(errors.general || tr('ui.fill_failed', 'Could not fill the form. Please try again.'))
+            return null
+        }
+        finally
+        {
+            fillingAction.value = null
+        }
+    }
+
     // `redirect` defaults to true (navigate to redirectTo on success). Pass
     // `{ redirect: false }` when the form lives in a modal (e.g. a DynamicShow
     // action form) and the caller wants to close + refresh instead of navigating.
@@ -147,32 +266,7 @@ export const useDynamicForm = () => {
             formState.value.isSubmitting = true
             formState.value.uploadProgress = null
 
-            // Image/file fields must only submit an actual File (new upload) or null
-            // (explicit clear) — never a plain string. An untouched field still holds
-            // its existing URL (seeded for the preview); sending that back would make
-            // the backend store the URL string as the new value. So drop string-valued
-            // image/file keys and let the backend keep the current file untouched.
-            const imageFieldNames = new Set<string>()
-            const collectImageNames = (inputs: any[]) => {
-                inputs.forEach((el) => {
-                    if (isContainer(el)) collectImageNames(el.inputs)
-                    else if (el.type === 'image' || el.type === 'file') imageFieldNames.add(el.name)
-                })
-            }
-            collectImageNames(formData.inputs)
-
-            const cleaned: Record<string, any> = {}
-            for (const [key, value] of Object.entries(payload))
-            {
-                // Bracket leaf ("rows[0][photo]" → "photo"); plain keys map to themselves.
-                const leaf = key.replace(/\]$/, '').split(/[\[\]]+/).filter(Boolean).pop() ?? key
-                if ((imageFieldNames.has(key) || imageFieldNames.has(leaf)) && typeof value === 'string')
-                {
-                    continue // untouched URL / empty string → omit, keep existing file
-                }
-                cleaned[key] = value
-            }
-            payload = cleaned
+            payload = withoutUntouchedFiles(payload, formData)
 
             // Convert flat bracket notation to nested object
             // Example: { "name_translations[ar]": "value" } => { name_translations: { ar: "value" } }
@@ -433,9 +527,12 @@ export const useDynamicForm = () => {
         tabbedFormData,
         redirectChoices,
         lastRedirectTarget,
+        fillingAction,
         fetchFormConfig,
         setFormConfig,
         submitForm,
+        runFillAction,
+        fillFrom,
         resolveRedirect,
         chooseRedirect,
         validateForm,

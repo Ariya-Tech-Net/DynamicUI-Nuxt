@@ -12,6 +12,39 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.19.0] — 2026-10-04
+
+**Minor.** Fill actions and a submit button in the form's title row, plus translation
+fixes found running the layer under Arabic (pay4me). Pairs with `ariya-tech/dynamic-ui`
+**v1.19.0** (`DynamicForm::fillAction()`).
+
+### Added
+
+- **Fill actions (`fillActions`, NUXT_INTEGRATION.md §2.18).** Buttons in a form's title
+  row that send the current values to an endpoint and fill the form with the `data` it
+  answers — nothing is saved. Built for "fill the Arabic, press Translate". Only fields
+  the form has are written; a 422 shows inline. `useDynamicForm()` gains
+  `runFillAction(action)`, `fillFrom(values)` and the `fillingAction` ref.
+- **The submit button also sits in the form's title row**, beside the title, so a long
+  form saves without scrolling to the end. The foot keeps its own. Not shown in a modal
+  form (`hideTitle`). Submits and fill actions disable each other while one runs.
+
+### Fixed
+
+- **The error page could never be translated.** `<DynamicErrorPage>` read its copy from
+  `ui.error.*`, but hosts define `ui.error` as a string (the layer's own "Something went
+  wrong" toast), and vue-i18n cannot hold a key that is both a string and a namespace —
+  so every language showed the English fallback. The keys are now `ui.error_page.*`
+  (NUXT_INTEGRATION.md §13.3); the old `ui.error.*` key is still consulted second.
+- **Dates ignored the host's language.** `formatDate` (table date cells, show `date`
+  fields, the notification list) and the show `datetime` field formatted in the
+  RUNTIME's locale — Node's during SSR, the browser's after hydration — so an Arabic
+  portal showed `10/3/2026` and the two renders could disagree. They now use
+  `config.locale`, which the Nuxt plugin already fills from the active i18n locale.
+  `formatDate(value, locale?)` gained the optional second argument.
+
+---
+
 ## [1.18.1] — 2026-09-30
 
 ### Fixed

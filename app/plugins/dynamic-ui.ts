@@ -178,7 +178,8 @@ export default defineNuxtPlugin({
         },
         navigateBack: () => useRouter().back(),
         loadLocaleMessages: (code) => i18n?.loadLocaleMessages?.(code),
-        formatDate,
+        // In the ACTIVE language — the bare util formats in the runtime's locale.
+        formatDate: (value: string) => (value ? formatDate(value, (i18n?.locale?.value as string) || undefined) : ""),
       }),
     );
   },

@@ -11,7 +11,7 @@ import { notificationLink, isExternalNotificationLink } from "../../utils/notifi
 // dynamic-ui host context (useDynamicUi), so the component stays framework-free.
 const props = defineProps<{ items: any[]; loading?: boolean }>();
 const emit = defineEmits<{ markAll: []; markRead: [item: any] }>();
-const { tr: t, navigate } = useDynamicUi();
+const { tr: t, navigate, config } = useDynamicUi();
 
 const isUnread = (n: any) => !n.is_read && !n.read_at;
 const hasUnread = computed(() => props.items.some(isUnread));
@@ -90,7 +90,7 @@ function openNotification(n: any) {
                 {{ n.title }}
               </p>
               <span class="shrink-0 text-xs text-gray-400">
-                {{ n.created_at ? formatDate(n.created_at) : "" }}
+                {{ n.created_at ? formatDate(n.created_at, config.locale) : "" }}
               </span>
             </div>
             <p

@@ -109,6 +109,9 @@ const DEFAULT_MESSAGES: Record<string, string> = {
 	"ui.save_all": "Save all",
 	"ui.saved": "Saved successfully",
 	"ui.save_failed": "Could not save. Please try again.",
+	// Fill actions (§2.18): the form refilled from the server, or why not.
+	"ui.filled": "Form updated",
+	"ui.fill_failed": "Could not fill the form. Please try again.",
 	"ui.where_to_next": "Where do you want to go?",
 	"ui.stay_here": "Stay on this page",
 	"common.DragImageHere": "Drag image here",
@@ -168,8 +171,10 @@ export interface DynamicUiContext extends Required<Pick<DynamicUiServices, "http
 	customComponent: (name: unknown) => unknown | null;
 }
 
-const defaultFormatDate = (value: string) =>
-	value ? new Date(value).toLocaleDateString() : "";
+// The host's language when it supplied one (`config.locale`), read per call so a
+// language switch re-formats without a reload.
+const defaultFormatDate = (locale?: () => string | undefined) => (value: string) =>
+	value ? new Date(value).toLocaleDateString(locale?.() || undefined) : "";
 
 function buildContext(services: DynamicUiServices): DynamicUiContext {
 	/*
@@ -230,7 +235,7 @@ function buildContext(services: DynamicUiServices): DynamicUiContext {
 				if (typeof window !== "undefined") window.history.back();
 			}),
 		loadLocaleMessages: services.loadLocaleMessages ?? (() => {}),
-		formatDate: services.formatDate ?? defaultFormatDate,
+		formatDate: services.formatDate ?? defaultFormatDate(() => services.config?.locale),
 		customComponent: (name: unknown) => resolveRegistry()[normaliseCustomName(name)] ?? null,
 	};
 }

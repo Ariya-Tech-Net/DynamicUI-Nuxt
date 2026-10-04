@@ -17,7 +17,7 @@ const props = withDefaults(
 	{ bare: false },
 );
 
-const { formatDate, navigate, tr } = useDynamicUi();
+const { formatDate, navigate, tr, config } = useDynamicUi();
 
 const value = computed(() => props.field.value);
 
@@ -49,7 +49,8 @@ const formatDateTime = (val: unknown): string => {
 		return "";
 	}
 	const d = new Date(val as string);
-	return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
+	// The host's language — see formatDate().
+	return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString(config.locale || undefined);
 };
 
 const badgeStyle = computed(() =>

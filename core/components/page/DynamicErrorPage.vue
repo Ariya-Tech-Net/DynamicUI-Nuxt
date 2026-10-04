@@ -83,38 +83,38 @@ const kind = computed<"notFound" | "forbidden" | "unauthenticated" | "offline" |
 const COPY = {
 	notFound: {
 		icon: "FileQuestion",
-		title: ["ui.error.not_found_title", "Page not found"],
+		title: ["ui.error_page.not_found_title", "Page not found"],
 		message: [
-			"ui.error.not_found_message",
+			"ui.error_page.not_found_message",
 			"The page you are looking for does not exist, or it has been moved.",
 		],
 	},
 	forbidden: {
 		icon: "ShieldX",
-		title: ["ui.error.forbidden_title", "You do not have access"],
+		title: ["ui.error_page.forbidden_title", "You do not have access"],
 		message: [
-			"ui.error.forbidden_message",
+			"ui.error_page.forbidden_message",
 			"Your account does not have permission to view this page. Ask an administrator if you think this is a mistake.",
 		],
 	},
 	unauthenticated: {
 		icon: "LogIn",
-		title: ["ui.error.session_expired_title", "Your session has expired"],
-		message: ["ui.error.session_expired_message", "Please sign in again to continue."],
+		title: ["ui.error_page.session_expired_title", "Your session has expired"],
+		message: ["ui.error_page.session_expired_message", "Please sign in again to continue."],
 	},
 	offline: {
 		icon: "CloudOff",
-		title: ["ui.error.offline_title", "Service unavailable"],
+		title: ["ui.error_page.offline_title", "Service unavailable"],
 		message: [
-			"ui.error.offline_message",
+			"ui.error_page.offline_message",
 			"We could not reach the server. This is usually temporary — try again in a moment.",
 		],
 	},
 	server: {
 		icon: "TriangleAlert",
-		title: ["ui.error.generic_title", "Something went wrong"],
+		title: ["ui.error_page.generic_title", "Something went wrong"],
 		message: [
-			"ui.error.generic_message",
+			"ui.error_page.generic_message",
 			"An unexpected error occurred. Try again, or go back to a page you know works.",
 		],
 	},
@@ -122,8 +122,18 @@ const COPY = {
 
 const copy = computed(() => COPY[kind.value]);
 
-const heading = computed(() => props.title || tr(copy.value.title[0], copy.value.title[1]));
-const body = computed(() => props.message || tr(copy.value.message[0], copy.value.message[1]));
+/**
+ * The copy keys live under `ui.error_page.*`. They used to be `ui.error.*`, which no
+ * vue-i18n host could translate: hosts already define `ui.error` as a STRING (the
+ * package's own "Something went wrong" toast reads it), and a key cannot be both a
+ * string and a namespace — so the page stayed in English in every language. The old
+ * key is still consulted second, so a host that managed to translate it keeps working.
+ */
+const copyText = (key: string, fallback: string) =>
+	tr(key, tr(key.replace("ui.error_page.", "ui.error."), fallback));
+
+const heading = computed(() => props.title || copyText(copy.value.title[0], copy.value.title[1]));
+const body = computed(() => props.message || copyText(copy.value.message[0], copy.value.message[1]));
 
 /** A 4xx is not worth retrying — the same request will fail the same way. */
 const canRetry = computed(() => props.allowRetry && code.value >= 500);
@@ -171,7 +181,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
           type="button"
           class="ui-btn ui-btn--primary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'login')">
-          {{ tr("ui.error.sign_in", "Sign in") }}
+          {{ copyText("ui.error_page.sign_in", "Sign in") }}
         </button>
 
         <button
@@ -179,7 +189,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
           type="button"
           class="ui-btn ui-btn--primary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'home')">
-          {{ tr("ui.error.go_home", "Go to the home page") }}
+          {{ copyText("ui.error_page.go_home", "Go to the home page") }}
         </button>
 
         <button
@@ -187,7 +197,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
           type="button"
           class="ui-btn ui-btn--secondary min-w-[9rem] px-5 py-2.5 text-sm"
           @click="emit('action', 'retry')">
-          {{ tr("ui.error.retry", "Try again") }}
+          {{ copyText("ui.error_page.retry", "Try again") }}
         </button>
       </div>
 
@@ -196,7 +206,7 @@ const canRetry = computed(() => props.allowRetry && code.value >= 500);
         v-if="details"
         class="mt-8 text-start">
         <summary class="cursor-pointer text-xs font-medium text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-          {{ tr("ui.error.details", "Technical details") }}
+          {{ copyText("ui.error_page.details", "Technical details") }}
         </summary>
         <pre class="mt-2 max-h-48 overflow-auto rounded-lg bg-gray-100 p-3 text-start text-[11px] leading-relaxed text-gray-600 dark:bg-white/5 dark:text-gray-400">{{ details }}</pre>
       </details>
