@@ -142,6 +142,9 @@ async function fetchRows(): Promise<void> {
 				sort_direction: filters.sort_direction,
 				per_page: filters.per_page,
 				current_page: filters.current_page,
+				// §3.9 — sent only when there is a term, so a table without the box
+				// sends exactly the request it always has.
+				...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
 			};
 		}
 
@@ -369,6 +372,7 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
           :table-columns="tableColumns"
           :filters="tableData?.filters?.tableFilters"
           :export-filters="tableData?.filters"
+          :search-filters="tableData?.filters"
           @filter-button-clicked="isFilterModalOpen = true" />
 
         <!-- The schema says this resource can be cards (§3.4), and the two

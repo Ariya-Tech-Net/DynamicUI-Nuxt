@@ -1,0 +1,205 @@
+/* =============================================================================
+   UI THEME · material
+   Material Design 3: FILLED text fields with an underline and a FLOATING label,
+   pill buttons, tonal surfaces and data-table rows.
+   Scoped under `:where([data-dui-ui="material"])` — see main.css for the contract.
+
+   The floating label is CSS only. BaseInput marks a labelled text-like field
+   `.ui-field--float` and always gives the input a placeholder (a single space when
+   the schema sent none), so `:placeholder-shown` means "empty". The label then sits
+   inside the field while it is empty and unfocused, and rises when either changes.
+   `.ui-field--pinned` is for inputs that always show something (date, time) — their
+   label never comes down. Every other widget (select, tel, tags) keeps its label
+   above the box, in the same small caption style.
+   ========================================================================== */
+@layer components {
+  /* ---------- Surfaces ---------- */
+  :where([data-dui-ui="material"]) .card {
+    @apply rounded-xl p-6 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)]
+      transition-shadow duration-200 hover:shadow-[0_1px_2px_rgb(0_0_0/0.15),0_2px_6px_2px_rgb(0_0_0/0.08)]
+      dark:bg-[#1e1f22];
+  }
+  :where([data-dui-ui="material"]) .dashboard-card {
+    @apply rounded-xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)] dark:bg-[#1e1f22];
+  }
+  :where([data-dui-ui="material"]) .dashboard-container {
+    @apply pt-0 mt-0 rounded-b-xl rounded-t-none bg-white divide-y divide-gray-200
+      shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)]
+      dark:bg-[#1e1f22] dark:divide-white/10;
+  }
+
+  /* ---------- Field labels ---------- */
+  :where([data-dui-ui="material"]) .ui-label {
+    @apply block text-xs font-medium tracking-wide text-gray-600 transition-colors dark:text-gray-400;
+  }
+  /* A label above a non-floating widget still lights up with its field. */
+  :where([data-dui-ui="material"]) .ui-field:focus-within > .ui-label,
+  :where([data-dui-ui="material"]) div:focus-within > .ui-label {
+    @apply text-primary dark:text-primary-light;
+  }
+  :where([data-dui-ui="material"]) .ui-helper { @apply px-4 text-xs text-gray-600 dark:text-gray-400; }
+  :where([data-dui-ui="material"]) .ui-error-text { @apply px-4 text-xs text-red-700 dark:text-red-400; }
+
+  /* ---------- Field boxes: the filled text field ----------
+     Square bottom, rounded top, a 1px underline. Focus draws the 2px underline as an
+     INSET shadow rather than a thicker border, so the text does not jump a pixel. */
+  :where([data-dui-ui="material"]) .ui-input,
+  :where([data-dui-ui="material"]) .ui-field-box,
+  :where([data-dui-ui="material"]) .multiselect .multiselect__tags,
+  :where([data-dui-ui="material"]) .dui-tel.vue-tel-input {
+    @apply rounded-t-md rounded-b-none border-0 border-b border-gray-500/70 bg-gray-100 transition-colors duration-150
+      hover:bg-gray-200/70
+      dark:border-gray-400/60 dark:bg-white/[0.06] dark:hover:bg-white/10;
+  }
+  :where([data-dui-ui="material"]) .ui-input:focus-within,
+  :where([data-dui-ui="material"]) .ui-field-box:focus-within,
+  :where([data-dui-ui="material"]) .multiselect--active .multiselect__tags,
+  :where([data-dui-ui="material"]) .dui-tel.vue-tel-input:focus-within {
+    @apply border-primary bg-gray-100 shadow-[inset_0_-2px_0_0_rgb(var(--c-primary))] outline-none
+      dark:border-primary dark:bg-white/[0.08];
+  }
+  :where([data-dui-ui="material"]) .input-field,
+  :where([data-dui-ui="material"]) .ui-input {
+    @apply w-full px-4 py-3 text-base text-gray-900 caret-primary placeholder:text-gray-500 focus:outline-none
+      dark:text-gray-100 dark:placeholder:text-gray-500;
+  }
+  :where([data-dui-ui="material"]) .multiselect,
+  :where([data-dui-ui="material"]) .multiselect__tags {
+    @apply min-h-[3rem];
+  }
+  :where([data-dui-ui="material"]) .ui-input--error {
+    @apply border-red-700 focus-within:border-red-700 focus-within:shadow-[inset_0_-2px_0_0_theme(colors.red.700)]
+      dark:border-red-400;
+  }
+  :where([data-dui-ui="material"]) .ui-input--disabled {
+    @apply cursor-not-allowed border-dashed opacity-50 hover:bg-gray-100 dark:hover:bg-white/[0.06];
+  }
+
+  /* ---------- Floating label (BaseInput) ---------- */
+  :where([data-dui-ui="material"]) .ui-field--float {
+    @apply relative;
+  }
+  :where([data-dui-ui="material"]) .ui-field--float > .ui-label {
+    @apply pointer-events-none absolute start-4 top-4 z-[1] max-w-[calc(100%-2rem)] truncate
+      text-base font-normal tracking-normal text-gray-600 transition-all duration-150 ease-out
+      dark:text-gray-400;
+  }
+  /* Raised: focused, filled, or a type that always shows a value. */
+  :where([data-dui-ui="material"]) .ui-field--float:focus-within > .ui-label,
+  :where([data-dui-ui="material"]) .ui-field--float:has(.ui-input:not(:placeholder-shown)) > .ui-label,
+  :where([data-dui-ui="material"]) .ui-field--pinned > .ui-label {
+    @apply top-1.5 text-xs font-medium;
+  }
+  :where([data-dui-ui="material"]) .ui-field--float:focus-within > .ui-label {
+    @apply text-primary dark:text-primary-light;
+  }
+  :where([data-dui-ui="material"]) .ui-field--float:has(.ui-input--error) > .ui-label {
+    @apply text-red-700 dark:text-red-400;
+  }
+  /* Room for the raised label above the value: 24 + 24 + 8 = a 56px field. */
+  :where([data-dui-ui="material"]) .ui-field--float .ui-input {
+    @apply pt-6 pb-2;
+  }
+  /* The schema's own placeholder only appears once the label has moved out of the
+     way — otherwise the two print over each other. */
+  :where([data-dui-ui="material"]) .ui-field--float .ui-input:not(:focus)::placeholder {
+    @apply text-transparent;
+  }
+
+  /* ---------- Buttons: pills ---------- */
+  :where([data-dui-ui="material"]) .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium tracking-wide
+      transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
+      dark:focus-visible:ring-offset-gray-900
+      disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none;
+  }
+  :where([data-dui-ui="material"]) .ui-btn--sm { @apply px-4 py-1.5 text-xs; }
+  :where([data-dui-ui="material"]) .ui-btn--md { @apply px-6 py-2.5 text-sm; }
+  :where([data-dui-ui="material"]) .ui-btn--lg { @apply px-8 py-3 text-base; }
+  /* Filled. Hover lifts (elevation 1) instead of changing hue. */
+  :where([data-dui-ui="material"]) .ui-btn--primary {
+    @apply bg-primary text-white hover:shadow-[0_1px_2px_rgb(0_0_0/0.3),0_1px_3px_1px_rgb(0_0_0/0.15)] hover:brightness-110
+      active:brightness-95;
+  }
+  /* Outlined. */
+  :where([data-dui-ui="material"]) .ui-btn--secondary {
+    @apply bg-transparent text-primary ring-1 ring-inset ring-gray-400 hover:bg-primary/[0.08]
+      dark:text-primary-light dark:ring-gray-500 dark:hover:bg-primary/15;
+  }
+  :where([data-dui-ui="material"]) .ui-btn--danger {
+    @apply bg-red-700 text-white hover:shadow-[0_1px_2px_rgb(0_0_0/0.3),0_1px_3px_1px_rgb(0_0_0/0.15)] hover:brightness-110;
+  }
+  :where([data-dui-ui="material"]) .ui-btn--success {
+    @apply bg-emerald-700 text-white hover:shadow-[0_1px_2px_rgb(0_0_0/0.3),0_1px_3px_1px_rgb(0_0_0/0.15)] hover:brightness-110;
+  }
+
+  /* ---------- Badges: assist chips ---------- */
+  :where([data-dui-ui="material"]) .ui-badge { @apply inline-flex items-center rounded-lg font-medium; }
+  :where([data-dui-ui="material"]) .ui-badge--primary { @apply bg-primary/[0.12] text-primary dark:text-primary-light; }
+  :where([data-dui-ui="material"]) .ui-badge--secondary { @apply bg-gray-200/70 text-gray-800 dark:bg-white/10 dark:text-gray-200; }
+  :where([data-dui-ui="material"]) .ui-badge--success { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300; }
+  :where([data-dui-ui="material"]) .ui-badge--warning { @apply bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300; }
+  :where([data-dui-ui="material"]) .ui-badge--danger { @apply bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300; }
+  :where([data-dui-ui="material"]) .ui-badge--info { @apply bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300; }
+
+  /* ---------- Tables: data table ---------- */
+  :where([data-dui-ui="material"]) .ui-table-shell {
+    @apply rounded-xl bg-white overflow-hidden shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)]
+      dark:bg-[#1e1f22];
+  }
+  :where([data-dui-ui="material"]) .ui-table-head {
+    @apply bg-white shadow-[inset_0_-1px_0_0] shadow-gray-300 dark:bg-[#1e1f22] dark:shadow-white/15;
+  }
+  /* Sentence case, medium weight, full-strength ink — the data-table header, not an
+     uppercase caption. */
+  :where([data-dui-ui="material"]) .table-header {
+    @apply h-14 px-4 text-start align-middle whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100;
+  }
+  :where([data-dui-ui="material"]) .ui-table-body { @apply divide-y divide-gray-200 dark:divide-white/10; }
+  :where([data-dui-ui="material"]) .table-cell {
+    @apply h-[52px] px-4 py-2 whitespace-nowrap text-sm text-gray-800 dark:text-gray-200;
+  }
+  :where([data-dui-ui="material"]) .ui-table-row {
+    @apply transition-colors hover:bg-gray-900/[0.04] dark:hover:bg-white/[0.06];
+  }
+
+  /* ---------- Pagination: icon buttons ---------- */
+  :where([data-dui-ui="material"]) .ui-pager { @apply border-t border-gray-200 px-4 py-2 dark:border-white/10; }
+  :where([data-dui-ui="material"]) .ui-pager-info { @apply text-sm text-gray-600 dark:text-gray-400; }
+  :where([data-dui-ui="material"]) .ui-pager-info strong { @apply font-medium text-gray-900 dark:text-gray-100; }
+  :where([data-dui-ui="material"]) .ui-pager-select {
+    @apply rounded-t-md rounded-b-none border-0 border-b border-gray-500/70 bg-gray-100 py-1.5 ps-3 pe-2 text-sm text-gray-900
+      focus:border-primary focus:outline-none focus:shadow-[inset_0_-2px_0_0_rgb(var(--c-primary))]
+      dark:border-gray-400/60 dark:bg-white/[0.06] dark:text-gray-100;
+  }
+  /* The gap is the theme's, not the markup's: laravel joins its buttons into one
+     segmented control, and a `gap-*` utility on the <nav> would out-rank that. */
+  :where([data-dui-ui="material"]) .ui-pager-nav { @apply gap-0.5; }
+  :where([data-dui-ui="material"]) .ui-pager-btn {
+    @apply inline-flex h-10 min-w-10 items-center justify-center rounded-full px-2 text-sm font-medium text-gray-700
+      transition-colors hover:bg-gray-900/[0.08]
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary
+      disabled:pointer-events-none disabled:opacity-35
+      dark:text-gray-300 dark:hover:bg-white/10;
+  }
+  :where([data-dui-ui="material"]) .ui-pager-btn--active {
+    @apply bg-primary/[0.12] font-semibold text-primary hover:bg-primary/20 dark:text-primary-light dark:hover:bg-primary/25;
+  }
+  :where([data-dui-ui="material"]) .ui-pager-gap { @apply px-1 text-gray-500 select-none; }
+
+  /* ---------- Form shell ---------- */
+  :where([data-dui-ui="material"]) .ui-form-shell {
+    /* overflow-visible so an open select dropdown renders OVER the card edge. */
+    @apply space-y-6 mx-2 mt-3 sm:mx-5 sm:mt-5 rounded-xl bg-white overflow-visible
+      shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)] dark:bg-[#1e1f22];
+  }
+  :where([data-dui-ui="material"]) .ui-form-title {
+    @apply px-6 pt-5 pb-1 text-2xl font-normal text-gray-900 rounded-t-xl dark:text-gray-100;
+  }
+  :where([data-dui-ui="material"]) .ui-form-actions { @apply border-t-0 bg-white dark:bg-[#1e1f22]; }
+
+  /* ---------- Page title ---------- */
+  :where([data-dui-ui="material"]) .ui-page-title {
+    @apply text-[28px] leading-9 font-normal text-gray-900 dark:text-gray-100;
+  }
+}

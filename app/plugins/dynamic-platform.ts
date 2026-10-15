@@ -6,6 +6,8 @@ import {
   platformThemeColor,
   themeCss,
   themePreset,
+  UI_THEME_ATTRIBUTE,
+  uiThemeName,
 } from "@ariyatech/dynamic-ui";
 import type { DynamicPlatform, IDynamicPlatformResponse } from "@ariyatech/dynamic-ui";
 import { useDark } from "../composables/useDark";
@@ -55,6 +57,15 @@ import { useDark } from "../composables/useDark";
  *
  * Set `dynamicUi.defaultTheme` to another preset name to change it, or to `""` to
  * paint no default tier at all and keep the library's legacy palette.
+ *
+ * ── The UI theme (1.20.0) ───────────────────────────────────────────────────────
+ * `uiTheme` picks the component LOOK (§11.11) and lands as `data-dui-ui` on `<html>`,
+ * the attribute every theme file is scoped under. Set here, in the same reactive head
+ * as the colours and for the same reason: during SSR, so the first paint already has
+ * the right inputs and tables rather than repainting them a tick later. It is always
+ * written — `uiThemeName()` resolves an absent or unknown value to the default — so
+ * a `refresh: "platform"` that clears the setting returns the page to the default look
+ * instead of leaving the old one stuck on `<html>`.
  *
  * ── Why it fails open ───────────────────────────────────────────────────────────
  * Every part of this is optional by design. `assets/css/_theme.css` already resolves
@@ -160,6 +171,9 @@ export default defineNuxtPlugin({
         const name = brand?.name;
 
         return {
+          // Validated to a known name, never the raw payload string — an unknown
+          // name would match no theme file and leave every control unstyled.
+          htmlAttrs: { [UI_THEME_ATTRIBUTE]: uiThemeName(brand?.uiTheme) },
           // `id` so a republish replaces this tag rather than stacking another one.
           style: css ? [{ id: "dui-theme", innerHTML: css }] : [],
           link: favicon

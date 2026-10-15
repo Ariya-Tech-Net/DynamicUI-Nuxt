@@ -41,7 +41,7 @@ const onInput = (event: Event) => {
     <div class="mb-1.5 flex items-center justify-between gap-2">
       <label
         v-if="label"
-        class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+        class="ui-label">
         {{ label }}
         <span
           v-if="required"
@@ -71,12 +71,12 @@ const onInput = (event: Event) => {
 
     <p
       v-if="helper && !error"
-      class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+      class="ui-helper mt-1.5">
       {{ helper }}
     </p>
     <p
       v-if="error"
-      class="mt-1.5 text-xs text-red-500">
+      class="ui-error-text mt-1.5">
       {{ error }}
     </p>
   </div>

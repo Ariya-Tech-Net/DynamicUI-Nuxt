@@ -130,6 +130,12 @@ export interface DynamicTable {
     columns: TableColumn[];
     defaultSort: DefaultSort;
     perPage: number;
+    // "All" in the rows-per-page select (§3.8), capped at this many rows. Absent or
+    // null ⇒ not offered — the endpoint would reject `per_page: 0`.
+    showAllLimit?: number | null;
+    // A search box in the page header (§3.9), sent as `search`. Only when the backend
+    // opted in — an endpoint without it would silently ignore the term.
+    quickSearch?: boolean;
     searchable: boolean;
     enableExport: boolean;
     exportUrl?: string | null;
@@ -153,6 +159,8 @@ export interface ITableColumns {
     columns: TableColumn[] | Record<string, TableColumn>
     defaultSort: DefaultSort
     perPage: number
+    showAllLimit?: number | null
+    quickSearch?: boolean
     searchable: boolean
     enableExport: boolean
     exportUrl?: string | null
@@ -169,6 +177,8 @@ export class TableColumns implements ITableColumns {
     public columns: TableColumn[] | Record<string, TableColumn> = [];
     public defaultSort: DefaultSort = { column: null, direction: 'desc' };
     public perPage = 20;
+    public showAllLimit: number | null = null;
+    public quickSearch = false;
     public searchable = false;
     public enableExport = false;
     public exportUrl: string | null = null;
@@ -196,6 +206,11 @@ export class TableColumns implements ITableColumns {
             this.columns = table.columns ?? [];
             this.defaultSort = table.defaultSort ?? this.defaultSort;
             this.perPage = table.perPage ?? this.perPage;
+            // A positive integer or nothing: this decides whether the paginator offers
+            // a value the endpoint must accept, so a malformed one means "not offered".
+            const limit = Number(table.showAllLimit);
+            this.showAllLimit = Number.isInteger(limit) && limit > 0 ? limit : null;
+            this.quickSearch = table.quickSearch === true;
             this.searchable = table.searchable ?? this.searchable;
             this.enableExport = table.enableExport ?? this.enableExport;
             this.exportUrl = table.exportUrl ?? this.exportUrl;
@@ -278,4 +293,7 @@ export interface ColumnAction {
     // both, which is wrong for the dark end of the scale (`text-gray-900` is
     // near-black on near-black). The `dark:` prefix is added by actionClasses().
     darkTailwindClasses?: string,
+    // Hover text for an icon-only action. Optional: the common row buttons (Eye,
+    // Pencil, Trash…) are named by the frontend; send this for anything else.
+    tooltip?: string,
 }

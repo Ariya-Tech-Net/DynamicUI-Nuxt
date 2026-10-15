@@ -168,7 +168,11 @@ export { useLeaflet } from "./composables/useLeaflet";
 
 // --- Utils ---
 export { extractLaravelErrors } from "./utils/extractLaravelErrors";
-export { formatDate } from "./utils/formatDate";
+export { useTableDensity } from "./composables/useTableDensity";
+export type { TableDensity } from "./composables/useTableDensity";
+export { formatDate, formatDateFull, formatDateMedium, formatNumber, formatRelative, intlLocale, isZeroValue, parseDate } from "./utils/formatDate";
+export { BUILT_IN_MESSAGES, builtInLanguage } from "./i18n/builtInMessages";
+export type { BuiltInLanguage } from "./i18n/builtInMessages";
 export { notificationLink, isExternalNotificationLink } from "./utils/notificationLink";
 // Cell rendering, shared by table rows / cards / tree nodes.
 export {
@@ -193,6 +197,8 @@ export { backgroundStyle } from "./utils/background";
 // A schema `icon` is either a Lucide name or an image URL (§6.0) — these decide
 // which, rejecting anything that is neither.
 export { iconImageSrc, iconLucideName } from "./utils/iconSource";
+export { EAGER_ICONS, EAGER_ICON_NAMES, eagerIcon } from "./utils/eagerIcons";
+export { loadIconModule } from "./utils/lazyIcons";
 
 // Server-driven brand (§11): turns the platform payload's hex colours into the
 // `--dui-*` hooks `assets/css/_theme.css` reads. Only validated shades are emitted,
@@ -207,6 +213,10 @@ export type { ThemeTier } from "./utils/brandTheme";
 // `--dui-default-*` tier when a platform response carries no colours (§11.8).
 export { DEFAULT_PANEL_THEME, THEME_PRESETS, themePreset, themePresetNames, themePresetOptions } from "./utils/themePresets";
 export type { ThemePreset } from "./utils/themePresets";
+// The component LOOK (inputs, buttons, tables) — independent of the colour preset
+// above, chosen by the platform payload's `uiTheme` (§11.11).
+export { DEFAULT_UI_THEME, UI_THEME_ATTRIBUTE, UI_THEME_PREVIEWS, UI_THEMES, uiThemeName } from "./utils/uiThemes";
+export type { UiThemeName, UiThemePreview } from "./utils/uiThemes";
 // Which logo/favicon/theme-colour applies in the current colour scheme (§11).
 // One place, so the sidebar, the head injection and a host's own header agree.
 export { platformFavicon, platformIcon, platformThemeColor } from "./utils/platformBrand";

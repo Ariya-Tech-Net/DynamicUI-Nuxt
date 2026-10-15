@@ -62,6 +62,15 @@ export interface DynamicPlatform {
 	faviconDark?: string | null;
 	/** Brand colours, mapped onto the `--dui-*` hooks. */
 	theme?: DynamicTheme | null;
+	/**
+	 * The component look — inputs, buttons, tables (§11.11). One of `UI_THEMES`
+	 * (`vibrant`, `soft`, `minimal`, `material`, `laravel`, `shadcn`, `fluent`).
+	 *
+	 * Independent of `theme`: that picks the colours, this picks the shape, and any
+	 * look is painted in any palette. Absent or unknown ⇒ `vibrant`, the look every
+	 * release before 1.20.0 had. Server-only on purpose — there is no env var for it.
+	 */
+	uiTheme?: string | null;
 }
 
 export interface IDynamicPlatformResponse {

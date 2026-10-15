@@ -1,11 +1,14 @@
 <script setup lang="ts">
 // `computed` was previously relied on via Nuxt's auto-import, which breaks the
 // core/ rule that nothing here may depend on a framework being present.
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
 import DynamicFormContainer from './DynamicFormContainer.vue'
+import TranslatableField from './TranslatableField.vue'
+import { groupTranslations } from '../../utils/translationGroups'
 import BaseButton from './BaseButton.vue'
 import LucideIcon from '../base/LucideIcon.vue'
+import { ArrowLeft } from 'lucide-vue-next'
 import RedirectChoiceModal from './RedirectChoiceModal.vue'
 import { useDynamicForm } from '../../composables/useDynamicForm'
 import BaseErrorMessage from '../base/BaseErrorMessage.vue'
@@ -19,7 +22,7 @@ const DynamicTabbedFormComponent = defineAsyncComponent(
   () => import('./DynamicTabbedFormComponent.vue'),
 )
 
-const { tr: t } = useDynamicUi()
+const { tr: t, navigateBack } = useDynamicUi()
 
 // ----------------------
 // Props & emits
@@ -35,6 +38,10 @@ interface Props {
 	redirectOnSuccess?: boolean
 	// Hide the form's own title (e.g. when a modal header already shows it).
 	hideTitle?: boolean
+	// A back arrow before the title, for a create/edit PAGE. Off inside a tabbed
+	// form (the tabs' page owns navigation) and in a modal (`redirectOnSuccess:
+	// false`), where "back" would leave the page under the dialog.
+	showBack?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -44,6 +51,7 @@ const props = withDefaults(defineProps<Props>(), {
 	showCancelButton: true,
 	redirectOnSuccess: true,
 	hideTitle: false,
+	showBack: true,
 })
 
 const emit = defineEmits<{
@@ -90,12 +98,48 @@ const handleContainerChange = (containerData: Record<string, any>) => {
 	})
 }
 
+// --- Unsaved changes ---------------------------------------------------------
+//
+// A snapshot of the values as LOADED (and again after each successful save); the
+// form is dirty when the current values differ from it. Files are compared by name
+// and size — a File serialises to `{}`, which would make every upload look like no
+// change at all.
+//
+// Dirty does two things: the sticky footer says so, and closing or reloading the tab
+// asks first (`beforeunload`). An in-app route change is the host router's business —
+// core/ cannot import one — so that guard stays with the host.
+const serialise = (data: Record<string, any>) =>
+	JSON.stringify(data ?? {}, (_k, v) =>
+		typeof File !== 'undefined' && v instanceof File ? `file:${v.name}:${v.size}` : v)
+const savedSnapshot = ref<string | null>(null)
+const takeSnapshot = () => { savedSnapshot.value = serialise(formState.value.formData) }
+watch(
+	() => props.dynamicForm.dynamicFormData.value,
+	() => nextTick(takeSnapshot),
+	{ immediate: true },
+)
+const isDirty = computed(() =>
+	savedSnapshot.value !== null && serialise(formState.value.formData) !== savedSnapshot.value)
+
+const onBeforeUnload = (event: BeforeUnloadEvent) => {
+	if (!isDirty.value || formState.value.isSubmitting) return
+	event.preventDefault()
+	// Legacy browsers only show the prompt when returnValue is set.
+	event.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+
 const handleSubmit = async () => {
 	try {
 		// submitForm resolves with the response on success, or undefined/null when
 		// validation fails or the form isn't loaded — only signal success on a value.
 		const response = await props.dynamicForm.submitForm({ redirect: props.redirectOnSuccess })
-		if (response) emit('success', response)
+		if (response) {
+			// Saved: what is on screen IS the stored state now.
+			takeSnapshot()
+			emit('success', response)
+		}
 	} catch (error) {
 		console.error('Form submission error:', error)
 	} finally {
@@ -155,9 +199,20 @@ const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(
     <div
       v-if="showHeader"
       class="ui-form-title flex flex-wrap items-center justify-between gap-3">
-      <p
-        class="min-w-0"
-        v-text="dynamicForm.dynamicFormData.value?.formTitle" />
+      <div class="flex min-w-0 items-center gap-2">
+        <button
+          v-if="showBack && redirectOnSuccess"
+          type="button"
+          class="dui-back-btn ui-tip"
+          :aria-label="t('ui.back', 'Back')"
+          :data-tip="t('ui.back', 'Back')"
+          @click="navigateBack()">
+          <ArrowLeft class="h-4 w-4 rtl:rotate-180" />
+        </button>
+        <p
+          class="min-w-0"
+          v-text="dynamicForm.dynamicFormData.value?.formTitle" />
+      </div>
       <div class="ms-auto flex flex-wrap items-center gap-2">
         <BaseButton
           v-for="action in actions"
@@ -199,52 +254,79 @@ const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(
       :method="dynamicForm.dynamicFormData.value?.formMethod"
       @submit.prevent="handleSubmit">
       <div class=" grid lg:grid-cols-2 gap-5">
+        <!-- Translated siblings (`name_translations[ar|en|…]`) fold into ONE field with
+             language tabs — utils/translationGroups. Everything else renders as before. -->
         <template
-          v-for="element in dynamicForm.dynamicFormData.value.inputs"
-          :key="element.name">
-          <!-- Render Container -->
-          <DynamicFormContainer
-            v-if="isContainer(element)"
-            class="col-span-2"
-            :container="element"
-            :model-value="formState.formData"
-            :locale="locale"
-            :errors="formState.errors"
-            @update:model-value="handleContainerChange" />
-
-          <!-- Render Regular Input in Grid (hidden fields render nothing — their
-               value is still seeded into formData and submitted). Full width on
-               mobile; on lg the field's `colSpan` (1 = half, 2 = full) applies —
-               the grid is lg:grid-cols-2, so this is where colSpan takes effect. -->
+          v-for="item in groupTranslations(dynamicForm.dynamicFormData.value.inputs)"
+          :key="item.kind === 'input' ? item.input.name : `tr:${item.base}`">
           <div
-            v-else-if="element.type !== 'hidden'"
+            v-if="item.kind === 'translations'"
             class="col-span-2 min-w-0"
-            :class="(element.colSpan ?? 1) >= 2 ? 'lg:col-span-2' : 'lg:col-span-1'">
-            <DynamicFormInputComponent
-              :input="element"
-              :model-value="formState.formData[element.name]"
+            :class="item.members.some((m) => (m.input.colSpan ?? 1) >= 2) ? 'lg:col-span-2' : 'lg:col-span-1'">
+            <TranslatableField
+              :group="item"
               :form-values="formState.formData"
+              :errors="formState.errors"
               :locale="locale"
-              :error="formState.errors[element.name]"
-              @update:model-value="(value) => handleInputChange(element.name, value)"
-              @update:fields="handleFieldsChange">
-              <!-- Forward the host's #custom slot down to the input, so a `custom`
-                   field renders the host's component inline at its position (§2.13).
-                   The `update` callback flows the value back through the normal
-                   change handler, so it submits like any other field. -->
-              <template
+              @update="(name, value) => handleInputChange(name, value)" />
+          </div>
+          <template v-else>
+            <!-- Render Container -->
+            <DynamicFormContainer
+              v-if="isContainer(item.input)"
+              class="col-span-2"
+              :container="item.input"
+              :model-value="formState.formData"
+              :locale="locale"
+              :errors="formState.errors"
+              @update:model-value="handleContainerChange" />
+
+            <!-- Render Regular Input in Grid (hidden fields render nothing — their
+                 value is still seeded into formData and submitted). Full width on
+                 mobile; on lg the field's `colSpan` (1 = half, 2 = full) applies —
+                 the grid is lg:grid-cols-2, so this is where colSpan takes effect. -->
+            <div
+              v-else-if="item.input.type !== 'hidden'"
+              class="col-span-2 min-w-0"
+              :class="(item.input.colSpan ?? 1) >= 2 ? 'lg:col-span-2' : 'lg:col-span-1'">
+              <DynamicFormInputComponent
+                :input="item.input"
+                :model-value="formState.formData[item.input.name]"
+                :form-values="formState.formData"
+                :locale="locale"
+                :error="formState.errors[item.input.name]"
+                @update:model-value="(value) => handleInputChange(item.input.name, value)"
+                @update:fields="handleFieldsChange">
+                <!-- Forward the host's #custom slot down to the input, so a `custom`
+                     field renders the host's component inline at its position (§2.13).
+                     The `update` callback flows the value back through the normal
+                     change handler, so it submits like any other field. -->
+                <template
         v-if="$slots.custom"
         #custom="slotProps">
-                <slot
-                  name="custom"
-                  v-bind="slotProps" />
-              </template>
-            </DynamicFormInputComponent>
-          </div>
+                  <slot
+                    name="custom"
+                    v-bind="slotProps" />
+                </template>
+              </DynamicFormInputComponent>
+            </div>
+          </template>
         </template>
       </div>
 
-      <div class="flex justify-end gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
+      <!-- `ui-form-actions` carries the divider, so each theme decides whether the
+           footer is ruled off (vibrant, laravel) or floats free (material). -->
+      <!-- Sticky: on a long form the footer rides the bottom of the viewport, so Save
+           is always one click away instead of a scroll to the end. It also carries
+           the "unsaved changes" state. -->
+      <div class="ui-form-actions dui-form-footer mt-6 flex flex-wrap items-center justify-end gap-3 pt-4 pb-3">
+        <span
+          v-if="isDirty"
+          class="me-auto inline-flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400"
+          role="status">
+          <span class="h-2 w-2 rounded-full bg-amber-500" />
+          {{ t('ui.unsaved_changes', 'Unsaved changes') }}
+        </span>
         <BaseButton
           v-if="dynamicForm.dynamicFormData.value.cancelButtonTitle"
           variant="secondary"

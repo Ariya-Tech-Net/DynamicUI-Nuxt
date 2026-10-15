@@ -12,6 +12,127 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.20.0] — 2026-10-15
+
+Seven server-selected UI themes, a UI pass over tables, forms and show pages (quick
+search, show all, language tabs, sticky save bar, card pickers, field hints and
+adornments), the package's own strings in Arabic and Kurdish, server colours that win over
+a host's brand CSS, and icons loaded on demand. Pairs with `ariya-tech/dynamic-ui`
+v1.20.0. Contract: NUXT_INTEGRATION.md §2.1, §2.2, §3.3, §3.8, §3.9, §4, §11.2, §11.11.
+
+### Added
+
+- **Icons load on demand.** 50 common icons ship in the bundle (`EAGER_ICONS`,
+  core/utils/eagerIcons.ts) and render at once; any other Lucide name is fetched as one
+  separate chunk the first time a page shows it, with an icon-sized placeholder until then.
+  `LucideIcon` and `DuiSidebar` used `import * as icons`, which put all ~3,400 icons in
+  every host's main bundle. The PHP side documents which names are instant
+  (`LucideIcons::EAGER`). Exported: `EAGER_ICONS`, `EAGER_ICON_NAMES`, `eagerIcon()`,
+  `loadIconModule()`.
+- **Quick search (§3.9).** A table that sends `quickSearch: true` gets a search box in
+  the page header; the term goes out debounced as `search`, back on page 1.
+- **Arabic and Kurdish for every package string.** `core/i18n/builtInMessages.ts` ships
+  en / ar / ku (Sorani) for the chrome — paginator, filters, upload boxes, save bar,
+  dialogs, notifications, aria-labels — and `tr()` now resolves host `t()` → the table in
+  the active language → the call site's English. "Drag file here", "Save all",
+  "Unsaved changes" and friends no longer show in English on an Arabic panel. Exported:
+  `BUILT_IN_MESSAGES`, `builtInLanguage()`.
+- **Language tabs for translated fields.** `name_translations[ar|ku|en]` siblings render as
+  ONE field with language tabs (filled / error dots, opens on the UI language, jumps to
+  the first errored tab). Purely presentational — every input still submits on its own.
+- **Sticky save bar** on forms, with an "Unsaved changes" indicator and a
+  leave-the-page prompt while the form is dirty.
+- **Field extras (§2.1):** `helper` (hint under the field), `prefix` / `suffix` (fixed
+  text in the box — "USD", "kg"; never submitted). Textareas grow with their content.
+- **Select cards (§2.2):** `display: "cards"` lays a single static choice out as a radio
+  group of cards with descriptions; `display: "ui-theme"` adds a schematic of each UI
+  theme — the ui-settings theme picker. `BaseChoiceCards`, `UI_THEME_PREVIEWS`.
+- **Two more UI themes:** `shadcn` and `fluent` (seven in all).
+- **Tables:** icon-only row actions with tooltips and an overflow menu (`CellActions`,
+  `ColumnAction.tooltip`); a loading skeleton and a progress bar on refetch; a compact /
+  default row-height toggle (remembered per user); stacked cards on phones; numbers
+  right-aligned and grouped; dates as a medium date with the relative time on hover.
+- **Show pages:** calmer typography, boolean pills, key-value tiles.
+- **Back arrow in the form header** on create/edit pages (not inside tabbed forms or
+  modals), and tooltips on the page header's filter and export buttons (`ui-tip--below`).
+- **`--dui-platform-*`** — the server palette under names that exist only when the server
+  sent one, so a host whose Tailwind `primary` reads its own variable can follow it
+  (wiki/Theming.md). `--dui-page-dark` / `--dui-panel-dark` / `--dui-popup-dark` let a UI
+  theme set the sidebar's dark surfaces (fluent and shadcn do).
+- `intlLocale()` — maps the hosts' `ku` (Sorani) to ICU's `ckb`, so Kurdish dates and
+  numbers format in Kurdish instead of falling back to English.
+- **UI themes, picked by the server (§11.11).** `uiTheme` on the platform payload
+  chooses the component look: `vibrant` (default — the existing look), `soft`,
+  `minimal`, and two new ones — **`material`** (Material 3 filled text fields with a
+  floating label, pill buttons, data-table rows) and **`laravel`** (Breeze/Jetstream
+  inputs, uppercase tracking-widest buttons, gray-50 table header, Laravel's segmented
+  paginator) — and **`shadcn`** (zinc neutrals, hairlines, soft focus ring) and **`fluent`**
+  (Microsoft Fluent 2: bottom-stroke inputs, DataGrid, high-contrast focus). All seven ship in `main.css`, scoped under `[data-dui-ui="<name>"]`, which
+  `plugins/dynamic-platform.ts` sets on `<html>` during SSR — no flash, no rebuild, and a
+  `refresh: "platform"` repaints it live. Server-only: there is no env var. Absent or
+  unknown ⇒ `vibrant`.
+- **"All" in the paginator's rows-per-page select (§3.8)** — shown only when the table
+  sends `showAllLimit`, and sent as `per_page: 0`. The paginator pages by the cap, so a
+  table larger than it still shows its pages and an honest range. `BasePaginator` gains
+  `showAllLimit`; `BaseTable` and `DynamicCardGrid` pass it from `table_data`.
+- `UI_THEMES`, `DEFAULT_UI_THEME`, `UI_THEME_ATTRIBUTE`, `uiThemeName()` and the
+  `UiThemeName` type, exported from the package root; `usePlatform().uiTheme`.
+- Theme hooks for what used to be hard-coded per component: `.ui-label`, `.ui-helper`,
+  `.ui-error-text`, `.ui-field-box`, `.ui-btn--sm|md|lg`, `.ui-table-head`,
+  `.ui-table-body`, `.ui-pager*`, `.ui-form-actions`. The full contract is listed in
+  `main.css` and `wiki/Theming.md`.
+
+### Changed
+
+- Money on show pages always has two decimals and a space before the currency
+  (`12.50 USD`, not `12.5USD`).
+- **The server's palette now out-ranks the host's brand CSS.** The brand tier is written
+  at `:root:root`, so a colour picked on the ui-settings screen applies even on a host
+  that sets the same `--dui-*` hooks on `:root` (before, the host's sheet won the tie and
+  the choice never showed). A host's CSS is still the brand whenever the server sends no
+  colours.
+- **Boolean fields** render as one row: label and hint beside the switch, inside the
+  theme's field box, aligned with the field next to it.
+- **Section containers and file boxes use translucent dark surfaces** instead of fixed
+  grays, so they match the card in every theme (they were navy boxes in fluent/shadcn).
+- A select whose options include `""` as a real choice ("Default") shows that option
+  selected instead of the placeholder.
+- Default date formatting is a medium date (`26 Aug 2026`) with Latin digits.
+- **Every input widget now reads its label, helper and error text from the theme**,
+  and the select (vue-multiselect), phone input and colour picker draw their box from
+  the same selector group as `.ui-input` — so they match the text box beside them in
+  every theme. The box look moved out of `_selectInput.css` / `_telInput.css` into the
+  theme files.
+- **Buttons.** Size is now a theme modifier, so laravel's buttons can be uppercase xs and
+  material's pills. The stray `mx-1` on every `BaseButton` is gone (callers already use
+  `gap`), the label is a `<span>` instead of a block `<p>` inside a `<button>`, and the
+  spinner is sized to the label instead of lucide's 24px. Vibrant's primary gradient now
+  runs deep → brand, fixing white-on-light contrast at its end, and the primary button
+  in the vibrant form title is inverted so it no longer vanishes into the gradient bar.
+  The page header's create button lost its physical `mr-2` (wrong side under RTL), and
+  the active-filter state tints with the brand instead of a forced gray slab.
+- **Table header.** One themed background for the whole header row instead of one per
+  `th` (vibrant's gradient restarted at every column and read as stripes), on an opaque
+  base so rows no longer show through the sticky header. Labels no longer wrap, align to
+  the start, and the WHOLE label is the sort button — the click used to sit on the
+  16px icon only. Sorted headers carry `aria-sort`.
+- **Pagination** is styled by the theme instead of fixed scoped CSS, and sits OUTSIDE the
+  table's horizontal scroller — on a wide table it used to slide off-screen with the
+  columns. The chevrons mirror under RTL. The gap between pager buttons is the theme's
+  (laravel joins them into one segmented control).
+- **Vibrant form title** is a light header with a thin gradient accent instead of a tall
+  filled pink bar.
+
+### Fixed
+
+- An empty textarea no longer collapses when it mounts before it is laid out.
+- Translation groups inside a section container honour `colSpan: 2`.
+- Tooltips on icon `BaseButton`s were clipped by the button's own `overflow-hidden`.
+- **Selects rendered as plain white boxes in any theme whose box differs from
+  vue-multiselect's default** (seen in material): hosts import the vendor CSS after the
+  layer, and its `.multiselect__tags` won on order. Themes now target
+  `.multiselect .multiselect__tags`; the error border is `.multiselect.has-error …`.
+
 ## [1.19.0] — 2026-10-04
 
 **Minor.** Fill actions and a submit button in the form's title row, plus translation

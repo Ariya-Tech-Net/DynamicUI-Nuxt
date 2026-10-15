@@ -424,7 +424,7 @@ import { onMounted } from "vue";
 import { DynamicFormComponent, useDynamicForm } from "@ariyatech/dynamic-ui";
 
 const form = useDynamicForm();
-onMounted(() => form.fetchFormConfig("/admin/platform-settings/form"));
+onMounted(() => form.fetchFormConfig("/admin/ui-settings/form"));
 </script>
 
 <template>
@@ -1384,9 +1384,11 @@ Components use Tailwind utilities plus a set of component classes — `ui-input`
 `tailwindcss.cssPath`, so a Nuxt consumer gets it for free; don't set `cssPath` in
 your own `nuxt.config` or you'll shadow it.
 
-Swap the look by changing which theme file `assets/css/main.css` imports —
-`themes/_theme-soft.css`, `_theme-vibrant.css` (default) or `_theme-minimal.css`.
-Each redefines the same class contract.
+The **look** — inputs, buttons, tables — is chosen by the server, not by an import:
+`uiTheme` on the platform payload picks one of `vibrant` (default), `soft`, `minimal`,
+`material`, `laravel`, `shadcn` or `fluent` at runtime (NUXT_INTEGRATION.md §11.11). All seven ship in
+`main.css`, each scoped under `[data-dui-ui="<name>"]`, which the layer sets on
+`<html>` during SSR. Each implements the same class contract (`wiki/Theming.md`).
 
 ### Brand colours from the server
 

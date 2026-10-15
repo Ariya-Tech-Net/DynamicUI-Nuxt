@@ -7,6 +7,8 @@ import OnlineStatusDot from "../base/OnlineStatusDot.vue";
 import ImageLightbox from "../base/ImageLightbox.vue";
 import MapTracker from "../map/MapTracker.vue";
 import { useDynamicUi } from "../../context";
+import { sanitizeHtml } from "../../utils/sanitizeHtml";
+import { formatDateFull, formatNumber, intlLocale, parseDate } from "../../utils/formatDate";
 
 const props = withDefaults(
 	defineProps<{
@@ -37,20 +39,38 @@ const isEmpty = computed(
 	() => value.value === null || value.value === undefined || value.value === "",
 );
 
+// Locale grouping, Latin digits — the same rule as a table's number cell (utils/formatDate).
 const formatMoney = (val: unknown): string => {
 	const n = typeof val === "number" ? val : Number(String(val ?? "").replace(/[^0-9.\-]/g, ""));
+	// Always two decimals for money ("0.00", "12.50"), unlike a plain number.
 	return Number.isFinite(n)
-		? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n)
+		? new Intl.NumberFormat(intlLocale(config.locale), { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" }).format(n)
 		: String(val ?? "");
 };
+
+/** The full stamp, for a date's tooltip. */
+const fullDate = (val: unknown): string => formatDateFull(val, config.locale);
+const isoDate = (val: unknown): string | undefined => parseDate(val)?.toISOString();
+
+// `type: "html"` is SERVER markup headed for v-html. It goes through the same
+// sanitizer as an html dynamic page (§10) — the payload is JSON a client can put
+// anything into, and this sink used to render it raw.
+const safeHtml = computed(() => (props.field.type === "html" ? sanitizeHtml(String(value.value ?? "")) : ""));
 
 const formatDateTime = (val: unknown): string => {
 	if (!val) {
 		return "";
 	}
-	const d = new Date(val as string);
-	// The host's language — see formatDate().
-	return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString(config.locale || undefined);
+	const d = parseDate(val);
+	if (!d) return String(val);
+	try {
+		return new Intl.DateTimeFormat(config.locale || undefined, {
+			day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", numberingSystem: "latn",
+		}).format(d);
+	}
+	catch {
+		return d.toLocaleString();
+	}
 };
 
 const badgeStyle = computed(() =>
@@ -61,10 +81,9 @@ const badgeStyle = computed(() =>
 
 const tags = computed(() => (Array.isArray(value.value) ? (value.value as unknown[]) : []));
 
-// A boolean's value is a two-word pill — stacking it under its own label wastes a
-// whole row and reads as a heading with nothing under it. Put the two on one line
-// (label start, value end) instead of the default label-above-value block.
-const isInline = computed(() => !props.bare && props.field.type === "boolean");
+// Retired: booleans used to share the label's line. With every field stacked label-
+// over-value in a tile, the one field doing its own thing broke the grid's rhythm.
+const isInline = computed(() => false);
 
 // External = absolute http(s) URL on a different origin (open in a new tab).
 const isExternal = (href?: string) =>
@@ -101,22 +120,22 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
        rather than stacked under it. Next to each other — not `justify-between`, which
        flung the pill to the far edge of the grid cell and left a gulf of whitespace
        between a label and the value it belongs to. -->
-  <div :class="bare ? '' : (isInline ? 'flex items-center gap-2' : 'space-y-1')">
-    <!-- Label -->
+  <div :class="bare ? '' : (isInline ? 'flex items-center gap-2' : '')">
+    <!-- Label. Not uppercase: it means nothing in Arabic and shouts in English, and
+         the 12px pale grey it came with was the hardest text on the page to read. -->
     <div
       v-if="!bare"
-      class="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500"
-      :class="isInline ? 'shrink-0' : ''">
+      class="ui-show-label flex items-center gap-1.5">
       <LucideIcon
         v-if="field.icon"
         :name="field.icon"
-        icon-classes="text-gray-400"
-        class="h-3.5 w-3.5" />
+        icon-classes=""
+        class="h-4 w-4 shrink-0 opacity-70" />
       <span>{{ field.label }}</span>
     </div>
 
     <!-- Value -->
-    <div class="text-sm text-gray-900 dark:text-gray-100">
+    <div :class="bare ? 'text-sm text-gray-900 dark:text-gray-100' : 'ui-show-value mt-1'">
       <OnlineStatusDot
         v-if="field.status !== undefined"
         :value="field.status"
@@ -137,12 +156,14 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
         <!-- boolean -->
         <span
           v-else-if="field.type === 'boolean'"
-          class="inline-flex items-center gap-1 font-medium"
-          :class="value ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500'">
+          class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          :class="value
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+            : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'">
           <LucideIcon
             :name="value ? 'CircleCheck' : 'CircleX'"
-            :icon-classes="value ? 'text-emerald-500' : 'text-gray-400'"
-            class="h-4 w-4" />
+            icon-classes=""
+            class="h-3.5 w-3.5" />
           {{ value ? tr("ui.yes", "Yes") : tr("ui.no", "No") }}
         </span>
 
@@ -151,16 +172,22 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
           v-else-if="field.type === 'money'"
           class="font-semibold tabular-nums">{{ formatMoney(value) }}<span
             v-if="field.currency"
-            class="ms-1 text-gray-500 dark:text-gray-400">{{ field.currency }}</span></span>
+            class="text-gray-500 dark:text-gray-400">&nbsp;{{ field.currency }}</span></span>
 
         <!-- number -->
         <span
           v-else-if="field.type === 'number'"
-          class="tabular-nums">{{ value }}</span>
+          class="tabular-nums">{{ formatNumber(value, config.locale) }}</span>
 
-        <!-- date / datetime -->
-        <span v-else-if="field.type === 'date'">{{ formatDate(String(value)) }}</span>
-        <span v-else-if="field.type === 'datetime'">{{ formatDateTime(value) }}</span>
+        <!-- date / datetime — readable, with the full stamp on hover -->
+        <time
+          v-else-if="field.type === 'date'"
+          :datetime="isoDate(value)"
+          :title="fullDate(value)">{{ formatDate(String(value)) }}</time>
+        <time
+          v-else-if="field.type === 'datetime'"
+          :datetime="isoDate(value)"
+          :title="fullDate(value)">{{ formatDateTime(value) }}</time>
 
         <!-- link -->
         <a
@@ -168,21 +195,21 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
           :href="field.href"
           :target="isExternal(field.href) ? '_blank' : undefined"
           :rel="isExternal(field.href) ? 'noopener noreferrer' : undefined"
-          class="font-medium text-primary hover:underline"
+          class="dui-show-link"
           @click="onLinkClick($event, field.href)">{{ value }}</a>
 
         <!-- email -->
         <a
           v-else-if="field.type === 'email'"
           :href="`mailto:${value}`"
-          class="font-medium text-primary hover:underline">{{ value }}</a>
+          class="dui-show-link">{{ value }}</a>
 
         <!-- phone -->
         <a
           v-else-if="field.type === 'phone'"
           dir="ltr"
           :href="`tel:${value}`"
-          class="font-medium text-primary hover:underline">{{ value }}</a>
+          class="dui-show-link">{{ value }}</a>
 
         <!-- image — click to open the full-screen viewer (same as the edit form) -->
         <template v-else-if="field.type === 'image'">
@@ -251,11 +278,13 @@ const onLinkClick = (event: MouseEvent, href?: string) => {
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div
           v-else-if="field.type === 'html'"
-          class="prose prose-sm max-w-none dark:prose-invert"
-          v-html="value" />
+          class="dui-html text-sm font-normal"
+          v-html="safeHtml" />
 
         <!-- text (default) -->
-        <span v-else>{{ value }}</span>
+        <span
+          v-else
+          class="break-words">{{ value }}</span>
       </template>
     </div>
   </div>

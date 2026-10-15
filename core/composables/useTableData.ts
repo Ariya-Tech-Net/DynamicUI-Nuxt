@@ -24,6 +24,9 @@ export interface TableFilter {
     sort_column: string
     sort_direction: 'asc' | 'desc'
     tableFilters: ColumnFilter[]
+    // The header search box's term (§3.9). Optional so a host store's hand-built
+    // filters object keeps type-checking.
+    search?: string
 }
 
 export interface TableDataSeed {

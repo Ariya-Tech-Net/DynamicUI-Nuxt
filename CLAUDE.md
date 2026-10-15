@@ -61,8 +61,32 @@ one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
   Writing it into `--dui-*` puts the plugin's injected `<style>` in a specificity tie with
   every host's own `brand.css`, later in document order, and silently re-colours apps that
   have been branded for years.
-- **Only the `vibrant` theme is active** (the sole import in `assets/css/main.css`). Don't
-  assume other theme files apply.
+- **A server-sent palette must OUT-RANK the host's brand CSS — always.** Hosts brand
+  the layer by setting the same `--dui-*` hooks on `:root` (otlub does it from its
+  Tailwind config). If the package writes `/api/platform`'s `theme` on `:root` too, the
+  two tie on specificity, the host's stylesheet loads later and wins, and a colour an
+  admin picks on the ui-settings screen saves, comes back from the API, and never shows
+  (1.20.0 fix). So `themeCss()` emits the BRAND tier at `:root:root` (0,2,0); only the
+  `--dui-default-*` tier stays at plain `:root`. When the server sends no colours the
+  stylesheet is empty and the host's brand applies. Any new server-driven style hook
+  (colours, UI theme variables, shell surfaces) follows the same rule: runtime server
+  choice > host build-time CSS > package default. Verify on a host that has its own
+  brand CSS (otlub), not on a bare app where there is nothing to tie with.
+  The brand tier is also emitted as `--dui-platform-*` (present only when the server
+  sent a palette): a host whose Tailwind `primary` reads its OWN variable (otlub's
+  `--brand`) must default that variable through it, or its classes ignore the server
+  entirely. Keep both outputs; see wiki/Theming.md.
+- **All seven UI themes are live, and the SERVER picks one** (1.20.0): `uiTheme` on the
+  platform payload → `data-dui-ui` on `<html>` → the matching
+  `assets/css/themes/_theme-*.css`, each scoped under `:where([data-dui-ui="…"])`
+  (`vibrant` also matches no attribute). So a style change to a themed class goes into
+  EVERY theme file, or the others silently keep the old look. There is deliberately no
+  env var for the theme. Keep the `:where()` — without it a scoped rule out-ranks the
+  utilities components layer on top. The class contract is listed in `main.css`.
+- **A themed class must be spelled out in source.** Theme rules sit in
+  `@layer components`, which Tailwind emits only for class names its content scan
+  finds literally — `` `ui-btn--${size}` `` compiled to buttons with no padding in every
+  theme. Map dynamic values through a literal table (see `BaseButton`).
 - **Watch for JS built-ins on scalars.** `String.prototype.link` exists on every string,
   so `char.link != null` is always true — this once blanked text table cells. Guard
   scalars before any `Object.values()` / action-shape check.

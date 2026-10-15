@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import type { IDynamicFormContainer, IDynamicFormInput } from '../../types/IDynamicForm'
 import DynamicFormInputComponent from './DynamicFormInput.vue'
+import TranslatableField from './TranslatableField.vue'
+import { groupTranslations } from '../../utils/translationGroups'
 import { isContainer } from '../../types/IDynamicForm'
 
 interface Props {
@@ -68,6 +70,14 @@ const toggleExpanded = () => {
 		isExpanded.value = !isExpanded.value
 	}
 }
+
+// A container whose whole content is ONE translated field (an extra's name in three
+// languages) already shows that field's title in its own header — the tabs drop
+// theirs rather than print it twice.
+const soleTranslationGroup = computed(() => {
+	const items = groupTranslations(props.container.inputs as any[])
+	return items.length === 1 && items[0].kind === 'translations'
+})
 
 const handleInputChange = (inputName: string, value: any) => {
 	const updatedValue = { ...props.modelValue, [inputName]: value }
@@ -384,28 +394,39 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
           v-if="!isRepeatable"
           class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <template
-            v-for="input in container.inputs"
-            :key="input.name">
-            <!-- Nested Container -->
-            <DynamicFormContainer
-              v-if="isContainer(input)"
-              :container="input"
-              :model-value="modelValue"
-              :locale="locale"
-              :errors="errors"
-              class="col-span-full"
-              @update:model-value="handleContainerChange" />
-
-            <!-- Regular Input (hidden fields render nothing) -->
-            <DynamicFormInputComponent
-              v-else-if="input.type !== 'hidden'"
-              :input="input"
-              :model-value="modelValue[input.name]"
+            v-for="item in groupTranslations(container.inputs)"
+            :key="item.kind === 'input' ? item.input.name : `tr:${item.base}`">
+            <TranslatableField
+              v-if="item.kind === 'translations'"
+              :group="item"
               :form-values="modelValue"
+              :errors="errors"
               :locale="locale"
-              :error="errors[input.name]"
-              @update:model-value="(value) => handleInputChange(input.name, value)"
-              @update:fields="handleFieldsChange" />
+              :hide-label="soleTranslationGroup && !isRepeatable"
+              :class="soleTranslationGroup || item.members.some((m) => (m.input.colSpan ?? 1) >= 2) ? 'col-span-full' : ''"
+              @update="(name, value) => handleInputChange(name, value)" />
+            <template v-else>
+              <!-- Nested Container -->
+              <DynamicFormContainer
+                v-if="isContainer(item.input)"
+                :container="item.input"
+                :model-value="modelValue"
+                :locale="locale"
+                :errors="errors"
+                class="col-span-full"
+                @update:model-value="handleContainerChange" />
+
+              <!-- Regular Input (hidden fields render nothing) -->
+              <DynamicFormInputComponent
+                v-else-if="item.input.type !== 'hidden'"
+                :input="item.input"
+                :model-value="modelValue[item.input.name]"
+                :form-values="modelValue"
+                :locale="locale"
+                :error="errors[item.input.name]"
+                @update:model-value="(value) => handleInputChange(item.input.name, value)"
+                @update:fields="handleFieldsChange" />
+            </template>
           </template>
         </div>
 
@@ -421,7 +442,7 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
             <!-- Group Header with Remove Button -->
             <div
               v-if="repeatableItemContainers.length > 1"
-              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-white/10">
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ container.groupLabel || 'Item' }} #{{ idx + 1 }}
               </span>
@@ -446,28 +467,39 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
             <!-- Render inputs from this item container -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <template
-                v-for="input in itemContainer.inputs"
-                :key="input.name">
-                <!-- Nested Container within repeatable item -->
-                <DynamicFormContainer
-                  v-if="isContainer(input)"
-                  :container="input"
-                  :model-value="modelValue"
-                  :locale="locale"
-                  :errors="errors"
-                  class="col-span-full"
-                  @update:model-value="handleContainerChange" />
-
-                <!-- Regular Input (hidden fields render nothing) -->
-                <DynamicFormInputComponent
-                  v-else-if="input.type !== 'hidden'"
-                  :input="input"
-                  :model-value="modelValue[input.name]"
+                v-for="item in groupTranslations(itemContainer.inputs)"
+                :key="item.kind === 'input' ? item.input.name : `tr:${item.base}`">
+                <TranslatableField
+                  v-if="item.kind === 'translations'"
+                  :group="item"
                   :form-values="modelValue"
+                  :errors="errors"
                   :locale="locale"
-                  :error="errors[input.name]"
-                  @update:model-value="(value) => handleInputChange(input.name, value)"
-                  @update:fields="handleFieldsChange" />
+                  :hide-label="soleTranslationGroup && !isRepeatable"
+                  :class="soleTranslationGroup || item.members.some((m) => (m.input.colSpan ?? 1) >= 2) ? 'col-span-full' : ''"
+                  @update="(name, value) => handleInputChange(name, value)" />
+                <template v-else>
+                  <!-- Nested Container within repeatable item -->
+                  <DynamicFormContainer
+                    v-if="isContainer(item.input)"
+                    :container="item.input"
+                    :model-value="modelValue"
+                    :locale="locale"
+                    :errors="errors"
+                    class="col-span-full"
+                    @update:model-value="handleContainerChange" />
+
+                  <!-- Regular Input (hidden fields render nothing) -->
+                  <DynamicFormInputComponent
+                    v-else-if="item.input.type !== 'hidden'"
+                    :input="item.input"
+                    :model-value="modelValue[item.input.name]"
+                    :form-values="modelValue"
+                    :locale="locale"
+                    :error="errors[item.input.name]"
+                    @update:model-value="(value) => handleInputChange(item.input.name, value)"
+                    @update:fields="handleFieldsChange" />
+                </template>
               </template>
             </div>
           </div>
@@ -504,7 +536,7 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
             <!-- Group Header with Remove Button -->
             <div
               v-if="repeatableGroups.length > 1"
-              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+              class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200 dark:border-white/10">
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {{ container.groupLabel || 'Item' }} #{{ idx + 1 }}
               </span>
@@ -573,16 +605,19 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
 </template>
 
 <style scoped>
+/* Dark surfaces are translucent WHITE over whatever the form card is, not fixed
+   grays: the card is navy in vibrant, zinc in shadcn, #292929 in fluent, and a
+   gray-800 section painted navy boxes into the neutral themes. */
 .dynamic-form-container {
-	@apply border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden;
+	@apply border border-gray-200 dark:border-white/10 rounded-lg overflow-hidden;
 }
 
 .container-header {
-	@apply p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700;
+	@apply p-4 bg-gray-50 dark:bg-white/[0.04] border-b border-gray-200 dark:border-white/10;
 }
 
 .container-header.cursor-pointer:hover {
-	@apply bg-gray-100 dark:bg-gray-700;
+	@apply bg-gray-100 dark:bg-white/[0.07];
 }
 
 .container-header.has-error {
@@ -590,11 +625,11 @@ const hasNestedStructure = computed(() => repeatableItemContainers.value.length 
 }
 
 .container-content {
-	@apply p-4 bg-white dark:bg-gray-900;
+	@apply p-4 bg-white dark:bg-transparent;
 }
 
 .repeatable-group {
-	@apply p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800;
+	@apply p-4 border border-gray-200 dark:border-white/10 rounded-lg bg-gray-50 dark:bg-white/[0.03];
 }
 
 .add-button {

@@ -1,24 +1,21 @@
 @import "vue-multiselect/dist/vue-multiselect.css";
 
 /* =============================================================================
-   vue-multiselect — themed to match the admin .ui-input style
-   (rounded-xl, 2px border, primary focus ring, themed options & tags).
+   vue-multiselect — the STRUCTURE (layout, chips, options, dark surfaces).
+
+   The control box's LOOK — border, radius, background, focus ring — is not here:
+   each UI theme styles `.multiselect__tags` in the same selector group as its
+   `.ui-input` (assets/css/themes/*), so the select always matches the text box
+   beside it in whichever theme the server picked.
    ========================================================================== */
 
 .multiselect {
   @apply min-h-[2.75rem] text-sm;
 }
 
-/* The visible control box */
+/* The visible control box — layout only; the theme supplies the look. */
 .multiselect__tags {
-  @apply flex min-h-[2.75rem] flex-wrap items-center gap-1 rounded-xl border-2 border-gray-200/70
-    bg-white/70 py-1.5 ps-3 pe-10 backdrop-blur transition-all duration-200
-    dark:border-gray-600/70 dark:bg-gray-800/70;
-}
-
-/* Focused / open state — primary ring like .ui-input */
-.multiselect--active .multiselect__tags {
-  @apply border-primary ring-4 ring-primary/20;
+  @apply flex min-h-[2.75rem] flex-wrap items-center gap-1 py-1.5 ps-3 pe-10;
 }
 
 /* Raise the OPEN select above the fields that follow it. Every `.multiselect` is
@@ -28,8 +25,10 @@
   @apply z-20;
 }
 
-.has-error .multiselect__tags {
-  @apply border-red-300 dark:border-red-500/50;
+/* (0,3,0) — out-ranks every theme's (0,2,0) box rule regardless of import order.
+   `has-error` sits on the `.multiselect` ROOT (BaseSelect binds it there). */
+.multiselect.has-error .multiselect__tags {
+  @apply border-red-400 dark:border-red-500/60;
 }
 
 .multiselect__single,
@@ -149,7 +148,7 @@
 }
 
 .multiselect--disabled .multiselect__tags {
-  @apply bg-gray-100 dark:bg-gray-700;
+  @apply cursor-not-allowed;
 }
 
 /* =============================================================================
@@ -160,10 +159,6 @@
    utilities (which always compile), so the control box, the selected value/search
    field and the dropdown panel are solid dark.
    ========================================================================== */
-.dark .multiselect__tags {
-  @apply border-gray-600/70 bg-gray-800;
-}
-
 .dark .multiselect__single,
 .dark .multiselect__input {
   @apply bg-transparent text-gray-100;
@@ -184,6 +179,3 @@
   @apply bg-primary/20 text-primary-light;
 }
 
-.dark .multiselect--disabled .multiselect__tags {
-  @apply bg-gray-700;
-}

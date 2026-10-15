@@ -19,6 +19,8 @@ export interface SelectInputOption {
   value_translations?: Record<string, string>;
   // An option is pre-selected when `value === selectedValue` (NUXT_INTEGRATION.md §2.2).
   selectedValue?: string | number | null;
+  // One line under the option's name when the select is drawn as cards (§2.2).
+  description?: string;
 }
 
 export interface IDynamicFormInput {
@@ -66,10 +68,17 @@ export interface IDynamicFormInput {
   required?: boolean;
   multiple?: boolean;
   allowedValues?: IAllowedValuesSelectInput;
+  // How a single-choice static select is drawn (§2.2). Absent = "dropdown"; "cards"
+  // lays every option out as a card; "ui-theme" adds a preview of each UI theme.
+  display?: "dropdown" | "cards" | "ui-theme";
   colSpan?: number;
   label?: string;
   error?: string;
-  helper?: string;
+  helper?: string; // one line of guidance under the field; an error replaces it
+  // Fixed text inside the box before / after the value — "IQD", "kg", "https://".
+  // Display only: the value submits without it (§2.1).
+  prefix?: string;
+  suffix?: string;
   disabled?: boolean;
   readonly?: boolean;
   step?: string | number;

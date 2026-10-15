@@ -12,6 +12,9 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import LucideIcon from "../base/LucideIcon.vue";
+import { useDynamicUi } from "../../context";
+
+const { tr } = useDynamicUi();
 
 interface Props {
 	modelValue?: string;
@@ -106,7 +109,7 @@ const addLink = () => {
   <div class="space-y-1">
     <label
       v-if="label"
-      class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="ui-label">
       {{ label }}
       <span
         v-if="required"
@@ -138,7 +141,7 @@ const addLink = () => {
         </button>
         <button
           type="button"
-          title="Link"
+          :title="tr('ui.link', 'Link')"
           :disabled="disabled"
           class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-primary disabled:opacity-40 dark:text-gray-300 dark:hover:bg-white/10"
           @click="addLink">
@@ -167,12 +170,12 @@ const addLink = () => {
 
     <p
       v-if="errorMessageRef"
-      class="mt-1 text-sm text-red-600 dark:text-red-400">
+      class="ui-error-text mt-1">
       {{ errorMessageRef }}
     </p>
     <p
       v-else-if="helper"
-      class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      class="ui-helper mt-1">
       {{ helper }}
     </p>
   </div>

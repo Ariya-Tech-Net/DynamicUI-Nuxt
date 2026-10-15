@@ -35,7 +35,9 @@ const rowStyle = computed<Record<string, string> | undefined>(() => {
     <td
       v-for="column in tableColumns"
       :key="column.search_key"
-      class="table-cell">
+      class="table-cell"
+      :class="column.display_type === 'number' ? 'text-end' : ''"
+      :data-label="column.display_name">
       <DynamicCell
         :entity="entity"
         :column="column"

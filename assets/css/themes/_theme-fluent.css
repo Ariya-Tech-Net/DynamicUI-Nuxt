@@ -1,0 +1,153 @@
+/* =============================================================================
+   UI THEME · fluent
+   Microsoft Fluent 2: 4px controls on 8px cards, the Fluent elevation shadow,
+   inputs with a darker BOTTOM stroke that turns into a brand underline on focus,
+   semibold buttons, a high-contrast keyboard focus ring, the DataGrid header and
+   an underline indicator on the active page — the same indicator Fluent uses for
+   a selected tab. Enterprise, calm, dense.
+   Scoped under `:where([data-dui-ui="fluent"])` — see main.css for the contract.
+   ========================================================================== */
+@layer components {
+  /* ---------- Shell (DuiSidebar's dark page + panels, RGB channels) ----------
+     Fluent's neutral dark: #1f1f1f page, #292929 panels. */
+  :where([data-dui-ui="fluent"]) {
+    --dui-page-dark: 31 31 31;
+    --dui-panel-dark: 41 41 41;
+    --dui-popup-dark: 56 56 56;
+  }
+
+  /* ---------- Surfaces (shadow4 / shadow8) ---------- */
+  :where([data-dui-ui="fluent"]) .card {
+    @apply rounded-lg p-5 bg-white shadow-[0_0_2px_rgb(0_0_0/0.12),0_2px_4px_rgb(0_0_0/0.14)]
+      dark:bg-[#292929] dark:shadow-[0_0_2px_rgb(0_0_0/0.24),0_2px_4px_rgb(0_0_0/0.28)];
+  }
+  :where([data-dui-ui="fluent"]) .dashboard-card {
+    @apply rounded-lg bg-white shadow-[0_0_2px_rgb(0_0_0/0.12),0_2px_4px_rgb(0_0_0/0.14)] dark:bg-[#292929];
+  }
+  :where([data-dui-ui="fluent"]) .dashboard-container {
+    @apply pt-0 mt-0 rounded-b-lg rounded-t-none bg-white divide-y divide-gray-200
+      shadow-[0_0_2px_rgb(0_0_0/0.12),0_2px_4px_rgb(0_0_0/0.14)] dark:bg-[#292929] dark:divide-white/10;
+  }
+
+  /* ---------- Field labels ---------- */
+  :where([data-dui-ui="fluent"]) .ui-label {
+    @apply block text-sm font-semibold text-[#242424] dark:text-white;
+  }
+  :where([data-dui-ui="fluent"]) .ui-helper { @apply text-xs text-[#616161] dark:text-[#adadad]; }
+  :where([data-dui-ui="fluent"]) .ui-error-text { @apply text-xs text-[#bc2f32] dark:text-[#dc626d]; }
+
+  /* ---------- Field boxes ----------
+     Fluent's input: a 1px stroke with a DARKER bottom edge, and on focus a 2px brand
+     underline drawn as an inset shadow (so the text never shifts). */
+  :where([data-dui-ui="fluent"]) .ui-input,
+  :where([data-dui-ui="fluent"]) .ui-field-box,
+  :where([data-dui-ui="fluent"]) .multiselect .multiselect__tags,
+  :where([data-dui-ui="fluent"]) .dui-tel.vue-tel-input {
+    @apply rounded border border-[#d1d1d1] border-b-[#616161] bg-white transition-colors
+      hover:border-[#c7c7c7] hover:border-b-[#575757]
+      dark:border-[#666666] dark:border-b-[#adadad] dark:bg-[#1f1f1f];
+  }
+  :where([data-dui-ui="fluent"]) .ui-input:focus-within,
+  :where([data-dui-ui="fluent"]) .ui-field-box:focus-within,
+  :where([data-dui-ui="fluent"]) .multiselect--active .multiselect__tags,
+  :where([data-dui-ui="fluent"]) .dui-tel.vue-tel-input:focus-within {
+    @apply border-b-primary shadow-[inset_0_-2px_0_0_rgb(var(--c-primary))] outline-none dark:border-b-primary;
+  }
+  :where([data-dui-ui="fluent"]) .input-field,
+  :where([data-dui-ui="fluent"]) .ui-input {
+    @apply w-full px-2.5 py-[7px] text-sm text-[#242424] placeholder:text-[#707070] focus:outline-none
+      dark:text-white dark:placeholder:text-[#adadad];
+  }
+  :where([data-dui-ui="fluent"]) .ui-input--error {
+    @apply border-[#d13438] border-b-[#d13438] focus-within:shadow-[inset_0_-2px_0_0_#d13438];
+  }
+  :where([data-dui-ui="fluent"]) .ui-input--disabled {
+    @apply cursor-not-allowed border-[#e0e0e0] bg-[#fafafa] text-[#bdbdbd] dark:border-[#424242] dark:bg-[#141414];
+  }
+
+  /* ---------- Buttons ----------
+     Focus is Fluent's own: a 2px high-contrast ring (black on light, white on dark),
+     not a brand glow — it has to be visible on a brand-coloured button too. */
+  :where([data-dui-ui="fluent"]) .ui-btn {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded font-semibold transition-colors
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-[#242424] focus-visible:ring-offset-1
+      dark:focus-visible:ring-white dark:focus-visible:ring-offset-[#292929]
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  :where([data-dui-ui="fluent"]) .ui-btn--sm { @apply min-w-16 px-2 py-[3px] text-xs; }
+  :where([data-dui-ui="fluent"]) .ui-btn--md { @apply min-w-24 px-3 py-[5px] text-sm; }
+  :where([data-dui-ui="fluent"]) .ui-btn--lg { @apply min-w-24 px-4 py-2 text-base; }
+  :where([data-dui-ui="fluent"]) .ui-btn--primary { @apply border border-transparent bg-primary text-white hover:bg-primary-dark active:brightness-90; }
+  :where([data-dui-ui="fluent"]) .ui-btn--secondary {
+    @apply border border-[#d1d1d1] bg-white text-[#242424] hover:border-[#c7c7c7] hover:bg-[#f5f5f5] active:bg-[#e0e0e0]
+      dark:border-[#666666] dark:bg-[#292929] dark:text-white dark:hover:bg-[#3d3d3d];
+  }
+  :where([data-dui-ui="fluent"]) .ui-btn--danger { @apply border border-transparent bg-[#c50f1f] text-white hover:bg-[#b10e1c]; }
+  :where([data-dui-ui="fluent"]) .ui-btn--success { @apply border border-transparent bg-[#107c10] text-white hover:bg-[#0e700e]; }
+
+  /* ---------- Badges (tint appearance, circular) ---------- */
+  :where([data-dui-ui="fluent"]) .ui-badge { @apply inline-flex items-center rounded-full border font-semibold; }
+  :where([data-dui-ui="fluent"]) .ui-badge--primary { @apply border-primary/30 bg-primary/10 text-primary dark:text-primary-light; }
+  :where([data-dui-ui="fluent"]) .ui-badge--secondary { @apply border-[#d1d1d1] bg-[#f5f5f5] text-[#424242] dark:border-[#666666] dark:bg-[#333333] dark:text-[#d6d6d6]; }
+  :where([data-dui-ui="fluent"]) .ui-badge--success { @apply border-[#9fd89f] bg-[#f1faf1] text-[#0e700e] dark:border-[#0e700e] dark:bg-[#052505] dark:text-[#54b054]; }
+  :where([data-dui-ui="fluent"]) .ui-badge--warning { @apply border-[#fdcfb4] bg-[#fff9f5] text-[#bc4b09] dark:border-[#bc4b09] dark:bg-[#411200] dark:text-[#faa06b]; }
+  :where([data-dui-ui="fluent"]) .ui-badge--danger { @apply border-[#eeacb2] bg-[#fdf3f4] text-[#b10e1c] dark:border-[#b10e1c] dark:bg-[#3b0509] dark:text-[#dc626d]; }
+  :where([data-dui-ui="fluent"]) .ui-badge--info { @apply border-[#a9d3f2] bg-[#f3f9fd] text-[#0f6cbd] dark:border-[#0f6cbd] dark:bg-[#061724] dark:text-[#62abf5]; }
+
+  /* ---------- Tables (DataGrid) ---------- */
+  :where([data-dui-ui="fluent"]) .ui-table-shell {
+    @apply rounded-lg bg-white overflow-hidden shadow-[0_0_2px_rgb(0_0_0/0.12),0_2px_4px_rgb(0_0_0/0.14)] dark:bg-[#292929];
+  }
+  :where([data-dui-ui="fluent"]) .ui-table-head {
+    @apply bg-white shadow-[inset_0_-1px_0_0] shadow-[#e0e0e0] dark:bg-[#292929] dark:shadow-[#424242];
+  }
+  :where([data-dui-ui="fluent"]) .table-header {
+    @apply h-11 px-3 text-start align-middle whitespace-nowrap text-sm font-semibold text-[#242424] dark:text-white;
+  }
+  :where([data-dui-ui="fluent"]) .ui-table-body { @apply divide-y divide-[#f0f0f0] dark:divide-[#3d3d3d]; }
+  :where([data-dui-ui="fluent"]) .table-cell {
+    @apply px-3 py-2.5 whitespace-nowrap text-sm text-[#242424] dark:text-[#d6d6d6];
+  }
+  :where([data-dui-ui="fluent"]) .ui-table-row { @apply transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#333333]; }
+
+  /* ---------- Pagination ---------- */
+  :where([data-dui-ui="fluent"]) .ui-pager { @apply border-t border-[#e0e0e0] px-3 py-2 dark:border-[#424242]; }
+  :where([data-dui-ui="fluent"]) .ui-pager-info { @apply text-sm text-[#616161] dark:text-[#adadad]; }
+  :where([data-dui-ui="fluent"]) .ui-pager-info strong { @apply font-semibold text-[#242424] dark:text-white; }
+  :where([data-dui-ui="fluent"]) .ui-pager-select {
+    @apply rounded border border-[#d1d1d1] border-b-[#616161] bg-white py-1 ps-2 pe-1.5 text-sm text-[#242424]
+      focus:border-b-primary focus:outline-none focus:shadow-[inset_0_-2px_0_0_rgb(var(--c-primary))]
+      dark:border-[#666666] dark:border-b-[#adadad] dark:bg-[#1f1f1f] dark:text-white;
+  }
+  :where([data-dui-ui="fluent"]) .ui-pager-nav { @apply gap-0.5; }
+  :where([data-dui-ui="fluent"]) .ui-pager-btn {
+    @apply relative inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-sm text-[#424242]
+      transition-colors hover:bg-[#f5f5f5] hover:text-[#242424]
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-[#242424] dark:focus-visible:ring-white
+      disabled:pointer-events-none disabled:text-[#bdbdbd]
+      dark:text-[#d6d6d6] dark:hover:bg-[#3d3d3d] dark:hover:text-white dark:disabled:text-[#5c5c5c];
+  }
+  /* The selected-tab indicator: a short brand bar under the label. */
+  :where([data-dui-ui="fluent"]) .ui-pager-btn--active {
+    @apply font-semibold text-[#242424] after:absolute after:inset-x-2 after:bottom-0.5 after:h-[3px] after:rounded-full
+      after:bg-primary after:content-[''] dark:text-white;
+  }
+  :where([data-dui-ui="fluent"]) .ui-pager-gap { @apply px-1 text-[#707070] select-none; }
+
+  /* ---------- Form shell ---------- */
+  :where([data-dui-ui="fluent"]) .ui-form-shell {
+    /* overflow-visible so an open select dropdown renders OVER the card edge. */
+    @apply space-y-6 mx-2 mt-3 sm:mx-5 sm:mt-5 rounded-lg bg-white overflow-visible
+      shadow-[0_0_2px_rgb(0_0_0/0.12),0_2px_4px_rgb(0_0_0/0.14)] dark:bg-[#292929];
+  }
+  :where([data-dui-ui="fluent"]) .ui-form-title {
+    @apply px-5 py-3.5 text-xl font-semibold text-[#242424] border-b border-[#e0e0e0] rounded-t-lg
+      dark:text-white dark:border-[#424242];
+  }
+  :where([data-dui-ui="fluent"]) .ui-form-actions { @apply border-t border-[#e0e0e0] dark:border-[#424242] bg-white dark:bg-[#292929]; }
+
+  /* ---------- Page title (Title2) ---------- */
+  :where([data-dui-ui="fluent"]) .ui-page-title {
+    @apply text-[28px] leading-9 font-semibold text-[#242424] dark:text-white;
+  }
+}

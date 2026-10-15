@@ -37,23 +37,34 @@ const fieldSpanClass = (field: any) => {
 </script>
 
 <template>
-  <section class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-gray-900/40">
+  <!-- `dashboard-card` is a theme surface, so a show section follows the active UI
+       theme instead of carrying a hard-coded card of its own. -->
+  <section class="dashboard-card p-4 sm:p-5">
     <header
       v-if="section.title"
-      class="mb-4 flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
-      <LucideIcon
+      class="mb-4 flex items-center gap-2.5">
+      <span
         v-if="section.icon"
-        :name="section.icon"
-        class="h-4 w-4" />
-      <span>{{ section.title }}</span>
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-primary-light">
+        <LucideIcon
+          :name="section.icon"
+          icon-classes=""
+          class="h-4 w-4" />
+      </span>
+      <h3 class="text-base font-semibold text-gray-900 dark:text-white">
+        {{ section.title }}
+      </h3>
     </header>
 
+    <!-- Each field is a soft tile, label over value: scannable as a grid, and no
+         value floating in whitespace with nothing tying it to its label. -->
     <div
-      class="grid grid-cols-1 gap-x-6 gap-y-4"
+      class="grid grid-cols-1 gap-3"
       :class="colsClass">
       <div
         v-for="(field, i) in section.fields"
         :key="i"
+        class="dui-show-tile"
         :class="fieldSpanClass(field)">
         <ShowField :field="field" />
       </div>

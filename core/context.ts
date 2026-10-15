@@ -1,4 +1,6 @@
+import { BUILT_IN_MESSAGES, builtInLanguage } from "./i18n/builtInMessages";
 import { inject, type App, type InjectionKey, type Plugin } from "vue";
+import { formatDateMedium } from "./utils/formatDate";
 
 /**
  * Options accepted by the injected HTTP adapter. The library only ever calls
@@ -95,31 +97,8 @@ export interface DynamicUiServices {
 	customComponents?: Record<string, unknown> | (() => Record<string, unknown>);
 }
 
-/** Built-in English strings so the library renders with no i18n configured. */
-const DEFAULT_MESSAGES: Record<string, string> = {
-	"ui.save": "Save",
-	"ui.back": "Back",
-	"ui.create": "Create",
-	"ui.filter": "Filter",
-	"ui.yes": "Yes",
-	"ui.no": "No",
-	// Tabbed-form batch save (§7) + the post-save destination prompt (§2.15).
-	// Listed here — like every other chrome string — so a host translates them by
-	// defining the same keys in its own message files; `t()` is consulted first.
-	"ui.save_all": "Save all",
-	"ui.saved": "Saved successfully",
-	"ui.save_failed": "Could not save. Please try again.",
-	// Fill actions (§2.18): the form refilled from the server, or why not.
-	"ui.filled": "Form updated",
-	"ui.fill_failed": "Could not fill the form. Please try again.",
-	"ui.where_to_next": "Where do you want to go?",
-	"ui.stay_here": "Stay on this page",
-	"common.DragImageHere": "Drag image here",
-	"common.DragFileHere": "Drag file here",
-	"common.OrClickToUpload": "or click to upload",
-	"common.file": "File",
-	"common.download": "Download",
-};
+// The package's own strings in English, Arabic and Kurdish — core/i18n/builtInMessages.
+const DEFAULT_MESSAGES = BUILT_IN_MESSAGES.en;
 
 /**
  * Registry-backed on purpose: this module gets evaluated more than once in a Vite
@@ -173,8 +152,11 @@ export interface DynamicUiContext extends Required<Pick<DynamicUiServices, "http
 
 // The host's language when it supplied one (`config.locale`), read per call so a
 // language switch re-formats without a reload.
+//
+// A medium date ("26 Aug 2026"), Latin digits, and a bare `yyyy-MM-dd` read as a local
+// date — see utils/formatDate. A host that passes its own `formatDate` keeps it.
 const defaultFormatDate = (locale?: () => string | undefined) => (value: string) =>
-	value ? new Date(value).toLocaleDateString(locale?.() || undefined) : "";
+	value ? formatDateMedium(value, locale?.()) : "";
 
 function buildContext(services: DynamicUiServices): DynamicUiContext {
 	/*
@@ -208,12 +190,17 @@ function buildContext(services: DynamicUiServices): DynamicUiContext {
 		return registry;
 	};
 
+	// Host first (an app's own wording wins), then the package's table in the ACTIVE
+	// language, then the call site's English. The locale is read per call, so a
+	// language switch re-renders in the new language.
 	const tr = (key: string, fallback?: string) => {
 		const fromHost = services.t?.(key);
 		if (fromHost && fromHost !== key) {
 			return fromHost;
 		}
-		return fallback ?? DEFAULT_MESSAGES[key] ?? key;
+		const lang = builtInLanguage(services.config?.locale);
+		const builtIn = lang && lang !== "en" ? BUILT_IN_MESSAGES[lang][key] : undefined;
+		return builtIn ?? fallback ?? DEFAULT_MESSAGES[key] ?? key;
 	};
 
 	return {

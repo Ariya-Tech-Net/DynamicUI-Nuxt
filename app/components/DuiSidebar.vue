@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, defineComponent, h, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCookie, useRoute } from "#app";
 import { usePlatform } from "../composables/usePlatform";
-import * as lucideIcons from "lucide-vue-next";
-
-const { Menu, X, ChevronsUpDown, ChevronDown } = lucideIcons;
+import { Menu, X, ChevronsUpDown, ChevronDown } from "lucide-vue-next";
+import { LucideIcon } from "@ariyatech/dynamic-ui";
 
 // Collapsible-sidebar app shell: a responsive drawer on mobile, a persistent
 // column on desktop that collapses to an icon rail. Drives a back-office panel and
@@ -113,12 +112,16 @@ watch(
   },
 );
 
+// The panel's DARK surfaces read `--dui-page-dark` / `--dui-panel-dark` (RGB
+// channels), which each UI theme sets (themes/_theme-*.css): the navy grays below are
+// only the fallback. Hard-coded, a neutral theme (fluent, shadcn) put a navy sidebar
+// beside its gray cards and the panel never followed the theme switch.
 const THEMES = {
   panel: {
-    wrapper: "bg-gray-50 dark:bg-gray-950",
-    mobileBar: "border-gray-200/80 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-gray-900/80",
+    wrapper: "bg-gray-50 dark:bg-[rgb(var(--dui-page-dark,3_7_18))]",
+    mobileBar: "border-gray-200/80 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-[rgb(var(--dui-panel-dark,17_24_39)/0.8)]",
     mobileBtn: "text-gray-600 hover:bg-primary/10 hover:text-primary dark:text-gray-300",
-    aside: "border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900",
+    aside: "border-gray-200 bg-white dark:border-white/10 dark:bg-[rgb(var(--dui-panel-dark,17_24_39))]",
     brandBorder: "border-gray-200/80 dark:border-white/10",
     collapseBtn: "text-gray-500 hover:bg-gray-100 hover:text-primary dark:text-gray-400 dark:hover:bg-white/10",
     closeBtn: "text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10",
@@ -126,7 +129,7 @@ const THEMES = {
     link: "text-gray-600 hover:bg-primary/10 hover:text-primary dark:text-gray-300 dark:hover:text-primary-light",
     linkActive: "!bg-primary/10 !text-primary",
     footerBorder: "border-gray-200/80 dark:border-white/10",
-    popup: "border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800",
+    popup: "border-gray-200 bg-white dark:border-white/10 dark:bg-[rgb(var(--dui-popup-dark,31_41_55))]",
     popupName: "text-gray-900 dark:text-white",
     popupEmail: "text-gray-500 dark:text-gray-400",
     triggerHover: "hover:bg-gray-100 dark:hover:bg-white/5",
@@ -221,10 +224,28 @@ const i18n = useI18n();
 const navLabel = (key: string) => (i18n.te(key) ? i18n.t(key) : key);
 
 // Resolve an icon that may be a Lucide name string (from PHP/JSON) or a Vue
-// component reference (from a host layout). String → component lookup so
-// <component :is> works uniformly.
-const resolveIcon = (icon: any) =>
-  typeof icon === "string" ? (lucideIcons as any)[icon] ?? null : icon;
+// component reference (from a host layout), so <component :is> works uniformly.
+//
+// A NAME goes through <LucideIcon>, which bundles 50 common icons and lazy-loads the
+// rest (core/utils/eagerIcons). This file used to `import * as lucideIcons`, which put
+// all ~3,400 icons in every host's main bundle just to look a name up. `iconClasses: ""`
+// so the icon takes the link's colour, not LucideIcon's default `text-primary`; the
+// caller's `h-5 w-5` falls through to the svg. One wrapper per name, memoised, so a
+// re-render hands <component :is> the same component instead of remounting it.
+const namedIcons = new Map<string, Component>();
+const resolveIcon = (icon: any): Component | null => {
+  if (typeof icon !== "string") return icon ?? null;
+  let component = namedIcons.get(icon);
+  if (!component) {
+    component = defineComponent({
+      name: "DuiNavIcon",
+      inheritAttrs: false, // passed on explicitly below
+      setup: (_, { attrs }) => () => h(LucideIcon as Component, { ...attrs, name: icon, iconClasses: "" }),
+    });
+    namedIcons.set(icon, component);
+  }
+  return component;
+};
 </script>
 
 <template>

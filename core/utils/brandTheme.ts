@@ -118,9 +118,29 @@ export function themeCssVars(
 /**
  * The same, as a stylesheet — `""` when the server sent nothing usable.
  *
- * Everything lands on `:root`, the dark hooks included. Custom properties inherit and
- * the `.dark` rules only READ `--dui-dark-*`, so a second selector would buy nothing and
- * would reintroduce the specificity question the hook design exists to avoid.
+ * Everything lands on the root element, the dark hooks included. Custom properties
+ * inherit and the `.dark` rules only READ `--dui-dark-*`, so no second selector is
+ * needed.
+ *
+ * The BRAND tier is written as `:root:root` — one notch more specific than `:root` —
+ * on purpose. A host that brands the layer from its own CSS sets the same `--dui-*`
+ * hooks on `:root` (otlub does it from its Tailwind config), and an equal-specificity
+ * tie goes to whichever stylesheet loads last, which is the host's. So a colour an
+ * admin picked on the ui-settings screen saved, came back on `/api/platform`, and
+ * never showed. The server's palette is the tenant's explicit RUNTIME choice; the
+ * host's is a build-time default — the runtime choice has to win. When the server
+ * sends no colours this returns "" and the host's brand applies untouched.
+ *
+ * The DEFAULT tier stays a plain `:root`: it is a different set of properties
+ * (`--dui-default-*`) that sit below both in the fallback chain.
+ *
+ * The brand tier is ALSO written as `--dui-platform-*` — the same values under a name
+ * that exists ONLY when the server sent them. Out-ranking the host's `--dui-*` is not
+ * enough for a host whose Tailwind `primary` reads its OWN variable (otlub's
+ * `rgb(var(--brand))`): those classes never consult `--dui-*` at all. Such a host
+ * defaults its variable through this one — `--brand: var(--dui-platform-primary,
+ * 240 72 136)` — which it cannot do through `--dui-primary`, because its own
+ * `--dui-primary: var(--brand)` would make that a cycle.
  */
 export function themeCss(
 	theme: DynamicTheme | null | undefined,
@@ -131,5 +151,10 @@ export function themeCss(
 		.map(([name, value]) => `${name}:${value}`)
 		.join(";");
 
-	return body ? `:root{${body}}` : "";
+	if (!body) return "";
+	if (tier !== "brand") return `:root{${body}}`;
+	const platform = Object.entries(vars)
+		.map(([name, value]) => `${name.replace(/^--dui-/, "--dui-platform-")}:${value}`)
+		.join(";");
+	return `:root:root{${body};${platform}}`;
 }

@@ -208,7 +208,7 @@ const stageTransform = computed(
     <!-- Label (matches the other form inputs) -->
     <label
       v-if="label"
-      class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="ui-label">
       {{ label }}
       <span
         v-if="required"
@@ -249,7 +249,7 @@ const stageTransform = computed(
          drop target so you can drag a new image over it to replace. -->
     <div
       v-else
-      class="flex items-center gap-3 rounded-xl border bg-gray-50 p-2 transition-all dark:bg-gray-800/60"
+      class="flex items-center gap-3 rounded-xl border bg-gray-50 p-2 transition-all dark:bg-white/[0.04]"
       :class="isDragging && !locked
         ? 'border-primary ring-2 ring-primary/20'
         : 'border-gray-200 dark:border-white/10'"
@@ -306,12 +306,12 @@ const stageTransform = computed(
     <!-- error / helper -->
     <p
       v-if="error"
-      class="text-xs text-red-500">
+      class="ui-error-text">
       {{ error }}
     </p>
     <p
       v-else-if="helper"
-      class="text-xs text-gray-400">
+      class="ui-helper">
       {{ helper }}
     </p>
 

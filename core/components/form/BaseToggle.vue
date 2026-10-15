@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, useId } from 'vue'
 import Toggle from '@vueform/toggle'
 
 const props = defineProps({
@@ -44,40 +44,58 @@ watch(value, (newVal) => {
 watch(() => props.modelValue, (newVal) => {
   if (newVal !== value.value) value.value = newVal
 })
+
+const labelId = `dui-switch-${useId()}`
+
+// The whole row is the hit area, like a native <label> — but the switch is not a
+// native input, so the row flips it by hand, leaving clicks ON the switch to it.
+const onRowClick = (event) => {
+  if (props.disabled || props.readonly) return
+  if (event.target.closest?.('.toggle-container')) return
+  value.value = !value.value
+}
 </script>
 
 <template>
-  <div class="space-y-1.5 mb-4">
-    <label
-      v-if="label"
-      class="block text-start text-sm font-medium text-gray-700 dark:text-gray-200">
-      {{ label }}
-      <span
-        v-if="required"
-        class="text-red-500">*</span>
-    </label>
-
-    <!-- Aligned to the START of its cell (like every other input's box) and centred
-         VERTICALLY. Horizontally centring it looked deliberate in isolation but broke
-         the column: the switch drifted away from its own label and from the left edge
-         the text inputs beside it all share. -->
-    <div class="flex min-h-[2.75rem] items-center justify-start">
+  <!-- One row instead of a label floating over a lonely switch: the label (and its
+       hint) on the start side, the switch on the end, inside the theme's field box.
+       `h-full justify-end` drops the row to the bottom of its grid cell, so beside a
+       text input or a file drop box its bottom edge lines up with that field's box.
+       No bottom margin: the grid gap spaces it, and a margin here lifted the row
+       16px above its neighbour's bottom edge. -->
+  <div class="flex h-full flex-col justify-end">
+    <div
+      class="ui-field-box dui-switch-row"
+      :class="[error ? 'ui-input--error' : '', disabled || readonly ? 'dui-switch-row--disabled' : '']"
+      @click="onRowClick">
+      <span class="min-w-0 flex-1 text-start">
+        <span
+          v-if="label"
+          :id="labelId"
+          class="ui-label">
+          {{ label }}
+          <span
+            v-if="required"
+            class="text-red-500">*</span>
+        </span>
+        <span
+          v-if="helper && !error"
+          class="ui-helper mt-0.5 block">
+          {{ helper }}
+        </span>
+      </span>
       <Toggle
         v-model="value"
-        class="brand-toggle"
+        class="brand-toggle shrink-0"
         :disabled="disabled"
-        :readonly="readonly" />
+        :readonly="readonly"
+        :labelledby="label ? labelId : undefined" />
     </div>
 
     <p
       v-if="error"
-      class="text-sm text-red-600 dark:text-red-400">
+      class="ui-error-text mt-1">
       {{ error }}
-    </p>
-    <p
-      v-else-if="helper"
-      class="text-sm text-gray-500 dark:text-gray-400">
-      {{ helper }}
     </p>
   </div>
 </template>

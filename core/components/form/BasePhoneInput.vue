@@ -84,7 +84,7 @@ const onInput = (raw: string, phone: any) => {
   <div>
     <label
       v-if="label"
-      class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="mb-1.5 ui-label">
       {{ label }}
       <span
         v-if="required"
@@ -109,12 +109,12 @@ const onInput = (raw: string, phone: any) => {
 
     <p
       v-if="helper && !error"
-      class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+      class="ui-helper mt-1.5">
       {{ helper }}
     </p>
     <p
       v-if="error"
-      class="mt-1.5 text-xs text-red-500">
+      class="ui-error-text mt-1.5">
       {{ error }}
     </p>
   </div>

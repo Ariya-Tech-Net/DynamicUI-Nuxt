@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from "vue";
 import { XIcon } from "lucide-vue-next";
+import { useDynamicUi } from "../../context";
+
+const { tr } = useDynamicUi();
 
 interface Props {
 	modelValue?: boolean;
@@ -114,7 +117,7 @@ onUnmounted(() => {
               <button
                 v-if="closable"
                 type="button"
-                aria-label="Close"
+                :aria-label="tr('ui.close', 'Close')"
                 class="-mr-1.5 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-200"
                 @click="requestClose">
                 <XIcon class="h-5 w-5" />

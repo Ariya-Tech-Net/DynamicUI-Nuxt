@@ -87,6 +87,13 @@ const selectedOption = computed({
 		}
 		else
 		{
+			// '' is "nothing chosen" — unless the options OFFER '' as a real choice
+			// ("Default", "None"), in which case that option is what is selected.
+			// Treating it as unset showed the placeholder over a saved "Default".
+			if (props.modelValue === '' && localOptions.value?.some(o => o.value === ''))
+			{
+				return localOptions.value.find(o => o.value === '') ?? null
+			}
 			if (props.modelValue === null || props.modelValue === undefined || props.modelValue === '')
 			{
 				return null
@@ -244,7 +251,7 @@ const handleSearchChange = (query: string) => {
   <div class="space-y-1 mt-2">
     <label
       v-if="label"
-      class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="ui-label">
       {{ label }}
       <span
         v-if="required"
@@ -283,7 +290,7 @@ const handleSearchChange = (query: string) => {
 
       <p
         v-if="errorMessageRef"
-        class="mt-1 text-sm text-red-600 dark:text-red-400">
+        class="ui-error-text mt-1">
         {{ errorMessageRef }}
       </p>
 

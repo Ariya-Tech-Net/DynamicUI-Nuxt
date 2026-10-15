@@ -12,6 +12,7 @@ import type { DashboardStat } from "../../types/DynamicDashboard";
 import LucideIcon from "../base/LucideIcon.vue";
 import { formatValue, plotPoints, smoothPath, valueBounds } from "../../utils/chartGeometry";
 import { useDynamicUi } from "../../context";
+import { intlLocale } from "../../utils/formatDate";
 
 const props = defineProps<{ stat: DashboardStat }>();
 
@@ -60,7 +61,7 @@ const display = computed(() =>
 		// locale resolves against the ENVIRONMENT, and the server's is not the
 		// browser's — which renders "1,240" on one side and "١٬٢٤٠" on the other,
 		// i.e. a hydration mismatch on the most prominent number on the page.
-		locale: config.locale,
+		locale: intlLocale(config.locale),
 	}),
 );
 

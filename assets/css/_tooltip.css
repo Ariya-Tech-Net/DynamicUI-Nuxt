@@ -58,3 +58,63 @@
     border-width: 5px 5px 5px 0;
     border-color: transparent #333 transparent transparent;
 }
+/* =============================================================================
+   `.ui-tip` + `data-tip="…"` — a CSS-only tooltip for icon buttons (row actions,
+   the page header's export/filter). No JS and no positioning library: it shows
+   above the element on hover and on KEYBOARD focus (`:focus-visible`), so a
+   tooltip that exists for mouse users exists for keyboard users too. The text is
+   an attribute, never HTML, so a server-sent label cannot inject markup.
+
+   Placed BESIDE the element, on its inline-start side, not above it: a table body
+   scrolls inside an overflow box, and a tooltip above a first-row button was
+   clipped by it. Sideways it stays inside the row in both writing directions.
+   ========================================================================== */
+.ui-tip {
+  position: relative;
+}
+/* BaseButton clips itself (`overflow-hidden`) so its upload-progress fill keeps the
+   rounded corners — which also clipped the tooltip to nothing. An icon button with a
+   tooltip never shows upload progress, so it can let the tooltip out. */
+.ui-btn.ui-tip {
+  overflow: visible;
+}
+.ui-tip[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  inset-inline-end: calc(100% + 6px);
+  transform: translateY(-50%) scale(0.96);
+  z-index: 60;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(17 24 39 / 0.92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.ui-tip[data-tip]:hover::after,
+.ui-tip[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+/* `ui-tip--below`: for buttons in a header or toolbar — nothing clips there, and a
+   tooltip beside a row of buttons would land on the neighbour. */
+.ui-tip--below[data-tip]::after {
+  top: calc(100% + 6px);
+  inset-inline-end: auto;
+  left: 50%;
+  transform: translateX(-50%) scale(0.96);
+}
+.ui-tip--below[data-tip]:hover::after,
+.ui-tip--below[data-tip]:focus-visible::after {
+  transform: translateX(-50%) scale(1);
+}
+.dark .ui-tip[data-tip]::after {
+  background: rgb(255 255 255 / 0.95);
+  color: rgb(17 24 39);
+}

@@ -1,115 +1,215 @@
 /* =============================================================================
-   THEME · Vibrant / gradient
-   Purple gradient headers & buttons, glassy blurred surfaces, colourful
-   badges and bold accents. Expressive and eye-catching.
-   Selected from app/assets/css/main.css.
+   UI THEME · vibrant (the default)
+   Glassy blurred surfaces, gradient accents, colourful badges, bold focus rings.
+
+   Scoped under `:where([data-dui-ui="vibrant"])` — and ALSO under `<html>` with no
+   attribute at all, so a plain Vue app that never runs the Nuxt plugin renders this
+   look exactly as every release before 1.20.0 did. `:where()` adds zero specificity:
+   each rule here weighs what the old unscoped rule weighed, so a utility a component
+   layers on top still wins. The class contract every theme implements is listed in
+   main.css.
    ========================================================================== */
 @layer components {
   /* ---------- Surfaces ---------- */
-  .card {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .card {
     @apply rounded-2xl p-6 bg-white/80 backdrop-blur-xl border border-white/40 shadow-xl shadow-primary/10
       transition-all duration-300 hover:shadow-2xl hover:shadow-primary/20
       dark:bg-gray-900/70 dark:border-white/10;
   }
-  .dashboard-card {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .dashboard-card {
     @apply rounded-2xl bg-white/80 backdrop-blur-xl border border-white/40 shadow-xl shadow-primary/10
       dark:bg-gray-900/70 dark:border-white/10;
   }
-  .dashboard-container {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .dashboard-container {
     @apply pt-0 mt-0 rounded-b-2xl rounded-t-none bg-white/80 backdrop-blur-xl border border-white/40
       shadow-xl shadow-primary/10 divide-y divide-gray-100/70
       dark:bg-gray-900/70 dark:border-white/10 dark:divide-white/10;
   }
 
-  /* ---------- Inputs ---------- */
-  .input-field,
-  .ui-input {
-    @apply w-full px-3.5 py-2.5 rounded-xl border-2 border-gray-200/70 bg-white/70 text-gray-900 backdrop-blur
-      placeholder:text-gray-400 transition-all duration-200
-      focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20
-      dark:bg-gray-800/70 dark:border-gray-600/70 dark:text-white;
+  /* ---------- Field labels ---------- */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-label {
+    @apply block text-sm font-semibold text-gray-700 dark:text-gray-200;
   }
-  .ui-input--error {
-    @apply border-red-300 focus:border-red-400 focus:ring-red-500/20;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-helper {
+    @apply text-xs text-gray-500 dark:text-gray-400;
   }
-  .ui-input--disabled {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-error-text {
+    @apply text-xs font-medium text-red-600 dark:text-red-400;
+  }
+
+  /* ---------- Field boxes ----------
+     One look for every control that should read as "an input": the native ones
+     (.ui-input), the composite ones that host their own inner input (.ui-field-box —
+     the colour picker), and the two vendor widgets. Listed together so a theme can
+     never style a select one way and the text box next to it another.
+     `.multiselect .multiselect__tags` is (0,2,0) on purpose: hosts import
+     vue-multiselect's own CSS AFTER this sheet, and its bare (0,1,0) white box won
+     on order — the select rendered as a plain outlined box in material. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-input,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-field-box,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .multiselect .multiselect__tags,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .dui-tel.vue-tel-input {
+    @apply rounded-xl border-2 border-gray-200/70 bg-white/70 transition-all duration-200
+      hover:border-gray-300
+      dark:border-gray-600/70 dark:bg-gray-800/70 dark:hover:border-gray-500;
+  }
+  /* `:focus-within`, not `:focus`: matches the native input itself AND the composite
+     boxes (tags, emoji) whose focus lives on a child. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-input:focus-within,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-field-box:focus-within,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .multiselect--active .multiselect__tags,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .dui-tel.vue-tel-input:focus-within {
+    @apply border-primary ring-4 ring-primary/20 outline-none dark:border-primary;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .input-field,
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-input {
+    @apply w-full px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-white;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-input--error {
+    @apply border-red-300 focus-within:border-red-400 focus-within:ring-red-500/20 dark:border-red-500/50;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-input--disabled {
     @apply bg-gray-100 cursor-not-allowed opacity-60 dark:bg-gray-700;
   }
 
-  /* ---------- Buttons ---------- */
-  .ui-btn {
-    @apply inline-flex items-center justify-center gap-2 font-semibold rounded-xl
-      transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
-      active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+  /* ---------- Buttons ----------
+     Sizing lives in the --sm/--md/--lg modifiers rather than in BaseButton's own
+     utilities, because a theme's buttons differ in SHAPE as well as colour (laravel's
+     are uppercase xs, material's are pills) and a utility in the component would
+     out-rank every theme. A bare `ui-btn` still carries no padding. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold rounded-xl
+      transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30
+      active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:shadow-none;
   }
-  .ui-btn--primary {
-    @apply text-white bg-gradient-to-r from-primary to-primary-light shadow-lg shadow-primary/40
-      hover:brightness-110 hover:shadow-xl hover:shadow-primary/50;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--sm { @apply px-3 py-1.5 text-xs; }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--md { @apply px-4 py-2 text-sm; }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--lg { @apply px-6 py-3 text-base; }
+  /* The gradient runs DEEP → brand, not brand → light. White label text on the light
+     shade was the low-contrast end of every primary button in 1.19 and earlier. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--primary {
+    @apply text-white bg-gradient-to-r from-primary-dark to-primary shadow-md shadow-primary/30
+      hover:shadow-lg hover:shadow-primary/40 hover:brightness-110;
   }
-  .ui-btn--secondary {
-    @apply bg-white/70 backdrop-blur text-gray-700 ring-1 ring-gray-200 hover:bg-white
-      dark:bg-white/10 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/20;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--secondary {
+    @apply bg-white/80 backdrop-blur text-gray-700 ring-1 ring-inset ring-gray-200 shadow-sm
+      hover:bg-white hover:text-gray-900 hover:ring-gray-300
+      dark:bg-white/10 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/15 dark:hover:text-white;
   }
-  .ui-btn--danger {
-    @apply text-white bg-gradient-to-r from-red-500 to-rose-500 shadow-lg shadow-red-500/40 hover:brightness-110;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--danger {
+    @apply text-white bg-gradient-to-r from-red-600 to-rose-500 shadow-md shadow-red-500/30 hover:brightness-110;
   }
-  .ui-btn--success {
-    @apply text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/40 hover:brightness-110;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-btn--success {
+    @apply text-white bg-gradient-to-r from-emerald-600 to-teal-500 shadow-md shadow-emerald-500/30 hover:brightness-110;
   }
 
   /* ---------- Badges ---------- */
-  .ui-badge {
-    @apply inline-flex items-center font-semibold rounded-full ;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge {
+    @apply inline-flex items-center font-semibold rounded-full;
   }
-  .ui-badge--primary {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--primary {
     @apply bg-primary/15 text-primary ring-primary/30;
   }
-  .ui-badge--secondary {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--secondary {
     @apply bg-gray-100 text-gray-700 ring-gray-200 dark:bg-white/10 dark:text-gray-200 dark:ring-white/10;
   }
-  .ui-badge--success {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--success {
     @apply bg-emerald-100 text-emerald-700 ring-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/40;
   }
-  .ui-badge--warning {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--warning {
     @apply bg-amber-100 text-amber-700 ring-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40;
   }
-  .ui-badge--danger {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--danger {
     @apply bg-red-100 text-red-700 ring-red-300 dark:bg-red-500/20 dark:text-red-300 dark:ring-red-500/40;
   }
-  .ui-badge--info {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-badge--info {
     @apply bg-sky-100 text-sky-700 ring-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:ring-sky-500/40;
   }
 
   /* ---------- Tables ---------- */
-  .ui-table-shell {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-table-shell {
     @apply rounded-2xl bg-white/80 backdrop-blur-xl border border-white/40 shadow-xl shadow-primary/10 overflow-hidden
       dark:bg-gray-900/70 dark:border-white/10;
   }
-  .table-header {
-    @apply bg-gradient-to-r from-primary/10 to-primary-light/10 px-6 py-3.5 text-xs font-bold text-primary uppercase tracking-wider
-      dark:from-primary/20 dark:to-primary-light/10 dark:text-primary-light;
+  /* ONE gradient across the whole header row. It used to sit on each `th`, so every
+     column restarted the gradient and the header read as a row of stripes. The
+     opaque base colour under it matters too: the header is sticky, and rows
+     scrolling beneath a translucent one showed straight through the labels. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-table-head {
+    @apply bg-white bg-gradient-to-r from-primary/[0.09] via-primary/[0.04] to-secondary/[0.09]
+      shadow-[inset_0_-1px_0_0] shadow-primary/15
+      dark:bg-gray-900 dark:from-primary/20 dark:via-primary/10 dark:to-secondary/15 dark:shadow-white/10;
   }
-  .table-cell {
-    @apply px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-200;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .table-header {
+    @apply px-5 py-3 text-start align-middle whitespace-nowrap text-[11px] font-bold uppercase tracking-wider
+      text-primary-dark dark:text-primary-light;
   }
-  .ui-table-row {
-    @apply transition-colors hover:bg-primary/10 dark:hover:bg-primary/15;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-table-body {
+    @apply divide-y divide-gray-100 dark:divide-white/10;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .table-cell {
+    @apply px-5 py-3.5 whitespace-nowrap text-sm text-gray-700 dark:text-gray-200;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-table-row {
+    @apply transition-colors hover:bg-primary/[0.06] dark:hover:bg-primary/15;
+  }
+
+  /* ---------- Pagination ---------- */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager {
+    @apply border-t border-gray-100 px-4 py-3 sm:px-5 dark:border-white/10;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-info {
+    @apply text-sm text-gray-500 dark:text-gray-400;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-info strong {
+    @apply font-semibold text-gray-900 dark:text-white;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-select {
+    @apply rounded-lg border border-gray-200 bg-white py-1.5 ps-2.5 pe-2 text-sm text-gray-700 transition-colors
+      focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20
+      dark:border-white/10 dark:bg-gray-800 dark:text-gray-100;
+  }
+  /* The gap is the theme's, not the markup's: laravel joins its buttons into one
+     segmented control, and a `gap-*` utility on the <nav> would out-rank that. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-nav { @apply gap-1; }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-btn {
+    @apply inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2.5 text-sm font-semibold text-gray-600
+      transition-all hover:bg-primary/10 hover:text-primary
+      focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30
+      disabled:pointer-events-none disabled:opacity-35
+      dark:text-gray-300 dark:hover:bg-primary/20 dark:hover:text-primary-light;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-btn--active {
+    @apply text-white bg-gradient-to-br from-primary-dark to-primary shadow-md shadow-primary/30
+      hover:text-white hover:bg-primary dark:text-white dark:hover:text-white;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-pager-gap {
+    @apply px-1 text-gray-400 select-none;
   }
 
   /* ---------- Form shell ---------- */
-  .ui-form-shell {
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-form-shell {
     /* overflow-visible so an open select dropdown renders OVER the card edge
        instead of being clipped (vue-multiselect lifts its active box to z-50). */
     @apply space-y-6 mx-2 mt-3 sm:mx-5 sm:mt-5 rounded-2xl bg-white/80 backdrop-blur-xl border border-white/40
       shadow-xl shadow-primary/10 overflow-visible
-      dark:bg-gray-900/70 dark:border-white/10 rounded-2xl;
+      dark:bg-gray-900/70 dark:border-white/10;
   }
-  .ui-form-title {
-    @apply px-6 py-4 text-lg font-bold text-white bg-gradient-to-r from-primary to-primary-light rounded-t-2xl;
+  /* A light header with a thin gradient accent along the top edge — NOT a filled
+     gradient bar. The filled bar was the loudest thing on every form page (a tall
+     pink slab above a few inputs), and it forced the primary button on it to be
+     inverted just to stay visible. Normal buttons now read normally here. */
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-form-title {
+    @apply relative overflow-hidden px-5 py-3 text-base font-bold text-gray-900 rounded-t-2xl
+      border-b border-gray-100 bg-gradient-to-r from-primary/[0.07] to-transparent
+      before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-primary-dark before:to-primary before:content-['']
+      dark:text-white dark:border-white/10 dark:from-primary/15;
+  }
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-form-actions {@apply border-t border-gray-100 dark:border-white/10 bg-white/95 backdrop-blur dark:bg-gray-900/95;
   }
 
   /* ---------- Page title ---------- */
-  .ui-page-title {
-    @apply text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent;
+  :where(html:not([data-dui-ui]), [data-dui-ui="vibrant"]) .ui-page-title {
+    @apply text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary-dark to-primary bg-clip-text text-transparent;
   }
 }

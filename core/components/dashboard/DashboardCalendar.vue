@@ -29,6 +29,7 @@ import type {
 import LucideIcon from "../base/LucideIcon.vue";
 import { colorAt } from "../../utils/chartGeometry";
 import { useDynamicUi } from "../../context";
+import { intlLocale } from "../../utils/formatDate";
 
 const props = defineProps<{ widget: DashboardCalendarWidget }>();
 
@@ -84,8 +85,8 @@ const allDays = computed(() =>
 		return {
 			date,
 			dow: d.getDay(),
-			dayLabel: d.toLocaleDateString(config.locale || undefined, { weekday: "short" }),
-			dateLabel: d.toLocaleDateString(config.locale || undefined, {
+			dayLabel: d.toLocaleDateString(intlLocale(config.locale), { weekday: "short" }),
+			dateLabel: d.toLocaleDateString(intlLocale(config.locale), {
 				day: "numeric",
 				month: "short",
 			}),

@@ -324,7 +324,7 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
     class="relative">
     <label
       v-if="label"
-      class="mb-1.5 block text-start text-sm font-medium text-gray-700 dark:text-gray-200">
+      class="ui-label mb-1.5 text-start">
       {{ label }}
       <span
         v-if="required"
@@ -405,12 +405,12 @@ onBeforeUnmount(() => document.removeEventListener("click", onDocClick));
 
     <p
       v-if="helper && !error"
-      class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+      class="ui-helper mt-1.5">
       {{ helper }}
     </p>
     <p
       v-if="error"
-      class="mt-1.5 text-xs text-red-500">
+      class="ui-error-text mt-1.5">
       {{ error }}
     </p>
   </div>

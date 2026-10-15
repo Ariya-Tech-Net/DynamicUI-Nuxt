@@ -2,16 +2,16 @@
 import { computed, nextTick, ref } from "vue";
 import { ImageIcon, LoaderCircleIcon, UploadCloudIcon } from "lucide-vue-next";
 import BaseBadge from "./BaseBadge.vue";
+import CellActions from "./CellActions.vue";
 import ImageLightbox from "./ImageLightbox.vue";
-import LucideIcon from "./LucideIcon.vue";
 import StarRating from "./StarRating.vue";
 import OnlineStatusDot from "./OnlineStatusDot.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import type { SelectInputOption } from "../../types/IDynamicForm";
 import { useDynamicUi } from "../../context";
 import { useFormDataConverter } from "../../composables/useFormDataConverter";
-import { actionClasses } from "../../utils/actionClasses";
 import { iconImageSrc } from "../../utils/iconSource";
+import { formatDateFull, formatNumber, formatRelative, isZeroValue, parseDate } from "../../utils/formatDate";
 import {
 	badgeStyle,
 	brParts,
@@ -45,7 +45,21 @@ const props = defineProps<{
 
 const emits = defineEmits(["dynamicEmit"]);
 
-const { tr: t, navigate, formatDate, http, notify } = useDynamicUi();
+const { tr: t, navigate, formatDate, http, notify, config } = useDynamicUi();
+
+// --- dates & numbers ----------------------------------------------------------
+//
+// A date reads as "3 days ago" while it is recent and as the host's formatted date
+// after that, with the full stamp on hover — the relative form answers "how fresh is
+// this?", which is usually why a list shows a date at all. A number is tabular (digits
+// line up down the column), grouped for the locale, and a ZERO is muted: a column of
+// mostly-zero order counts otherwise reads as a column of equally important values.
+const locale = () => config?.locale;
+const dateIso = () => parseDate(value())?.toISOString();
+const dateTitle = () => formatDateFull(value(), locale());
+const dateText = () => formatRelative(value(), locale()) ?? formatDate(value());
+const numberText = () => formatNumber(value(), locale());
+const isZero = () => isZeroValue(value());
 
 // --- toggle (display_type "toggle") -------------------------------------------
 //
@@ -588,6 +602,18 @@ const handleActionClick = (action: ColumnAction) => {
 	navigate(toInternalPath(action.link));
 };
 
+// A CellActions control was used. A labelled action that navigates is a real <a>,
+// so a new-tab intent (middle/ctrl/⌘-click) is left to the browser exactly as for a
+// link cell; everything else is the SPA path.
+const onActionRun = (action: ColumnAction, event: MouseEvent) => {
+	const anchor = (event.currentTarget as Element | null)?.tagName === "A";
+	if (anchor && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+		return;
+	}
+	event.preventDefault();
+	handleActionClick(action);
+};
+
 // Links render as a real <a href> (crawlable, and middle-/ctrl-click still opens a
 // new tab) but a plain left-click goes to the injected `navigate` service for an
 // SPA transition. <NuxtLink> would tie core/ to Nuxt.
@@ -639,7 +665,11 @@ const href = () => {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <!-- Numbers sit at the END of their column (right in LTR, left in RTL), where
+       digits line up by place value. -->
+  <div
+    class="flex items-center gap-2"
+    :class="column.display_type == 'number' ? 'justify-end' : ''">
     <!-- Inline editor (§3.5). The control is picked from `column.type` — the very
          field the filter modal already builds its control from — so an editable
          `select` gets a dropdown of its own allowed_values and a date gets a date
@@ -753,22 +783,12 @@ const href = () => {
         :labels="column.status_labels"
         :show-label="false" />
 
-      <section
+      <!-- Labelled actions render as links, icon-only ones as row buttons with a
+           tooltip and an overflow menu — see CellActions. -->
+      <CellActions
         v-if="column.has_action"
-        class="flex items-center gap-2">
-        <span
-          v-for="(action, index) in getActions(entity[column.display_key])"
-          :key="index"
-          class="flex cursor-pointer items-center gap-2 font-bold"
-          :class="actionClasses(action)"
-          @click="() => handleActionClick(action)">
-          <span v-if="action.label">{{ action.label }}</span>
-          <LucideIcon
-            v-if="action.iconName"
-            :name="action.iconName"
-            :icon-classes="actionClasses(action).join(' ')" />
-        </span>
-      </section>
+        :actions="getActions(entity[column.display_key])"
+        @run="onActionRun" />
 
       <!-- toggle — the same boolean, as a switch you can actually flip -->
       <section v-else-if="column.display_type == 'toggle'">
@@ -862,7 +882,21 @@ const href = () => {
         :title="canEdit ? t('ui.click_to_edit', 'Click to edit') : undefined"
         @click="canEdit && startEdit()">
         <section v-if="column.display_type == 'date'">
-          <p>{{ formatDate(value()) }}</p>
+          <time
+            v-if="dateIso()"
+            :datetime="dateIso()"
+            :title="dateTitle()"
+            class="whitespace-nowrap">{{ dateText() }}</time>
+          <p v-else>
+            {{ formatDate(value()) }}
+          </p>
+        </section>
+
+        <section
+          v-else-if="column.display_type == 'number'"
+          class="tabular-nums"
+          :class="isZero() ? 'text-gray-400 dark:text-gray-500' : ''">
+          <p>{{ numberText() }}</p>
         </section>
 
         <section

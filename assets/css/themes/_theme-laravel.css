@@ -1,0 +1,160 @@
+/* =============================================================================
+   UI THEME · laravel
+   The Breeze / Jetstream look: white `shadow-sm sm:rounded-lg` panels, gray-300
+   inputs with a 1px ring on focus, small UPPERCASE tracking-widest buttons, and the
+   classic gray-50 table header. Painted in the brand's `primary` where Breeze uses
+   indigo/gray-800, so a branded tenant keeps its colours.
+   Scoped under `:where([data-dui-ui="laravel"])` — see main.css for the contract.
+   ========================================================================== */
+@layer components {
+  /* ---------- Surfaces ---------- */
+  :where([data-dui-ui="laravel"]) .card {
+    @apply p-6 bg-white shadow-sm sm:rounded-lg dark:bg-gray-800;
+  }
+  :where([data-dui-ui="laravel"]) .dashboard-card {
+    @apply bg-white shadow-sm sm:rounded-lg dark:bg-gray-800;
+  }
+  :where([data-dui-ui="laravel"]) .dashboard-container {
+    @apply pt-0 mt-0 bg-white shadow-sm sm:rounded-b-lg divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700;
+  }
+
+  /* ---------- Field labels (InputLabel / InputError) ---------- */
+  :where([data-dui-ui="laravel"]) .ui-label {
+    @apply block text-sm font-medium text-gray-700 dark:text-gray-300;
+  }
+  :where([data-dui-ui="laravel"]) .ui-helper { @apply text-sm text-gray-600 dark:text-gray-400; }
+  :where([data-dui-ui="laravel"]) .ui-error-text { @apply text-sm text-red-600 dark:text-red-400; }
+
+  /* ---------- Field boxes (TextInput) ---------- */
+  :where([data-dui-ui="laravel"]) .ui-input,
+  :where([data-dui-ui="laravel"]) .ui-field-box,
+  :where([data-dui-ui="laravel"]) .multiselect .multiselect__tags,
+  :where([data-dui-ui="laravel"]) .dui-tel.vue-tel-input {
+    @apply rounded-md border border-gray-300 bg-white shadow-sm transition
+      dark:border-gray-700 dark:bg-gray-900;
+  }
+  :where([data-dui-ui="laravel"]) .ui-input:focus-within,
+  :where([data-dui-ui="laravel"]) .ui-field-box:focus-within,
+  :where([data-dui-ui="laravel"]) .multiselect--active .multiselect__tags,
+  :where([data-dui-ui="laravel"]) .dui-tel.vue-tel-input:focus-within {
+    @apply border-primary ring-1 ring-primary outline-none dark:border-primary;
+  }
+  :where([data-dui-ui="laravel"]) .input-field,
+  :where([data-dui-ui="laravel"]) .ui-input {
+    @apply w-full px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none dark:text-gray-300;
+  }
+  :where([data-dui-ui="laravel"]) .ui-input--error {
+    @apply border-red-500 focus-within:border-red-500 focus-within:ring-red-500;
+  }
+  :where([data-dui-ui="laravel"]) .ui-input--disabled {
+    @apply bg-gray-100 cursor-not-allowed opacity-75 dark:bg-gray-800;
+  }
+
+  /* ---------- Buttons (PrimaryButton / SecondaryButton / DangerButton) ---------- */
+  :where([data-dui-ui="laravel"]) .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent
+      font-semibold uppercase tracking-widest transition ease-in-out duration-150
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
+      dark:focus-visible:ring-offset-gray-800
+      disabled:cursor-not-allowed disabled:opacity-25;
+  }
+  :where([data-dui-ui="laravel"]) .ui-btn--sm { @apply px-3 py-1.5 text-[10px]; }
+  :where([data-dui-ui="laravel"]) .ui-btn--md { @apply px-4 py-2 text-xs; }
+  :where([data-dui-ui="laravel"]) .ui-btn--lg { @apply px-6 py-3 text-sm; }
+  :where([data-dui-ui="laravel"]) .ui-btn--primary {
+    @apply bg-primary text-white hover:brightness-110 active:brightness-90;
+  }
+  :where([data-dui-ui="laravel"]) .ui-btn--secondary {
+    @apply bg-white border-gray-300 text-gray-700 shadow-sm hover:bg-gray-50
+      dark:bg-gray-800 dark:border-gray-500 dark:text-gray-300 dark:hover:bg-gray-700;
+  }
+  :where([data-dui-ui="laravel"]) .ui-btn--danger {
+    @apply bg-red-600 text-white hover:bg-red-500 active:bg-red-700;
+  }
+  :where([data-dui-ui="laravel"]) .ui-btn--success {
+    @apply bg-emerald-600 text-white hover:bg-emerald-500 active:bg-emerald-700;
+  }
+
+  /* ---------- Badges ---------- */
+  :where([data-dui-ui="laravel"]) .ui-badge { @apply inline-flex items-center rounded-md font-medium ring-1 ring-inset; }
+  :where([data-dui-ui="laravel"]) .ui-badge--primary { @apply bg-primary/10 text-primary ring-primary/20; }
+  :where([data-dui-ui="laravel"]) .ui-badge--secondary {
+    @apply bg-gray-50 text-gray-600 ring-gray-500/10 dark:bg-gray-400/10 dark:text-gray-400 dark:ring-gray-400/20;
+  }
+  :where([data-dui-ui="laravel"]) .ui-badge--success {
+    @apply bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-500/10 dark:text-green-400 dark:ring-green-500/20;
+  }
+  :where([data-dui-ui="laravel"]) .ui-badge--warning {
+    @apply bg-yellow-50 text-yellow-800 ring-yellow-600/20 dark:bg-yellow-400/10 dark:text-yellow-500 dark:ring-yellow-400/20;
+  }
+  :where([data-dui-ui="laravel"]) .ui-badge--danger {
+    @apply bg-red-50 text-red-700 ring-red-600/10 dark:bg-red-400/10 dark:text-red-400 dark:ring-red-400/20;
+  }
+  :where([data-dui-ui="laravel"]) .ui-badge--info {
+    @apply bg-blue-50 text-blue-700 ring-blue-700/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/30;
+  }
+
+  /* ---------- Tables ---------- */
+  :where([data-dui-ui="laravel"]) .ui-table-shell {
+    @apply bg-white shadow-sm sm:rounded-lg overflow-hidden dark:bg-gray-800;
+  }
+  :where([data-dui-ui="laravel"]) .ui-table-head {
+    @apply bg-gray-50 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:bg-gray-700 dark:shadow-gray-600;
+  }
+  :where([data-dui-ui="laravel"]) .table-header {
+    @apply px-6 py-3 text-start align-middle whitespace-nowrap text-xs font-medium uppercase tracking-wider
+      text-gray-500 dark:text-gray-300;
+  }
+  :where([data-dui-ui="laravel"]) .ui-table-body { @apply divide-y divide-gray-200 dark:divide-gray-700; }
+  :where([data-dui-ui="laravel"]) .table-cell {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200;
+  }
+  :where([data-dui-ui="laravel"]) .ui-table-row { @apply transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50; }
+
+  /* ---------- Pagination: Laravel's own tailwind paginator ----------
+     One joined segmented control: buttons share borders (`-ms-px`) and only the two
+     ends are rounded. */
+  :where([data-dui-ui="laravel"]) .ui-pager { @apply border-t border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-700; }
+  :where([data-dui-ui="laravel"]) .ui-pager-info { @apply text-sm leading-5 text-gray-700 dark:text-gray-400; }
+  :where([data-dui-ui="laravel"]) .ui-pager-info strong { @apply font-medium text-gray-700 dark:text-gray-300; }
+  :where([data-dui-ui="laravel"]) .ui-pager-select {
+    @apply rounded-md border border-gray-300 bg-white py-1.5 ps-2.5 pe-2 text-sm text-gray-700 shadow-sm
+      focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary
+      dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300;
+  }
+  /* `rounded-none` on the buttons below matters: Chromium paints its own rounded
+     corners on a <button>, which turned the segmented control back into a row of
+     separate pills. */
+  :where([data-dui-ui="laravel"]) .ui-pager-nav { @apply gap-0 rounded-md shadow-sm; }
+  :where([data-dui-ui="laravel"]) .ui-pager-btn,
+  :where([data-dui-ui="laravel"]) .ui-pager-gap {
+    @apply relative -ms-px inline-flex h-9 min-w-9 items-center justify-center rounded-none border border-gray-300 bg-white px-3
+      text-sm font-medium leading-5 text-gray-700 first:ms-0 first:rounded-s-md last:rounded-e-md
+      dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300;
+  }
+  :where([data-dui-ui="laravel"]) .ui-pager-btn {
+    @apply transition ease-in-out duration-150 hover:text-gray-500 focus:z-10 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary
+      disabled:pointer-events-none disabled:text-gray-300
+      dark:hover:text-gray-100 dark:disabled:text-gray-600;
+  }
+  :where([data-dui-ui="laravel"]) .ui-pager-btn--active {
+    @apply z-10 bg-primary/10 font-semibold text-primary hover:text-primary dark:bg-primary/20 dark:text-primary-light;
+  }
+  :where([data-dui-ui="laravel"]) .ui-pager-gap { @apply cursor-default select-none text-gray-500; }
+
+  /* ---------- Form shell ---------- */
+  :where([data-dui-ui="laravel"]) .ui-form-shell {
+    /* overflow-visible so an open select dropdown renders OVER the card edge. */
+    @apply space-y-6 mx-2 mt-3 sm:mx-5 sm:mt-5 bg-white shadow-sm sm:rounded-lg overflow-visible dark:bg-gray-800;
+  }
+  :where([data-dui-ui="laravel"]) .ui-form-title {
+    @apply px-6 py-4 text-lg font-medium text-gray-900 border-b border-gray-200 sm:rounded-t-lg
+      dark:text-gray-100 dark:border-gray-700;
+  }
+  :where([data-dui-ui="laravel"]) .ui-form-actions { @apply border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800; }
+
+  /* ---------- Page title (the Breeze header slot) ---------- */
+  :where([data-dui-ui="laravel"]) .ui-page-title {
+    @apply text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200;
+  }
+}

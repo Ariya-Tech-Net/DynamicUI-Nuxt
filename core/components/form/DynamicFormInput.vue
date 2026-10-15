@@ -4,6 +4,7 @@ import { useDynamicUi } from '../../context'
 import type { IDynamicFormInput, SelectInputOption } from '../../types/IDynamicForm'
 import BaseInput from './BaseInput.vue'
 import BaseSelect from './BaseSelect.vue'
+import BaseChoiceCards from './BaseChoiceCards.vue'
 import BaseImageInput from './BaseImageInput.vue'
 import BaseFileInput from './BaseFileInput.vue'
 import BaseToggle from './BaseToggle.vue'
@@ -62,6 +63,17 @@ const handleInput = (value: any) => {
  * slot behaves exactly as before. Registering is what lets a portal delete the
  * page file whose only job was that forwarding.
  */
+// A select drawn as cards (§2.2) — only a SINGLE choice from STATIC options: a
+// searched or cascading select has nothing to lay out until the user acts, and a
+// multiple one is a different control. Anything else ignores `display`.
+const asCards = computed(() =>
+	props.input.type === 'select'
+	&& (props.input.display === 'cards' || props.input.display === 'ui-theme')
+	&& !props.input.multiple
+	&& !props.input.allowedValues?.search_url
+	&& !props.input.allowedValues?.depends_on?.length,
+)
+
 const registeredCustom = computed(() =>
 	props.input?.type === 'custom' ? customComponent(props.input?.component) : null,
 )
@@ -133,6 +145,21 @@ const colSpanClasses = computed(() => {
       :readonly="input.readonly"
       :error="error"
       :helper="input.helper"
+      @update:model-value="handleInput" />
+    <!-- Cards (§2.2): only a single choice from options already in hand — a searched
+         or cascading select has nothing to lay out until the user types. -->
+    <BaseChoiceCards
+      v-else-if="asCards"
+      :model-value="localValue"
+      :display="input.display === 'ui-theme' ? 'ui-theme' : 'cards'"
+      :options="selectOptions"
+      :label="input.label"
+      :required="input.required"
+      :disabled="input.disabled"
+      :readonly="input.readonly"
+      :error="error"
+      :helper="input.helper"
+      :locale="locale"
       @update:model-value="handleInput" />
     <BaseSelect
       v-else-if="input.type === 'select' || input.type === 'multi-select'"
@@ -318,6 +345,8 @@ const colSpanClasses = computed(() => {
       :label="input.label"
       :error="error"
       :helper="input.helper"
+      :prefix="input.prefix"
+      :suffix="input.suffix"
       @update:model-value="handleInput" />
   </div>
 </template>

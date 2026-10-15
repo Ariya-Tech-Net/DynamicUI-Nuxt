@@ -103,6 +103,7 @@ function onDeleted() {
       :total-items="localTableData.totalItems"
       :current-page="localTableData.filters.current_page"
       :items-per-page="localTableData.filters.per_page"
+      :show-all-limit="tableColumns?.showAllLimit ?? null"
       @update:current-page="(p) => (localTableData.filters.current_page = p)"
       @update:items-per-page="(n) => (localTableData.filters.per_page = n)" />
 

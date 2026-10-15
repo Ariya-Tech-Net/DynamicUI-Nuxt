@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useNuxtApp, useRuntimeConfig, useState } from "#app";
-import { platformIcon, platformFavicon, platformThemeColor } from "@ariyatech/dynamic-ui";
-import type { DynamicPlatform, DynamicTheme } from "@ariyatech/dynamic-ui";
+import { platformIcon, platformFavicon, platformThemeColor, uiThemeName } from "@ariyatech/dynamic-ui";
+import type { DynamicPlatform, DynamicTheme, UiThemeName } from "@ariyatech/dynamic-ui";
 import { useDark } from "./useDark";
 
 /**
@@ -36,6 +36,11 @@ export interface UsePlatform {
 	theme: ComputedRef<DynamicTheme | null>;
 	/** The brand colour for the current mode, as a hex — for a non-CSS sink. */
 	themeColor: ComputedRef<string | null>;
+	/**
+	 * The component look in effect (§11.11) — always a known name, the default when
+	 * the server sent none. Read-only: the plugin already writes it onto `<html>`.
+	 */
+	uiTheme: ComputedRef<UiThemeName>;
 	/**
 	 * Re-request the platform endpoint and repaint.
 	 *
@@ -86,5 +91,6 @@ export const usePlatform = (): UsePlatform => {
 		favicon: computed(() => platformFavicon(platform.value, isDark.value)),
 		theme: computed(() => platform.value?.theme ?? null),
 		themeColor: computed(() => platformThemeColor(platform.value?.theme, isDark.value)),
+		uiTheme: computed(() => uiThemeName(platform.value?.uiTheme)),
 	};
 };

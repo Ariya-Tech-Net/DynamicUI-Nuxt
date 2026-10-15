@@ -165,16 +165,16 @@ function togglePicker() {
 <template>
   <div class="w-full">
     <label v-if="label"
-           class="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+           class="ui-label mb-1.5">
       {{ label }}
       <span v-if="required"
-            class="text-red-500 ml-1">*</span>
+            class="text-red-500 ms-1">*</span>
     </label>
 
     <section class="relative">
       <!-- main control -->
       <div
-        class="flex items-center gap-3 w-full rounded-xl border-2 border-gray-200/70 dark:border-gray-600/70 bg-white/70 dark:bg-gray-800/70 backdrop-blur px-1 transition-all duration-200 hover:border-gray-300 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20"
+        class="ui-field-box flex w-full items-center gap-3 px-1"
         aria-haspopup="dialog"
         @click="togglePicker">
         <span
@@ -261,11 +261,11 @@ function togglePicker() {
           </div>
 
           <p v-if="error"
-             class="mt-3 text-sm text-red-600">
+             class="ui-error-text mt-3">
             {{ error }}
           </p>
           <p v-else-if="helper"
-             class="mt-3 text-sm text-gray-500">
+             class="ui-helper mt-3">
             {{ helper }}
           </p>
         </div>

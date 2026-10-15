@@ -148,7 +148,7 @@ const toggleSort = (col: ShowColumn) => {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900/40">
+  <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
     <header
       v-if="section.title || section.actions?.length"
       class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5 dark:border-white/10">

@@ -1,8 +1,8 @@
 @import "vue-tel-input/vue-tel-input.css";
 
 /* =============================================================================
-   vue-tel-input — themed to match .ui-input (rounded-xl, primary focus ring, dark
-   mode, RTL).
+   vue-tel-input — the STRUCTURE (stacking, dropdown, RTL). The control box's look
+   comes from the active UI theme, in the same selector group as its `.ui-input`.
 
    Scoped under `.dui-tel` (the class BasePhoneInput puts on the control) rather
    than overriding `.vti__*` bare. The vendor sheet is @imported right above, and a
@@ -22,16 +22,14 @@
  * `position: relative` + a z-index raised on focus-within lifts the control — and the
  * dropdown with it — above the fields that follow it in the grid. */
 .dui-tel.vue-tel-input {
-  @apply relative z-0 rounded-xl border-2 border-gray-200/70 bg-white transition-all duration-200
-    dark:border-gray-600/70 dark:bg-gray-800;
-  box-shadow: none;
+  @apply relative z-0;
 }
 
-/* Focus ring on the WRAPPER, not the inner input — the country dropdown and the
+/* The theme rings the WRAPPER, not the inner input — the country dropdown and the
    number field are two elements inside one visual control, and ringing only the
    input makes the flag look detached from the box it belongs to. */
 .dui-tel.vue-tel-input:focus-within {
-  @apply z-40 border-primary ring-4 ring-primary/20;
+  @apply z-40;
 }
 
 /* Clicking the flag opens the list without necessarily focusing the wrapper in every
@@ -41,7 +39,7 @@
 }
 
 .dui-tel .vti__input {
-  @apply rounded-xl bg-transparent py-2.5 text-sm text-gray-900 outline-none dark:text-gray-100;
+  @apply rounded-[inherit] bg-transparent py-2.5 text-sm text-gray-900 outline-none dark:text-gray-100;
 }
 
 .dui-tel .vti__input::placeholder {
@@ -49,7 +47,7 @@
 }
 
 .dui-tel .vti__dropdown {
-  @apply rounded-s-xl py-1;
+  @apply py-1;
 }
 
 .dui-tel .vti__dropdown:hover,
@@ -82,16 +80,18 @@
     dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100;
 }
 
-.dui-tel--error.vue-tel-input {
+/* Three classes, (0,3,0): out-ranks the theme's (0,2,0) box rule, which is
+   imported AFTER this file and would otherwise win on order. */
+.dui-tel.dui-tel--error.vue-tel-input {
   @apply border-red-500;
 }
 
-.dui-tel--error.vue-tel-input:focus-within {
+.dui-tel.dui-tel--error.vue-tel-input:focus-within {
   @apply border-red-500 ring-red-500/20;
 }
 
-.dui-tel--disabled.vue-tel-input {
-  @apply cursor-not-allowed bg-gray-100 opacity-60 dark:bg-gray-700;
+.dui-tel.dui-tel--disabled.vue-tel-input {
+  @apply cursor-not-allowed opacity-60;
 }
 
 /* RTL: the number itself always reads left-to-right, even on an Arabic page — a

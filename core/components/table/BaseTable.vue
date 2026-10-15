@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import BasePaginator from "./BasePaginator.vue";
-import {ArrowDownNarrowWideIcon, ArrowDownUpIcon, ArrowUpNarrowWideIcon, DownloadIcon, InboxIcon, LoaderIcon} from "lucide-vue-next";
+import {ArrowDownNarrowWideIcon, ArrowDownUpIcon, ArrowUpNarrowWideIcon, DownloadIcon, InboxIcon} from "lucide-vue-next";
 import type {ITableColumns} from "../../types/SearchableTable";
 import TableFilterModal from './TableFilterModal.vue'
 import {useTableData, type TableData} from '../../composables/useTableData'
 import {useTableExport} from '../../composables/useTableExport'
+import {useTableDensity} from '../../composables/useTableDensity'
 import { useDynamicUi } from '../../context'
 import DynamicTableRow from './DynamicTableRow.vue'
 import DynamicDeleteModal from './DynamicDeleteModal.vue'
@@ -65,6 +66,36 @@ const handleEmits = (event:ColumnAction) =>{
 	emits('dynamicEmit',event)
 }
 
+// Loading, two ways (§3, BaseTable):
+//   - nothing on screen yet  → skeleton rows shaped like the columns;
+//   - rows already on screen → they stay, dimmed, under a thin progress bar.
+// It used to add a "Loading…" row ABOVE the old rows, which pushed the whole table
+// down mid-click and then snapped it back — the row you aimed at moved.
+const { density } = useTableDensity()
+const hasRows = computed(() => Object.keys(props.tableContent ?? {}).length > 0)
+const SKELETON_ROWS = 6
+// Varied bar widths, so the skeleton reads as text rather than a grid of bricks.
+const skeletonWidth = (row: number, col: number) => `${45 + ((row * 7 + col * 13) % 45)}%`
+
+// Header sort cycle: unsorted → desc → asc → desc … The whole label is the button
+// now; the click used to sit on the 16px ICON alone, so a click on the column name —
+// what everyone actually aims at — did nothing.
+function toggleSort(column: TableColumn)
+{
+	const filters = localTableData.value.filters
+	const active = filters.sort_column == column.search_key
+	filters.sort_column = column.search_key
+	filters.sort_direction = active && filters.sort_direction == 'desc' ? 'asc' : 'desc'
+}
+
+/** `aria-sort` for a header, so a screen reader announces the current order. */
+function ariaSort(column: TableColumn): 'ascending' | 'descending' | undefined
+{
+	const filters = localTableData.value.filters
+	if (!column.sortable || filters.sort_column != column.search_key) return undefined
+	return filters.sort_direction == 'asc' ? 'ascending' : 'descending'
+}
+
 // Refresh the table after a successful delete. Every host store refetches on a
 // deep `watch(() => tableData, …)`, so nudging a nested filter (a fresh
 // tableFilters reference) re-runs the current query without touching any page.
@@ -78,86 +109,113 @@ function onDeleted()
 </script>
 
 <template>
-  <div class="ui-table-shell overflow-x-auto">
-    <div class="rounded">
-      <div class="max-h-[90vh] overflow-y-auto">
-        <table class="min-w-full divide-y divide-gray-100 dark:divide-white/10">
-          <thead class="sticky top-0 z-10 bg-gray-50/95 backdrop-blur supports-[backdrop-filter]:bg-gray-50/80 dark:bg-gray-800/95 dark:supports-[backdrop-filter]:bg-gray-800/80">
-            <tr>
-              <th
-                v-for="column in tableColumns?.getHeaderColumns() ?? []"
-                :key="`col-${column.search_key}`"
-                colspan="1"
-                class="table-header">
-                <div class="flex items-center gap-1.5">
-                  <p>{{ column.display_name }}</p>
-                  <button
-                    v-if="column.sortable"
-                    type="button"
-                    class="inline-flex items-center justify-center rounded p-0.5 text-primary/60 transition-colors hover:bg-primary/10 hover:text-primary">
-                    <arrow-down-narrow-wide-icon
-                      v-if="localTableData.filters.sort_column == column.search_key && localTableData.filters.sort_direction == 'desc'"
-                      class="h-4 w-4 text-primary"
-                      @click="localTableData.filters.sort_column = column.search_key;localTableData.filters.sort_direction = 'asc';" />
-                    <arrow-up-narrow-wide-icon
-                      v-else-if="localTableData.filters.sort_column == column.search_key && localTableData.filters.sort_direction == 'asc'"
-                      class="h-4 w-4 text-primary"
-                      @click="localTableData.filters.sort_column = column.search_key;localTableData.filters.sort_direction = 'desc';" />
-                    <arrow-down-up-icon
-                      v-else
-                      class="h-4 w-4"
-                      @click="localTableData.filters.sort_column = column.search_key;localTableData.filters.sort_direction = 'desc';" />
-                  </button>
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <!-- Table Body -->
-          <tbody
-            class="divide-y divide-gray-100 dark:divide-white/10">
-            <tr v-if="loading">
-              <td
-                class="px-6 py-12"
-                :colspan="tableColumns?.getHeaderColumns().length">
-                <div class="flex flex-col items-center justify-center gap-3 text-gray-400">
-                  <LoaderIcon class="h-9 w-9 animate-spin text-primary" />
-                  <span class="text-sm">{{ t("ui.loading", "Loading…") }}</span>
-                </div>
-              </td>
-            </tr>
+  <!-- The shell clips; the INNER box scrolls, on both axes. The paginator sits
+       outside it on purpose: it used to live inside the horizontal scroller, so on a
+       wide table it slid off-screen with the columns and the page controls were
+       only reachable by scrolling the table sideways. -->
+  <div
+    class="ui-table-shell relative"
+    :class="density === 'compact' ? 'ui-table--compact' : ''">
+    <!-- Re-load indicator: a thin bar along the top edge, over the dimmed rows. -->
+    <div
+      v-if="loading && hasRows"
+      class="dui-table-progress"
+      role="progressbar"
+      :aria-label="t('ui.loading', 'Loading…')" />
+    <div class="max-h-[90vh] overflow-auto">
+      <!-- `ui-table--stack`: below md each row becomes a card (main.css), so a phone
+           gets readable records instead of a table it has to scroll sideways. -->
+      <table
+        class="ui-table--stack min-w-full"
+        :aria-busy="loading ? 'true' : undefined">
+        <!-- One themed header ROW (`ui-table-head`), not a background per `th` — a
+             gradient per cell restarted at every column and the header read as
+             stripes. Sticky, so it needs an opaque surface: the themes give it one. -->
+        <thead class="ui-table-head sticky top-0 z-10">
+          <tr>
+            <th
+              v-for="column in tableColumns?.getHeaderColumns() ?? []"
+              :key="`col-${column.search_key}`"
+              colspan="1"
+              scope="col"
+              :aria-sort="ariaSort(column)"
+              class="table-header"
+              :class="column.display_type === 'number' ? 'text-end' : ''">
+              <button
+                v-if="column.sortable"
+                type="button"
+                class="group -mx-1 inline-flex items-center gap-1.5 rounded px-1 transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:text-primary-light"
+                :class="localTableData.filters.sort_column == column.search_key ? 'text-primary dark:text-primary-light' : ''"
+                @click="toggleSort(column)">
+                <span>{{ column.display_name }}</span>
+                <arrow-down-narrow-wide-icon
+                  v-if="localTableData.filters.sort_column == column.search_key && localTableData.filters.sort_direction == 'desc'"
+                  class="h-3.5 w-3.5 shrink-0" />
+                <arrow-up-narrow-wide-icon
+                  v-else-if="localTableData.filters.sort_column == column.search_key && localTableData.filters.sort_direction == 'asc'"
+                  class="h-3.5 w-3.5 shrink-0" />
+                <arrow-down-up-icon
+                  v-else
+                  class="h-3.5 w-3.5 shrink-0 opacity-40 transition-opacity group-hover:opacity-90" />
+              </button>
+              <span v-else>{{ column.display_name }}</span>
+            </th>
+          </tr>
+        </thead>
+        <!-- Table Body -->
+        <tbody
+          class="ui-table-body transition-opacity duration-200"
+          :class="loading && hasRows ? 'pointer-events-none opacity-50' : ''">
+          <template v-if="loading && !hasRows">
             <tr
-              v-else-if="!tableData?.totalItems"
-              class="text-center">
+              v-for="r in SKELETON_ROWS"
+              :key="`sk${r}`"
+              aria-hidden="true">
               <td
-                class="px-6 py-12"
-                :colspan="tableColumns?.getHeaderColumns().length">
-                <div class="flex flex-col items-center justify-center gap-2 text-gray-400 dark:text-gray-500">
-                  <InboxIcon class="h-10 w-10 opacity-60" />
-                  <span class="text-sm">{{ emptyMessage ?? t("ui.no_data", "No data available") }}</span>
-                </div>
+                v-for="(column, c) in tableColumns?.getHeaderColumns() ?? []"
+                :key="`sk${r}-${column.search_key}`"
+                class="table-cell">
+                <div
+                  class="h-3 animate-pulse rounded-full bg-gray-200/80 dark:bg-white/10"
+                  :style="{ width: skeletonWidth(r, c) }" />
               </td>
             </tr>
-            <template v-if="tableContent">
-              <DynamicTableRow
-                v-for="entity in tableContent"
-                :key="entity.id"
-                :entity="entity"
-                :table-columns="tableColumns.getHeaderColumns()"
-                :edit-url="tableColumns?.editable ? tableColumns?.editableUrl : null"
-                @dynamic-emit="handleEmits" />
-            </template>
-            <slot
-              v-else
-              name="rows" />
-          </tbody>
-        </table>
-      </div>
+          </template>
+          <tr
+            v-else-if="!loading && !tableData?.totalItems"
+            class="text-center">
+            <td
+              class="px-6 py-12"
+              :colspan="tableColumns?.getHeaderColumns().length">
+              <div class="flex flex-col items-center justify-center gap-2 text-gray-400 dark:text-gray-500">
+                <InboxIcon class="h-10 w-10 opacity-60" />
+                <span class="text-sm">{{ emptyMessage ?? t("ui.no_data", "No data available") }}</span>
+              </div>
+            </td>
+          </tr>
+          <template v-if="tableContent">
+            <DynamicTableRow
+              v-for="entity in tableContent"
+              :key="entity.id"
+              :entity="entity"
+              :table-columns="tableColumns.getHeaderColumns()"
+              :edit-url="tableColumns?.editable ? tableColumns?.editableUrl : null"
+              @dynamic-emit="handleEmits" />
+          </template>
+          <slot
+            v-else
+            name="rows" />
+        </tbody>
+      </table>
     </div>
 
     <BasePaginator
       :total-items="localTableData.totalItems"
       :current-page="localTableData.filters.current_page"
       :items-per-page="localTableData.filters.per_page"
+      :show-all-limit="tableColumns?.showAllLimit ?? null"
+      :pending="loading && !hasRows"
+      show-density
       @update:current-page="(p) => localTableData.filters.current_page = p"
       @update:items-per-page="(n) => (localTableData.filters.per_page = n)" />
 

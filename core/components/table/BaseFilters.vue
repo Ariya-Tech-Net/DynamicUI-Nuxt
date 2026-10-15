@@ -41,7 +41,7 @@ const clearFilters = () => {
         v-for="field in fields"
         :key="field.key"
       >
-        <label class="block text-sm font-medium text-gray-700 mb-2">
+        <label class="ui-label mb-2">
           {{ field.label }}
         </label>
         <input
