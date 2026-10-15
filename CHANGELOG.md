@@ -125,6 +125,9 @@ v1.20.0. Contract: NUXT_INTEGRATION.md §2.1, §2.2, §3.3, §3.8, §3.9, §4, �
 
 ### Fixed
 
+- The dynamic-page route no longer logs Nuxt's "`setPageLayout` should not be called
+  on the server within a component" warning on every page load: it now calls
+  `setPageLayout` only when the resolved layout differs from the route's own.
 - An empty textarea no longer collapses when it mounts before it is laid out.
 - Translation groups inside a section container honour `colSpan: 2`.
 - Tooltips on icon `BaseButton`s were clipped by the button's own `overflow-hidden`.

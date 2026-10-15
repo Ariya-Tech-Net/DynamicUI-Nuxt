@@ -134,10 +134,15 @@ const { data, refresh, status } = await useAsyncData(
  *
  * `setPageLayout` is a no-op when passed nothing, so a payload that omits `layout`
  * simply keeps the route's own fallback.
+ *
+ * Only when it CHANGES the layout. Most pages name the layout the route already has,
+ * and calling `setPageLayout` during SSR from inside a component logs Nuxt's
+ * "should not be called on the server within a component" warning on every page
+ * load — for a call that changed nothing.
  */
 function applyLayout() {
 	const layout = data.value?.layout;
-	if (layout) setPageLayout(layout);
+	if (layout && layout !== route.meta.layout) setPageLayout(layout);
 }
 
 // Through the context for the same reason the watcher below is: this line sits after
