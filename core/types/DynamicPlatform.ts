@@ -71,6 +71,13 @@ export interface DynamicPlatform {
 	 * release before 1.20.0 had. Server-only on purpose — there is no env var for it.
 	 */
 	uiTheme?: string | null;
+	/**
+	 * How a visitor reaches the platform (§11.12) — display strings for a footer, a
+	 * help page, a login screen's "contact us". Absent when the admin left them blank,
+	 * so a host keeps its own fallback rather than rendering an empty `mailto:`.
+	 */
+	contactEmail?: string | null;
+	contactPhone?: string | null;
 }
 
 export interface IDynamicPlatformResponse {

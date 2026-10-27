@@ -12,6 +12,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.21.0] — 2026-10-27
+
+Contact details in the platform payload. Pairs with `ariya-tech/dynamic-ui` v1.21.0.
+Contract: NUXT_INTEGRATION.md §11.2, §11.12.
+
+### Added
+
+- **`contactEmail` / `contactPhone`** on `DynamicPlatform` and on `usePlatform()` — the
+  public contact details the ui-settings screen edits, now served in the §11 payload. Null
+  when the server sent none, so a host ORs in its own fallback.
+
+---
+
 ## [1.20.0] — 2026-10-15
 
 Seven server-selected UI themes, a UI pass over tables, forms and show pages (quick

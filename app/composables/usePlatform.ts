@@ -41,6 +41,9 @@ export interface UsePlatform {
 	 * the server sent none. Read-only: the plugin already writes it onto `<html>`.
 	 */
 	uiTheme: ComputedRef<UiThemeName>;
+	/** The public contact details (§11.12), or null when none were set. */
+	contactEmail: ComputedRef<string | null>;
+	contactPhone: ComputedRef<string | null>;
 	/**
 	 * Re-request the platform endpoint and repaint.
 	 *
@@ -92,5 +95,7 @@ export const usePlatform = (): UsePlatform => {
 		theme: computed(() => platform.value?.theme ?? null),
 		themeColor: computed(() => platformThemeColor(platform.value?.theme, isDark.value)),
 		uiTheme: computed(() => uiThemeName(platform.value?.uiTheme)),
+		contactEmail: computed(() => platform.value?.contactEmail?.trim() || null),
+		contactPhone: computed(() => platform.value?.contactPhone?.trim() || null),
 	};
 };
