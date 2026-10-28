@@ -12,6 +12,12 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.23.1] — 2026-10-29
+
+**No code changed; version alignment** with `ariya-tech/dynamic-ui` v1.23.1.
+
+---
+
 ## [1.23.0] — 2026-10-29
 
 Ticket SLA and satisfaction ratings. Pairs with `ariya-tech/dynamic-ui` v1.23.0.
