@@ -12,6 +12,13 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.22.1] — 2026-10-28
+
+**No code changed; version alignment** with `ariya-tech/dynamic-ui` v1.22.1 (a fix to
+how ticket participants are named on hosts in Eloquent strict mode).
+
+---
+
 ## [1.22.0] — 2026-10-28
 
 Support tickets and voice input. Pairs with `ariya-tech/dynamic-ui` v1.22.0.
