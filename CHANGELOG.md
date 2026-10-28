@@ -12,6 +12,18 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.23.7] — 2026-10-29
+
+Pairs with `ariya-tech/dynamic-ui` v1.23.7 (case-insensitive quick search).
+
+### Fixed
+
+- **`vue-i18n` is declared.** `DuiLangDropdown` imports it, but the layer never listed
+  it — every existing host happened to have it, so a fresh app without it (eimane's
+  admin) failed to build with "Rollup failed to resolve import vue-i18n".
+
+---
+
 ## [1.23.6] — 2026-10-29
 
 **No code changed; version alignment** with `ariya-tech/dynamic-ui` v1.23.6.
