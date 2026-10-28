@@ -151,6 +151,43 @@ export { default as MapTracker } from "./components/map/MapTracker.vue";
 export { default as NotificationList } from "./components/notification/NotificationList.vue";
 export { default as NotificationsBell } from "./components/notification/NotificationsBell.vue";
 
+// --- Support tickets (§16) ---
+// Both sides of a ticket conversation, for any portal: the owner's inbox and
+// create form, and the thread (owner or agent — the server's `permissions` decide
+// which controls appear). Each takes the portal's base path (`api="customer/tickets"`)
+// and fetches through the host's HTTP adapter. The agent INBOX is not here: it is a
+// dynamic page (a §3 table) the backend resolves at `dynamic-ui.tickets.page.path`.
+export { default as TicketList } from "./components/tickets/TicketList.vue";
+export { default as TicketCreateForm } from "./components/tickets/TicketCreateForm.vue";
+export { default as TicketThread } from "./components/tickets/TicketThread.vue";
+export { default as TicketComposer } from "./components/tickets/TicketComposer.vue";
+export { default as TicketBadge } from "./components/tickets/TicketBadge.vue";
+export { useTicketsApi, safeTicketLink, subjectFromSpeech } from "./composables/useTicketsApi";
+export type { TicketsApi } from "./composables/useTicketsApi";
+
+// --- Voice input ---
+// Dictation in Arabic / English (browser Web Speech API) and Kurdish (recorded and
+// sent to the backend's transcribe endpoint). `VoiceInputButton` is the mic +
+// language picker; BaseInput shows it for a field the schema marked `->voice()`.
+export { default as VoiceInputButton } from "./components/form/VoiceInputButton.vue";
+export {
+	useVoiceInput,
+	voiceLanguages,
+	mergeVoiceSettings,
+	appendDictation,
+	browserDictationSupported,
+	recordingSupported,
+	DEFAULT_VOICE_LANGUAGES,
+} from "./composables/useVoiceInput";
+export type {
+	VoiceEngine,
+	VoiceStatus,
+	VoiceError,
+	VoiceSettings,
+	VoiceLanguage,
+	DictationResult,
+} from "./composables/useVoiceInput";
+
 // --- Composables ---
 export { useDynamicForm } from "./composables/useDynamicForm";
 export { useFormDataConverter } from "./composables/useFormDataConverter";
@@ -276,3 +313,4 @@ export * from "./types/DynamicDashboard";
 export * from "./types/DynamicSidebar";
 export * from "./types/DynamicPlatform";
 export * from "./types/AvailableLanguage";
+export * from "./types/DynamicTicket";

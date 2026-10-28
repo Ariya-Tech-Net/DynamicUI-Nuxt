@@ -12,6 +12,33 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.22.0] — 2026-10-28
+
+Support tickets and voice input. Pairs with `ariya-tech/dynamic-ui` v1.22.0.
+Contract: NUXT_INTEGRATION.md §16 (new), §2 (`voice` on an input).
+
+### Added
+
+- **Ticket components** — `TicketList` (owner inbox with filters and paging),
+  `TicketCreateForm` (categories / priorities / limits from the portal's `meta`),
+  `TicketThread` (either side; controls come from the server's `permissions`:
+  close for owners, triage / assign / internal notes / delete for agents; polls while
+  visible), `TicketComposer`, `TicketBadge` (server colours, hex-validated), and the
+  `useTicketsApi(base)` client. Server URLs reach an `href` only through
+  `safeTicketLink()` (same-site path or http(s)).
+- **Voice input** — `VoiceInputButton` + `useVoiceInput()`: Arabic / English through
+  the browser's Web Speech API, Kurdish (and every language on a browser without it)
+  recorded and sent to the backend's transcribe endpoint. The user picks the SPOKEN
+  language (remembered per browser); a language that cannot run here is shown as
+  unavailable up front. `BaseInput` renders it for a field with `voice` (`->voice()`),
+  never on a password or adorned field. `TicketCreateForm`'s "describe by voice" fills
+  the message and derives the subject (`subjectFromSpeech`).
+- `config.voice` on `createDynamicUI()`; the Nuxt plugin fills `transcribeUrl` from
+  `NUXT_PUBLIC_DYNAMIC_UI_VOICE_TRANSCRIBE_URL` (added to the unset-env warning).
+- Built-in strings for both features in en / ar / ku.
+
+---
+
 ## [1.21.0] — 2026-10-27
 
 Contact details in the platform payload. Pairs with `ariya-tech/dynamic-ui` v1.21.0.

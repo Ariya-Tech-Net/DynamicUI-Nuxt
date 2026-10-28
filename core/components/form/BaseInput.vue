@@ -2,6 +2,8 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { Eye, EyeOff } from 'lucide-vue-next'
 import { useDynamicUi } from '../../context'
+import VoiceInputButton from './VoiceInputButton.vue'
+import { appendDictation, type DictationResult, type VoiceSettings } from '../../composables/useVoiceInput'
 
 interface Props {
 	modelValue?: string | number
@@ -20,6 +22,13 @@ interface Props {
 	prefix?: string
 	suffix?: string
 	options?: Array<{}> | [];
+	/**
+	 * A microphone that dictates into the field — the schema's `voice` (`->voice()`):
+	 * `true`, or `{ languages: ['ar', 'ku'] }`. Text and textarea only.
+	 */
+	voice?: boolean | { languages?: string[] } | null
+	/** Overrides the host's `config.voice` (a screen with its own transcribe URL). */
+	voiceSettings?: VoiceSettings | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -95,6 +104,16 @@ onMounted(() => nextTick(autogrow))
 // Values that arrive from outside (an edit form loading, a fill action) resize too.
 watch(() => props.modelValue, () => nextTick(autogrow))
 
+// Voice: not on a password (dictating one aloud defeats it) or an adorned field
+// (the adornments already occupy the end of the box).
+const hasVoice = computed(() => !!props.voice && !isPassword.value && !adorned.value && props.type !== 'number')
+const voiceLanguages = computed(() => (typeof props.voice === 'object' && props.voice ? props.voice.languages ?? null : null))
+const voiceStatus = ref('')
+const onDictated = (result: DictationResult) => {
+	errorMessageRef.value = null
+	emit('update:modelValue', appendDictation(props.modelValue, result.text))
+}
+
 const handleInput = (event: Event) => {
 	const target = event.target as HTMLInputElement | HTMLTextAreaElement
 	const value = props.type === 'number' ? Number(target.value) : target.value
@@ -129,7 +148,7 @@ const handleInput = (event: Event) => {
         :disabled="disabled"
         :readonly="readonly"
         :rows="rows"
-        :class="inputClasses"
+        :class="[inputClasses, hasVoice ? 'pb-11' : '']"
         class="dui-autogrow resize-none"
         @input="handleInput" />
       <div
@@ -160,8 +179,21 @@ const handleInput = (event: Event) => {
         :disabled="disabled"
         :readonly="readonly"
         :step="step"
-        :class="[inputClasses, isPassword ? 'pe-11' : '']"
+        :class="[inputClasses, isPassword ? 'pe-11' : '', hasVoice ? 'pe-24' : '']"
         @input="handleInput">
+      <div
+        v-if="hasVoice"
+        class="absolute end-2 flex items-center"
+        :class="isTextarea ? 'bottom-2' : 'inset-y-0'">
+        <VoiceInputButton
+          size="sm"
+          :inline-status="false"
+          :languages="voiceLanguages"
+          :settings="voiceSettings"
+          :disabled="disabled || readonly"
+          @status="voiceStatus = $event"
+          @text="onDictated" />
+      </div>
       <button
         v-if="isPassword"
         type="button"
@@ -183,7 +215,13 @@ const handleInput = (event: Event) => {
       </div>
     </div>
     <p
-      v-if="errorMessageRef"
+      v-if="hasVoice && voiceStatus"
+      class="ui-helper mt-1"
+      aria-live="polite">
+      {{ voiceStatus }}
+    </p>
+    <p
+      v-else-if="errorMessageRef"
       class="ui-error-text mt-1">
       {{ errorMessageRef }}
     </p>

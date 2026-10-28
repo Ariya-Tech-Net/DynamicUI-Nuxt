@@ -151,6 +151,9 @@ export default defineNuxtPlugin({
           googleMapsApiKey: cfg.googleMapsApiKey || "",
           mapQuery: cfg.mapQuery || "",
           forceAriyaLogo: Boolean(cfg.forceAriyaLogo),
+          // Languages and the server/browser split default inside core; only the
+          // endpoint is per-deploy.
+          voice: { transcribeUrl: cfg.voiceTranscribeUrl || null },
           // `.value` because @nuxtjs/i18n exposes a ref; read lazily via the
           // getter so switching language re-formats numbers without a reload.
           get locale() {

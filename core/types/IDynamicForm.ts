@@ -79,6 +79,8 @@ export interface IDynamicFormInput {
   // Display only: the value submits without it (§2.1).
   prefix?: string;
   suffix?: string;
+  // Dictation (`->voice()`): `true`, or the spoken languages to offer. Text/textarea only.
+  voice?: boolean | { languages?: string[] };
   disabled?: boolean;
   readonly?: boolean;
   step?: string | number;

@@ -1,6 +1,7 @@
 import { BUILT_IN_MESSAGES, builtInLanguage } from "./i18n/builtInMessages";
 import { inject, type App, type InjectionKey, type Plugin } from "vue";
 import { formatDateMedium } from "./utils/formatDate";
+import type { VoiceSettings } from "./composables/useVoiceInput";
 
 /**
  * Options accepted by the injected HTTP adapter. The library only ever calls
@@ -57,6 +58,13 @@ export interface DynamicUiConfig {
 	 * number on the page. The Nuxt layer fills this from the active i18n locale.
 	 */
 	locale?: string;
+	/**
+	 * Voice dictation (`->voice()` fields, the ticket composer). Without a
+	 * `transcribeUrl` the browser engine still works for the languages it can
+	 * dictate; the server-only ones (Kurdish) show as unavailable. A ticket
+	 * portal's `meta.voice` overrides this per screen.
+	 */
+	voice?: VoiceSettings;
 }
 
 /**

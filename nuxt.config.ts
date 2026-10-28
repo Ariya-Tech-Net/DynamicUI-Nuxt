@@ -124,6 +124,14 @@ export default defineNuxtConfig({
          * they're visibly distinguishable from a rebranded production build.
          */
         forceAriyaLogo: process.env.NUXT_IS_PREVIEW_MODE === "true",
+        /**
+         * Server transcription for voice input on dynamic forms (`->voice()` fields):
+         * the backend's `dynamic-ui.voice.route`. Unset → dictation still works in the
+         * languages the browser can recognise (English, Arabic); the server-only ones
+         * (Kurdish) are listed as unavailable. Ticket screens do not need it — their
+         * portal's `meta` carries its own URL.
+         */
+        voiceTranscribeUrl: process.env.NUXT_PUBLIC_DYNAMIC_UI_VOICE_TRANSCRIBE_URL || "",
       },
     },
   },

@@ -347,6 +347,7 @@ const colSpanClasses = computed(() => {
       :helper="input.helper"
       :prefix="input.prefix"
       :suffix="input.suffix"
+      :voice="input.voice"
       @update:model-value="handleInput" />
   </div>
 </template>

@@ -109,6 +109,14 @@ const DYNAMIC_UI_ENV_KEYS: DynamicUiEnvKey[] = [
 			'every map opens on its component default rather than a configured centre ("lat,lng").',
 	},
 	{
+		env: "NUXT_PUBLIC_DYNAMIC_UI_VOICE_TRANSCRIBE_URL",
+		key: "voiceTranscribeUrl",
+		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_VOICE_TRANSCRIBE_URL",
+		fallback: "",
+		effect:
+			"`->voice()` fields dictate only in the languages the browser recognises (English, Arabic); Kurdish is listed as unavailable. Ticket screens are unaffected — their portal meta carries its own URL.",
+	},
+	{
 		env: "NUXT_IS_PREVIEW_MODE",
 		key: "forceAriyaLogo",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_FORCE_ARIYA_LOGO",
