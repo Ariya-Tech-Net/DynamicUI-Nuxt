@@ -190,6 +190,13 @@ const en: Record<string, string> = {
 	"voice.no_speech": "No speech was heard. Try again.",
 	"voice.network": "Voice input needs a connection.",
 	"voice.failed": "Couldn't turn the recording into text.",
+	"tickets.sla": "SLA",
+	"tickets.sla_due": "Due",
+	"tickets.rate_prompt": "How did we do?",
+	"tickets.your_rating": "Your rating",
+	"tickets.rate_comment": "Anything to add? (optional)",
+	"tickets.rate_submit": "Send rating",
+	"tickets.requester_rating": "Requester's rating",
 };
 
 const ar: Record<string, string> = {
@@ -355,6 +362,13 @@ const ar: Record<string, string> = {
 	"voice.no_speech": "لم يُسمع أي كلام. حاول مرة أخرى.",
 	"voice.network": "الإدخال الصوتي يحتاج إلى اتصال بالإنترنت.",
 	"voice.failed": "تعذّر تحويل التسجيل إلى نص.",
+	"tickets.sla": "مستوى الخدمة",
+	"tickets.sla_due": "الموعد",
+	"tickets.rate_prompt": "كيف كانت خدمتنا؟",
+	"tickets.your_rating": "تقييمك",
+	"tickets.rate_comment": "هل تود إضافة شيء؟ (اختياري)",
+	"tickets.rate_submit": "إرسال التقييم",
+	"tickets.requester_rating": "تقييم مقدم الطلب",
 };
 
 const ku: Record<string, string> = {
@@ -520,6 +534,13 @@ const ku: Record<string, string> = {
 	"voice.no_speech": "هیچ دەنگێک نەبیسترا. دووبارە هەوڵ بدەرەوە.",
 	"voice.network": "نووسین بە دەنگ پێویستی بە ئینتەرنێتە.",
 	"voice.failed": "نەتوانرا دەنگەکە بکرێت بە نووسین.",
+	"tickets.sla": "ئاستی خزمەتگوزاری",
+	"tickets.sla_due": "کاتی دیاریکراو",
+	"tickets.rate_prompt": "خزمەتگوزارییەکەمان چۆن بوو؟",
+	"tickets.your_rating": "هەڵسەنگاندنەکەت",
+	"tickets.rate_comment": "شتێکی تر هەیە زیادی بکەیت؟ (ئارەزوومەندانە)",
+	"tickets.rate_submit": "ناردنی هەڵسەنگاندن",
+	"tickets.requester_rating": "هەڵسەنگاندنی نێرەر",
 };
 
 export const BUILT_IN_MESSAGES: Record<BuiltInLanguage, Record<string, string>> = { en, ar, ku };

@@ -75,6 +75,18 @@ export interface Ticket {
 		can_delete: boolean;
 		can_internal: boolean;
 	};
+	/** `tickets.csat` on: the owner's rating; null when CSAT is off. */
+	csat?: { rating: number | null; comment: string | null; rated_at: string | null; can_rate: boolean } | null;
+	/** Agent portals only, `tickets.sla` on: where the ticket stands against its deadlines. */
+	sla?: {
+		state: "on_track" | "due_soon" | "breached" | "met" | null;
+		state_label: string | null;
+		color: { background_color: string; text_color: string };
+		first_response_due_at: string | null;
+		resolution_due_at: string | null;
+		first_responded_at: string | null;
+		resolved_at: string | null;
+	} | null;
 	/** Agent portals only. */
 	assignee?: TicketParticipant | null;
 	portal?: string | null;

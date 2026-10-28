@@ -12,6 +12,20 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.23.0] — 2026-10-29
+
+Ticket SLA and satisfaction ratings. Pairs with `ariya-tech/dynamic-ui` v1.23.0.
+Contract: NUXT_INTEGRATION.md §16.8.
+
+### Added
+
+- `TicketThread` shows agents an SLA badge (state + next deadline, server colours
+  hex-validated) and owners a "How did we do?" rating box on a resolved ticket; agents
+  see the rating and comment. `useTicketsApi().rate()`; `sla` / `csat` on the `Ticket`
+  type; strings in en / ar / ku.
+
+---
+
 ## [1.22.1] — 2026-10-28
 
 **No code changed; version alignment** with `ariya-tech/dynamic-ui` v1.22.1 (a fix to

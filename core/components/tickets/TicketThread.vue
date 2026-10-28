@@ -6,7 +6,10 @@ import { safeTicketLink, useTicketsApi } from '../../composables/useTicketsApi'
 import { mergeVoiceSettings } from '../../composables/useVoiceInput'
 import { extractLaravelErrors } from '../../utils/extractLaravelErrors'
 import { formatDateFull, formatRelative } from '../../utils/formatDate'
+import { hexToChannels } from '../../utils/brandTheme'
 import BaseModal from '../base/BaseModal.vue'
+import BaseRating from '../form/BaseRating.vue'
+import StarRating from '../base/StarRating.vue'
 import TicketBadge from './TicketBadge.vue'
 import TicketComposer from './TicketComposer.vue'
 import type { Ticket, TicketMessage, TicketMeta } from '../../types/DynamicTicket'
@@ -131,6 +134,39 @@ async function run(action: () => Promise<{ ticket: Ticket; message?: string }>) 
 	}
 }
 
+// CSAT: the owner rates a resolved ticket; both sides see the answer.
+const rating = ref<number | null>(null)
+const ratingComment = ref('')
+const rating_busy = ref(false)
+watch(() => ticket.value?.csat?.rating, (r) => { if (r) rating.value = r }, { immediate: true })
+
+async function submitRating() {
+	if (!ticket.value || !rating.value) return
+	rating_busy.value = true
+	try {
+		const res = await client.rate(ticket.value.id, rating.value, ratingComment.value.trim() || null)
+		apply(res.ticket, res.message)
+	} catch (err) {
+		fail(err)
+	} finally {
+		rating_busy.value = false
+	}
+}
+
+// The SLA badge's colours come from the server; validated like TicketBadge's.
+const slaStyle = computed(() => {
+	const c = ticket.value?.sla?.color
+	return c && hexToChannels(c.background_color) && hexToChannels(c.text_color)
+		? { backgroundColor: c.background_color, color: c.text_color }
+		: {}
+})
+const slaDue = computed(() => {
+	const s = ticket.value?.sla
+	if (!s || s.resolved_at) return null
+	const due = s.first_responded_at ? s.resolution_due_at : s.first_response_due_at
+	return due ? when(due) : null
+})
+
 const triage = (changes: Record<string, string | null>) => run(() => client.update(ticket.value!.id, changes))
 const close = () => run(() => client.close(ticket.value!.id))
 
@@ -233,6 +269,13 @@ const go = (href: string | null) => href && navigate(href)
               <TicketBadge
                 :value="ticket.category"
                 :label="ticket.category_label" />
+              <span
+                v-if="ticket.sla?.state_label"
+                class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                :style="slaStyle"
+                :title="slaDue ? `${tr('tickets.sla_due', 'Due')}: ${slaDue}` : ''">
+                {{ tr('tickets.sla', 'SLA') }} · {{ ticket.sla.state_label }}<template v-if="slaDue"> · {{ slaDue }}</template>
+              </span>
             </div>
           </div>
 
@@ -413,6 +456,43 @@ const go = (href: string | null) => href && navigate(href)
           </div>
         </li>
       </ol>
+
+      <!-- CSAT: the owner rates; an agent sees the result. -->
+      <div
+        v-if="ticket.csat && (ticket.csat.can_rate || ticket.csat.rating)"
+        class="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-800">
+        <template v-if="ticket.csat.can_rate">
+          <p class="mb-2 text-sm font-semibold text-gray-900 dark:text-white">
+            {{ ticket.csat.rating ? tr('tickets.your_rating', 'Your rating') : tr('tickets.rate_prompt', 'How did we do?') }}
+          </p>
+          <BaseRating v-model="rating" />
+          <textarea
+            v-model="ratingComment"
+            rows="2"
+            maxlength="1000"
+            dir="auto"
+            :placeholder="tr('tickets.rate_comment', 'Anything to add? (optional)')"
+            class="ui-input mt-2 w-full text-sm" />
+          <div class="mt-2 flex justify-end">
+            <button
+              type="button"
+              class="ui-btn ui-btn--primary ui-btn--sm"
+              :disabled="!rating || rating_busy"
+              @click="submitRating">
+              {{ tr('tickets.rate_submit', 'Send rating') }}
+            </button>
+          </div>
+        </template>
+        <div
+          v-else
+          class="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+          <span class="font-semibold">{{ tr('tickets.requester_rating', 'Requester\'s rating') }}:</span>
+          <StarRating :value="ticket.csat.rating" />
+          <span
+            v-if="ticket.csat.comment"
+            dir="auto">“{{ ticket.csat.comment }}”</span>
+        </div>
+      </div>
 
       <p
         v-if="ticket.is_closed && !isAgent"

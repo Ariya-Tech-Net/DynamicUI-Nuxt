@@ -47,6 +47,12 @@ export function useTicketsApi(base: string) {
 				body: { body, ...(extra.internal ? { internal: true } : {}), ...(extra.voice ? { voice: extra.voice } : {}) },
 				contentType: "application/json",
 			}),
+		rate: (id: string, rating: number, comment?: string | null) =>
+			http<{ ticket: Ticket; message?: string }>(url(`/${id}/rating`), {
+				method: "POST",
+				body: { rating, ...(comment ? { comment } : {}) },
+				contentType: "application/json",
+			}),
 		close: (id: string) => http<{ ticket: Ticket; message?: string }>(url(`/${id}/close`), { method: "POST" }),
 		update: (id: string, changes: { status?: string; priority?: string; category?: string; assignee?: string | null }) =>
 			http<{ ticket: Ticket; message?: string }>(url(`/${id}/update`), { method: "POST", body: changes, contentType: "application/json" }),
