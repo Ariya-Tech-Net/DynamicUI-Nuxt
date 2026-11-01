@@ -12,6 +12,23 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.23.9] — 2026-11-01
+
+Pairs with `ariya-tech/dynamic-ui` v1.23.9 (no code changed there; version alignment).
+
+### Fixed
+
+- **Voice dictation on Android still repeated Arabic words** after 1.23.8. That fix
+  only caught a segment that repeated the transcript exactly or extended it; Android
+  also sends segments that OVERLAP the transcript's end ("مرحبا انا", "أنا عزيز"),
+  often re-spelt (أ/ا, ي/ی, ك/ک), and those were still appended. Two changes:
+  - On Android the browser engine runs with `continuous: false`, so each mic tap is
+    one utterance that ends after a pause. Android's continuous mode is where the
+    re-sent results come from.
+  - `mergeDictationSegments` now compares words by letters only (ignoring diacritics,
+    tatweel, punctuation, case and alef/ya/kaf/ta-marbuta variants) and drops the
+    longest run of the transcript's last words that a segment starts with.
+
 ## [1.23.8] — 2026-11-01
 
 Pairs with `ariya-tech/dynamic-ui` v1.23.8 (no code changed there; version alignment).

@@ -119,27 +119,70 @@ export function appendDictation(current: unknown, text: string): string {
 }
 
 /**
+ * Compare form of a word: Android re-sends a word it already gave with another
+ * spelling ("انا" / "أنا", "عزيز" / "عزیز", "Hello," / "hello"), so repeats are
+ * matched on letters only — diacritics, tatweel, punctuation, alef/ya/kaf/ta-marbuta
+ * variants and case are ignored.
+ */
+function dictationKey(word: string): string {
+	return word
+		.toLowerCase()
+		.replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+		.replace(/[أإآٱ]/g, "ا")
+		.replace(/[ىیئ]/g, "ي")
+		.replace(/ک/g, "ك")
+		.replace(/ة/g, "ه")
+		.replace(/ؤ/g, "و")
+		.replace(/[\p{P}\p{S}]/gu, "");
+}
+
+/**
  * Fold a recognition session's result segments into ONE transcript, dropping the
  * repeats some engines send.
  *
  * Desktop Chrome gives each phrase once, as its own segment ("I am", "Aziz").
  * Chrome on ANDROID does not: with `continuous` on, a segment can be re-sent as a
- * new final result ("انا", "انا", "انا"), or carry the whole sentence so far
- * ("انا", "انا عزیز"). Appending every final result therefore typed each word two
- * or three times — one word looked fine, a sentence came out "انا انا انا عزیز
- * عزیز عزیز". So a segment that EXTENDS the transcript replaces it, a segment the
- * transcript already ENDS with is skipped, and only anything else is appended.
- * Matches are on whole words, so "I" followed by "It is" is not read as a repeat.
+ * new final result ("انا", "انا", "انا"), carry the whole sentence so far
+ * ("انا", "انا عزیز"), or OVERLAP the end of the transcript ("مرحبا انا",
+ * "أنا عزيز") — often re-spelt. Appending every final result typed words two or
+ * three times. So each segment is matched, word by word, against the end of the
+ * transcript: the longest run of the transcript's last words that the segment
+ * starts with is dropped from the segment, and only the rest is appended. A
+ * segment the transcript already contains at its end adds nothing.
  */
 export function mergeDictationSegments(segments: string[]): string {
-	let out = "";
+	const out: string[] = [];
 	for (const raw of segments) {
-		const segment = String(raw ?? "").replace(/\s+/g, " ").trim();
-		if (!segment) continue;
-		if (!out || segment === out || segment.startsWith(`${out} `)) out = segment;
-		else if (!out.endsWith(` ${segment}`)) out = `${out} ${segment}`;
+		const words = String(raw ?? "").split(/\s+/).filter(Boolean);
+		if (!words.length) continue;
+		const keys = words.map(dictationKey);
+		const outKeys = out.map(dictationKey);
+		const same = (a: number, b: number) => outKeys[a] === keys[b];
+
+		// Already at the end of the transcript → nothing new.
+		if (words.length <= out.length && keys.every((_, i) => same(out.length - words.length + i, i))) continue;
+
+		// Longest suffix of the transcript that is a prefix of the segment.
+		let overlap = 0;
+		for (let k = Math.min(out.length, words.length); k > 0; k--) {
+			let match = true;
+			for (let i = 0; i < k; i++) if (!same(out.length - k + i, i)) { match = false; break; }
+			if (match) { overlap = k; break; }
+		}
+		// The segment restates the transcript from the start → its spelling wins.
+		if (overlap === out.length) out.length = 0, overlap = 0;
+		out.push(...words.slice(overlap));
 	}
-	return out;
+	return out.join(" ");
+}
+
+/**
+ * Chrome on Android. Its `continuous` recognition re-sends and overlaps results,
+ * so there each tap of the mic dictates ONE utterance (it ends after a pause),
+ * which Android delivers cleanly.
+ */
+function isAndroid(): boolean {
+	return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent ?? "");
 }
 
 /** A recording container the browser can produce AND the speech APIs decode. */
@@ -212,7 +255,7 @@ export function useVoiceInput(options: {
 		const Ctor = recognitionCtor();
 		const rec = new Ctor();
 		rec.lang = lang.locale;
-		rec.continuous = true;
+		rec.continuous = !isAndroid();
 		rec.interimResults = true;
 
 		// Words of this session already handed to `onText`. Each event rebuilds the
