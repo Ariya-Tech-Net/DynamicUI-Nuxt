@@ -12,6 +12,22 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.23.8] — 2026-11-01
+
+Pairs with `ariya-tech/dynamic-ui` v1.23.8 (no code changed there; version alignment).
+
+### Fixed
+
+- **Voice dictation no longer repeats words on Android.** Chrome on Android re-sends
+  recognition results — the same final segment again, or a segment holding the whole
+  sentence so far — and `useVoiceInput` appended every final result, so one word was
+  fine but "انا عزیز" came out "انا انا انا عزیز عزیز عزیز". The browser engine now
+  rebuilds the session transcript from all results, folds repeats and cumulative
+  segments together, and hands `onText` only the words it has not delivered yet. The
+  fold is exported as `mergeDictationSegments()`.
+
+---
+
 ## [1.23.7] — 2026-10-29
 
 Pairs with `ariya-tech/dynamic-ui` v1.23.7 (case-insensitive quick search).

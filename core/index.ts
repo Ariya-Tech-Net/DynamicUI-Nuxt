@@ -175,6 +175,7 @@ export {
 	voiceLanguages,
 	mergeVoiceSettings,
 	appendDictation,
+	mergeDictationSegments,
 	browserDictationSupported,
 	recordingSupported,
 	DEFAULT_VOICE_LANGUAGES,

@@ -118,6 +118,30 @@ export function appendDictation(current: unknown, text: string): string {
 	return before ? `${before} ${added}` : added;
 }
 
+/**
+ * Fold a recognition session's result segments into ONE transcript, dropping the
+ * repeats some engines send.
+ *
+ * Desktop Chrome gives each phrase once, as its own segment ("I am", "Aziz").
+ * Chrome on ANDROID does not: with `continuous` on, a segment can be re-sent as a
+ * new final result ("انا", "انا", "انا"), or carry the whole sentence so far
+ * ("انا", "انا عزیز"). Appending every final result therefore typed each word two
+ * or three times — one word looked fine, a sentence came out "انا انا انا عزیز
+ * عزیز عزیز". So a segment that EXTENDS the transcript replaces it, a segment the
+ * transcript already ENDS with is skipped, and only anything else is appended.
+ * Matches are on whole words, so "I" followed by "It is" is not read as a repeat.
+ */
+export function mergeDictationSegments(segments: string[]): string {
+	let out = "";
+	for (const raw of segments) {
+		const segment = String(raw ?? "").replace(/\s+/g, " ").trim();
+		if (!segment) continue;
+		if (!out || segment === out || segment.startsWith(`${out} `)) out = segment;
+		else if (!out.endsWith(` ${segment}`)) out = `${out} ${segment}`;
+	}
+	return out;
+}
+
 /** A recording container the browser can produce AND the speech APIs decode. */
 function recorderMimeType(): string | undefined {
 	const MR = (window as any).MediaRecorder;
@@ -191,18 +215,30 @@ export function useVoiceInput(options: {
 		rec.continuous = true;
 		rec.interimResults = true;
 
+		// Words of this session already handed to `onText`. Each event rebuilds the
+		// whole transcript from ALL results (not just from `resultIndex`, which
+		// Android also gets wrong) and only the words past this count are new —
+		// see mergeDictationSegments for the repeats this absorbs.
+		let delivered = 0;
+
 		rec.onresult = (event: any) => {
-			let pending = "";
-			for (let i = event.resultIndex; i < event.results.length; i++) {
+			const finals: string[] = [];
+			const all: string[] = [];
+			for (let i = 0; i < event.results.length; i++) {
 				const result = event.results[i];
 				const text = result[0]?.transcript ?? "";
-				if (result.isFinal) {
-					options.onText({ text, language: lang.code, engine: "browser" });
-				} else {
-					pending += text;
-				}
+				if (result.isFinal) finals.push(text);
+				all.push(text);
 			}
-			interim.value = pending;
+
+			const finalWords = mergeDictationSegments(finals).split(" ").filter(Boolean);
+			if (finalWords.length > delivered) {
+				const text = finalWords.slice(delivered).join(" ");
+				delivered = finalWords.length;
+				options.onText({ text, language: lang.code, engine: "browser" });
+			}
+
+			interim.value = mergeDictationSegments(all).split(" ").filter(Boolean).slice(delivered).join(" ");
 		};
 
 		rec.onerror = (event: any) => {
