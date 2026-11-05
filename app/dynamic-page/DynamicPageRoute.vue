@@ -41,6 +41,7 @@ import {
 	useRuntimeConfig,
 } from "#app";
 import { DynamicErrorPage, DynamicPageComponent, useDynamicPage } from "@ariyatech/dynamic-ui";
+import { usePreloadedPages } from "../composables/usePreloadedPages";
 
 const route = useRoute();
 const nuxtApp = useNuxtApp();
@@ -70,7 +71,7 @@ const loginPath = computed(() => (route.meta.loginPath as string | undefined) ??
  */
 const domain = useRequestURL().host;
 
-const { page, state, resolvePage, reload } = useDynamicPage();
+const { page, state, resolvePage, showPage, reload } = useDynamicPage();
 
 /**
  * The path handed to the backend.
@@ -109,18 +110,32 @@ const locale = computed(() => (nuxtApp.$i18n as any)?.locale?.value as string | 
 // reaches them with no context on the stack. Supplying one costs nothing and is the
 // difference between the host's 401 handling running and it throwing
 // "[nuxt] instance unavailable" out of a resolve.
+//
+// A sidebar link may already carry its descriptor (§9.6), which saves the request.
+// Only for the bare URL: a query string can change what a resolver answers, and the
+// preload was built without one. `askServer` is set by a reload, which exists to get
+// a fresh answer.
+const preloadedPages = usePreloadedPages();
+let askServer = false;
+
 const { data, refresh, status } = await useAsyncData(
 	computed(() => `dui-page:${path.value}`),
-	() =>
-		!resolveUrl
-			? Promise.resolve(null)
-			: nuxtApp.runWithContext(() =>
-					resolvePage(resolveUrl, path.value, {
-						...route.query,
-						domain,
-						...(locale.value ? { locale: locale.value } : {}),
-					}),
-				),
+	() => {
+		if (!resolveUrl) return Promise.resolve(null);
+
+		const query = {
+			...route.query,
+			domain,
+			...(locale.value ? { locale: locale.value } : {}),
+		};
+		const preloaded = askServer || Object.keys(route.query).length
+			? null
+			: preloadedPages.find(path.value, locale.value ?? "");
+
+		return preloaded
+			? Promise.resolve(showPage(preloaded, resolveUrl, path.value, query))
+			: nuxtApp.runWithContext(() => resolvePage(resolveUrl, path.value, query));
+	},
 );
 
 /**
@@ -254,8 +269,14 @@ function onErrorAction(action: "home" | "retry" | "login") {
  * is refreshing. Same fix, same reason as the watcher above.
  */
 async function reloadPage() {
-	await nuxtApp.runWithContext(() => refresh());
-	if (!data.value) await nuxtApp.runWithContext(() => reload());
+	askServer = true;
+	try {
+		await nuxtApp.runWithContext(() => refresh());
+		if (!data.value) await nuxtApp.runWithContext(() => reload());
+	}
+	finally {
+		askServer = false;
+	}
 }
 </script>
 

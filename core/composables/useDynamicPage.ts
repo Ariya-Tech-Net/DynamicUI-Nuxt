@@ -122,6 +122,26 @@ export const useDynamicPage = () => {
 	};
 
 	/**
+	 * Show a descriptor already in hand (§9.6: one that came with the sidebar), without
+	 * a request. Takes what a resolve would have, so `reload()` can still ask the server.
+	 */
+	const showPage = (
+		descriptor: DynamicPageDescriptor,
+		resolveUrl: string,
+		path: string,
+		query: DynamicPageQuery = {},
+	): DynamicPageDescriptor => {
+		lastResolveUrl = resolveUrl;
+		lastPath = path;
+		lastQuery = query;
+
+		state.value = { isLoading: false, notFound: false, error: null, status: null };
+		page.value = descriptor;
+
+		return descriptor;
+	};
+
+	/**
 	 * Re-resolve the page last loaded — after an action mutated the record it
 	 * shows. This is what gets handed to DynamicShowComponent through SHOW_REFRESH,
 	 * so a show page's own actions refresh the whole descriptor and not just part
@@ -132,5 +152,5 @@ export const useDynamicPage = () => {
 			? resolvePage(lastResolveUrl, lastPath, lastQuery)
 			: Promise.resolve(null);
 
-	return { page, state, resolvePage, reload };
+	return { page, state, resolvePage, showPage, reload };
 };

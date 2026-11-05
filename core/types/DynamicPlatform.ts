@@ -78,6 +78,11 @@ export interface DynamicPlatform {
 	 */
 	contactEmail?: string | null;
 	contactPhone?: string | null;
+	/**
+	 * What to encrypt (§17.9), chosen on the settings screen. Sent only while the backend
+	 * has a key, and it holds nothing secret. Absent: text on, the rest off.
+	 */
+	encryption?: { text?: boolean; multipart?: boolean; hidePaths?: boolean } | null;
 }
 
 export interface IDynamicPlatformResponse {

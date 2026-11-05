@@ -1,6 +1,6 @@
 {
   "name": "@ariyatech/dynamic-ui",
-  "version": "1.23.9",
+  "version": "1.24.0",
   "packageManager": "pnpm@11.18.0",
   "license": "UNLICENSED",
   "description": "Schema-driven forms, server-driven tables and show pages, plus the Nuxt panel shell (sidebar, language dropdown, dark-mode toggle).",
@@ -25,6 +25,7 @@
     "LICENSE",
     "app",
     "core",
+    "server",
     "assets",
     "module.ts",
     "nuxt.config.ts",

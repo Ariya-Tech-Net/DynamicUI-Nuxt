@@ -1,6 +1,7 @@
 import { defineNuxtPlugin, navigateTo, reloadNuxtApp, useRouter, useRuntimeConfig } from "#app";
-import { createDynamicUI, formatDate, refreshTargets } from "@ariyatech/dynamic-ui";
+import { createDynamicUI, formatDate, refreshTargets, withEncryption } from "@ariyatech/dynamic-ui";
 import { usePlatform } from "../composables/usePlatform";
+import { useEncryptionOptions } from "../composables/useEncryptionOptions";
 import type { DynamicUiHttp } from "@ariyatech/dynamic-ui";
 import { xhrUpload } from "@ariyatech/dynamic-ui/utils/xhrUpload";
 
@@ -73,7 +74,7 @@ export default defineNuxtPlugin({
     const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
     const i18n: any = nuxtApp.$i18n;
 
-    const fallbackHttp: DynamicUiHttp = (url, o = {}) => {
+    const rawFallbackHttp: DynamicUiHttp = (url, o = {}) => {
       // Never set Content-Type for multipart: the browser must append the
       // multipart boundary itself, and an explicit header would clobber it.
       const isMultipart = o.contentType === "multipart/form-data";
@@ -110,6 +111,23 @@ export default defineNuxtPlugin({
       }) as any;
     };
 
+    // Hiding the path has to be the last step before the network, and only that step
+    // knows the real base URL: this one here, and `useEncryptionHooks()` in a host client.
+    const encryption = useEncryptionOptions();
+    const fallbackHttp = withEncryption(rawFallbackHttp, () => ({ ...encryption(), baseURL: cfg.apiBase }));
+
+    // §17. Wraps a lazy lookup, so `$dynamicUiHttp` is still read per request, and with
+    // no key configured this is just that lookup.
+    //
+    // runWithContext because encrypting awaits BEFORE the adapter is called. During SSR
+    // that loses the Nuxt context, and an adapter that calls useCookie() would throw
+    // `[nuxt] instance unavailable`. The browser has a global fallback, so only SSR breaks.
+    const transport = withEncryption(
+      (url, o) => nuxtApp.runWithContext(() =>
+        (((nuxtApp as any).$dynamicUiHttp as DynamicUiHttp | undefined) ?? fallbackHttp)(url, o)) as Promise<any>,
+      () => ({ ...encryption(), hidePaths: false }),
+    );
+
     nuxtApp.vueApp.use(
       createDynamicUI({
         /*
@@ -130,8 +148,7 @@ export default defineNuxtPlugin({
           ((nuxtApp as any).$dynamicUiCustomComponents as Record<string, unknown>) ?? {},
 
         http: async (url, o = {}) => {
-          const hostHttp = (nuxtApp as any).$dynamicUiHttp as DynamicUiHttp | undefined;
-          const response = await (hostHttp ?? fallbackHttp)(url, o);
+          const response = await transport(url, o);
 
           // §15: a response may ask for something OUTSIDE this screen to be
           // re-fetched — the brand after a theme save, the sidebar after a

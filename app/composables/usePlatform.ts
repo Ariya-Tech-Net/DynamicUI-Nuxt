@@ -1,8 +1,9 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useNuxtApp, useRuntimeConfig, useState } from "#app";
-import { platformIcon, platformFavicon, platformThemeColor, uiThemeName } from "@ariyatech/dynamic-ui";
+import { platformIcon, platformFavicon, platformThemeColor, uiThemeName, withEncryption } from "@ariyatech/dynamic-ui";
 import type { DynamicPlatform, DynamicTheme, UiThemeName } from "@ariyatech/dynamic-ui";
 import { useDark } from "./useDark";
+import { useEncryptionOptions } from "./useEncryptionOptions";
 
 /**
  * The platform brand this app booted with (NUXT_INTEGRATION.md §11).
@@ -72,11 +73,18 @@ export const usePlatform = (): UsePlatform => {
 			| undefined;
 
 		try {
-			const response = hostHttp
-				? await hostHttp(url)
-				: await $fetch(url, {
-						baseURL: /^https?:\/\//.test(url) ? undefined : cfg.apiBase || undefined,
-					});
+			// Encrypted when a key is set (§17), the same as the plugin's first request.
+			const encryption = useEncryptionOptions();
+			const bareFetch = withEncryption(
+				(u, o) => $fetch(u, {
+					baseURL: /^https?:\/\//.test(u) ? undefined : cfg.apiBase || undefined,
+					method: o?.method as any,
+					query: o?.query,
+					headers: o?.headers,
+				}) as Promise<any>,
+				() => ({ ...encryption(), baseURL: cfg.apiBase }),
+			);
+			const response = hostHttp ? await hostHttp(url) : await bareFetch(url);
 			// Envelope or bare object, matching what the plugin accepts.
 			const fresh = (response as any)?.platform ?? (response as any) ?? null;
 			if (fresh) platform.value = fresh;

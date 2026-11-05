@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
-import { useCookie, useRoute } from "#app";
+import { useCookie, useNuxtApp, useRoute } from "#app";
+import { usePreloadedPages } from "../composables/usePreloadedPages";
 import { usePlatform } from "../composables/usePlatform";
 import { Menu, X, ChevronsUpDown, ChevronDown } from "lucide-vue-next";
 import { LucideIcon } from "@ariyatech/dynamic-ui";
@@ -53,6 +54,8 @@ export interface DuiSidebarNavItem {
    * navigated to).
    */
   children?: DuiSidebarNavItem[];
+  /** This link's page descriptor, when the backend preloaded it (§9.6). */
+  page?: unknown;
 }
 
 const props = withDefaults(
@@ -86,6 +89,16 @@ const props = withDefaults(
 );
 
 const route = useRoute();
+
+// §9.6: links that carry their page descriptor need no `dynamic-page` request. Done in
+// setup as well as on change, so a first click finds them. The locale is read when the
+// nav arrives, because that is the language its titles were translated into.
+const nuxtApp = useNuxtApp();
+const preloadedPages = usePreloadedPages();
+const registerPreloads = () =>
+  preloadedPages.register(props.nav, ((nuxtApp.$i18n as any)?.locale?.value as string) ?? "");
+registerPreloads();
+watch(() => props.nav, registerPreloads);
 
 // §11.5: sidebar → platform → the built-in default. The props win when they
 // carry anything, because a per-portal name/logo on the session payload is a

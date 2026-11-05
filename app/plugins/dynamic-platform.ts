@@ -8,9 +8,11 @@ import {
   themePreset,
   UI_THEME_ATTRIBUTE,
   uiThemeName,
+  withEncryption,
 } from "@ariyatech/dynamic-ui";
 import type { DynamicPlatform, IDynamicPlatformResponse } from "@ariyatech/dynamic-ui";
 import { useDark } from "../composables/useDark";
+import { useEncryptionOptions } from "../composables/useEncryptionOptions";
 
 /**
  * Applies the platform's brand — name, icon, favicon, colours — from the public
@@ -95,6 +97,20 @@ export default defineNuxtPlugin({
     // through `useDynamicUi()`, which is an inject() and has no component instance to
     // resolve against in a plugin. This endpoint is public, so the bare-$fetch path is
     // fully sufficient when a host adapter has not registered yet.
+    //
+    // Encrypted when a key is set (§17). This request runs before host plugins, so the
+    // host's adapter usually is not there yet, and the bare path must be covered too.
+    const encryption = useEncryptionOptions();
+    const bareFetch = withEncryption(
+      (u, o) => $fetch(u, {
+        baseURL: /^https?:\/\//.test(u) ? undefined : cfg.apiBase || undefined,
+        method: o?.method as any,
+        query: o?.query,
+        headers: o?.headers,
+      }) as Promise<any>,
+      () => ({ ...encryption(), baseURL: cfg.apiBase }),
+    );
+
     const fetchPlatform = async (): Promise<DynamicPlatform | null> => {
       if (!url) return null;
       const hostHttp = (nuxtApp as any).$dynamicUiHttp as
@@ -104,9 +120,7 @@ export default defineNuxtPlugin({
       try {
         const response: IDynamicPlatformResponse = hostHttp
           ? await hostHttp(url)
-          : await $fetch(url, {
-              baseURL: /^https?:\/\//.test(url) ? undefined : cfg.apiBase || undefined,
-            });
+          : await bareFetch(url);
         // Accept the envelope or a bare object — a host that serves this from an
         // existing settings endpoint should not have to re-wrap it.
         return (response as any)?.platform ?? (response as any) ?? null;

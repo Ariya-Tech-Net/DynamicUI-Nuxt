@@ -206,6 +206,8 @@ export { useLeaflet } from "./composables/useLeaflet";
 
 // --- Utils ---
 export { extractLaravelErrors } from "./utils/extractLaravelErrors";
+export { encryptionHooks, withEncryption } from "./utils/payloadCipher";
+export type { EncryptionOptionsSource, WithEncryptionOptions } from "./utils/payloadCipher";
 export { useTableDensity } from "./composables/useTableDensity";
 export type { TableDensity } from "./composables/useTableDensity";
 export { formatDate, formatDateFull, formatDateMedium, formatNumber, formatRelative, intlLocale, isZeroValue, parseDate } from "./utils/formatDate";

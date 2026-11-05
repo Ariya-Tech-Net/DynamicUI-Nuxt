@@ -75,3 +75,5 @@ The library always calls **complete URLs it got from the backend** (`submitLink`
 - Never interpolate a server value into a style/HTML sink — validate first (see
   `_row_color`'s hex check). See `CLAUDE.md` for the full rule set.
 - Import public symbols from `@ariyatech/dynamic-ui` (the `core/index.ts` barrel).
+- A host's own `ofetch` client adds `useEncryptionHooks()` after whatever attaches the token, and keeps
+  tokens in `useAuthToken()`, so optional encryption works. See `wiki/Encryption.md`.

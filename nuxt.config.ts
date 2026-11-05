@@ -42,6 +42,9 @@ export default defineNuxtConfig({
   // where a relative path would resolve against the host's rootDir, not ours.
   modules: ["@nuxtjs/tailwindcss", layerPath("./module.ts")],
 
+  // Shown by client-only pages until the app has started (§17.6). Nothing else uses it.
+  spaLoadingTemplate: layerPath("./app/spa-loading-template.html"),
+
   alias: {
     // Deep imports resolve too — Vite alias does prefix matching, so
     // `@ariyatech/dynamic-ui/composables/useDynamicForm` → `<layer>/core/composables/…`,
@@ -132,6 +135,24 @@ export default defineNuxtConfig({
          * portal's `meta` carries its own URL.
          */
         voiceTranscribeUrl: process.env.NUXT_PUBLIC_DYNAMIC_UI_VOICE_TRANSCRIBE_URL || "",
+        /**
+         * AES-256-GCM on the library's requests and JSON responses (§17): the public
+         * half of the pair from `php artisan dynamic-ui:encryption-keys`. Empty →
+         * nothing is encrypted.
+         *
+         * Safe in public config, since it can only encrypt to the server. The private
+         * half stays on the backend and must never be set here.
+         */
+        encryptionPublicKey: process.env.NUXT_PUBLIC_DYNAMIC_UI_ENCRYPTION_PUBLIC_KEY || "",
+        // What gets encrypted is not set here: the server sends it with the platform
+        // payload (§17.9), so an admin can change it with no rebuild.
+        /**
+         * What renders in the browser only while a key is set (§17.6), because the server
+         * can no longer see who is signed in. Exact hostnames, and first path segments.
+         * Set in a host's nuxt.config. Without a key these do nothing.
+         */
+        clientOnlyHosts: [] as string[],
+        clientOnlyPaths: [] as string[],
       },
     },
   },

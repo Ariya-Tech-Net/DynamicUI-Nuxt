@@ -117,6 +117,13 @@ const DYNAMIC_UI_ENV_KEYS: DynamicUiEnvKey[] = [
 			"`->voice()` fields dictate only in the languages the browser recognises (English, Arabic); Kurdish is listed as unavailable. Ticket screens are unaffected — their portal meta carries its own URL.",
 	},
 	{
+		env: "NUXT_PUBLIC_DYNAMIC_UI_ENCRYPTION_PUBLIC_KEY",
+		key: "encryptionPublicKey",
+		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_ENCRYPTION_PUBLIC_KEY",
+		fallback: "",
+		effect: "requests and responses are not payload-encrypted (§17) and rely on HTTPS alone.",
+	},
+	{
 		env: "NUXT_IS_PREVIEW_MODE",
 		key: "forceAriyaLogo",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_FORCE_ARIYA_LOGO",

@@ -21,6 +21,11 @@ one JSON contract, [`NUXT_INTEGRATION.md`](./NUXT_INTEGRATION.md).
 
 ## Always-follow rules
 
+- **Encryption follows the key, and removing the key must restore everything** (`wiki/Encryption.md`).
+  Anything added for it stays inert with no key: plain requests, cookies, server rendering, no
+  extra middleware or payload fields. The env holds only the key; what gets encrypted comes from the
+  platform payload. Test with the key on and off, in a real browser, across origins: a preflight
+  and SSR both broke it in ways no unit test showed.
 - **Keep the shared contract in sync.** If a change alters the payload shape the frontend
   reads / the backend emits, update `NUXT_INTEGRATION.md` and note it in `CHANGELOG.md`
   (and flag the matching `php/` change).

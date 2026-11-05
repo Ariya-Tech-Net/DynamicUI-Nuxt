@@ -223,6 +223,10 @@ is the only one that can still move the value in an **already-built** app.
 | `NUXT_PUBLIC_MAP_QUERY` | `NUXT_PUBLIC_DYNAMIC_UI_MAP_QUERY` | no configured map centre |
 | `NUXT_IS_PREVIEW_MODE` | `NUXT_PUBLIC_DYNAMIC_UI_FORCE_ARIYA_LOGO` | the splash uses the host logo — a staging build looks like production |
 
+Encryption needs one more key, `NUXT_PUBLIC_DYNAMIC_UI_ENCRYPTION_PUBLIC_KEY`. Unset means requests
+are not encrypted, tokens are cookies and pages render on the server, as usual. See
+[§12b](#12b-encryption).
+
 > **The layer warns about each one it finds unset**, once, at dev/build start
 > (`WARN [dynamic-ui] N of 7 env keys are not set`), naming the key and what the app
 > does without it. Every key has a fallback, so an unset one is otherwise invisible
@@ -1462,6 +1466,42 @@ them, host last — so you inherit the `primary` scale, the runtime safelist,
   own (absolute) globs.
 
 ---
+
+## 12b. Encryption
+
+Optional encryption of API traffic on top of HTTPS, for when something between the browser and the
+API can read HTTPS, such as a CDN. **Off until a key is set, and removing it restores everything.**
+
+```bash
+php artisan dynamic-ui:encryption-keys   # once: it prints both keys as a pair
+```
+
+```env
+DYNAMIC_UI_ENCRYPTION_PRIVATE_KEY=...              # Laravel. Secret.
+NUXT_PUBLIC_DYNAMIC_UI_ENCRYPTION_PUBLIC_KEY=...   # Nuxt. Safe to ship to browsers.
+```
+
+The library's own requests need nothing else. An admin then picks what to encrypt (text, uploads,
+hiding API paths) on the settings screen, with no rebuild. For a host's own `ofetch` client, add the
+hooks after whatever attaches the token, keep tokens in `useAuthToken()`, and list signed-in pages:
+
+```ts
+const encryption = useEncryptionHooks();
+
+ofetch.create({
+  onRequest: [addTokenAndLocale, encryption.onRequest],
+  onResponse: [encryption.onResponse],
+});
+
+// nuxt.config.ts → runtimeConfig.public.dynamicUi
+clientOnlyHosts: ["panel.example.com"], clientOnlyPaths: ["account"],
+```
+
+While a key is set, tokens live in `localStorage` and those pages render in the browser, so a token
+never crosses a CDN in the open. Set a token expiry on the backend, because `localStorage` outlives
+the browser session. This is not end-to-end encryption: the API reads everything.
+
+The full guide is `wiki/Encryption.md`, and the wire format is `NUXT_INTEGRATION.md` §17.
 
 ## 13. Architecture
 
