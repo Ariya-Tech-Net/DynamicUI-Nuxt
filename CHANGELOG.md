@@ -12,6 +12,23 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.25.0] — 2026-11-14
+
+Pairs with `ariya-tech/dynamic-ui` v1.25.0.
+
+### Added
+
+- **`<DuiServerStatus>`, a server-status card for the dashboard** (`NUXT_INTEGRATION.md`
+  §12.11): CPU, memory, disk, load and uptime of the API host, polled every few seconds
+  and paused while the tab is hidden. It is switched on and off on the backend only (the
+  ui-settings *Dashboard* tab): it reads `serverStatus` from the platform payload and
+  renders nothing while that is absent. Built-in en/ar/ku labels (`server.*`).
+- **Table and card row actions can call their link** (`method`, §3.3.4). An action with
+  `method: "POST"` (or `PUT`/`PATCH`) is sent rather than followed. The cell shows the
+  API's message and the table re-fetches. Actions without it are unchanged.
+
+---
+
 ## [1.24.0] — 2026-11-06
 
 Pairs with `ariya-tech/dynamic-ui` v1.24.0.

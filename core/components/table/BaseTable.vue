@@ -11,6 +11,7 @@ import { useDynamicUi } from '../../context'
 import DynamicTableRow from './DynamicTableRow.vue'
 import DynamicDeleteModal from './DynamicDeleteModal.vue'
 import type {ColumnAction, TableColumn} from "../../types/SearchableTable";
+import { ROW_ACTION_DONE } from "../../types/SearchableTable";
 
 const { tr: t } = useDynamicUi()
 
@@ -63,6 +64,11 @@ const handleEmits = (event:ColumnAction) =>{
 		isDeleteModalOpen.value = true;
 		return
 	}
+	// A row's `method` action finished (§3.3.4): re-run the current query.
+	if (event.emitName == ROW_ACTION_DONE){
+		refetch()
+		return
+	}
 	emits('dynamicEmit',event)
 }
 
@@ -102,6 +108,11 @@ function ariaSort(column: TableColumn): 'ascending' | 'descending' | undefined
 function onDeleted()
 {
 	isDeleteModalOpen.value = false
+	refetch()
+}
+
+function refetch()
+{
 	const filters = localTableData.value?.filters
 	if (filters) filters.tableFilters = [...filters.tableFilters]
 }

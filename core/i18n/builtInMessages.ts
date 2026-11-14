@@ -197,6 +197,19 @@ const en: Record<string, string> = {
 	"tickets.rate_comment": "Anything to add? (optional)",
 	"tickets.rate_submit": "Send rating",
 	"tickets.requester_rating": "Requester's rating",
+	// Dashboard server-status card (DuiServerStatus, §12.11)
+	"server.title": "Server status",
+	"server.cpu": "CPU",
+	"server.memory": "Memory",
+	"server.disk": "Disk",
+	"server.uptime": "Uptime",
+	"server.cores": "{n} cores",
+	"server.load": "Load",
+	"server.swap": "Swap",
+	"server.of": "{used} of {total}",
+	"server.unavailable": "Not available on this server",
+	"server.error": "Could not read the server status",
+	"server.updated": "Updated {time}",
 };
 
 const ar: Record<string, string> = {
@@ -369,6 +382,19 @@ const ar: Record<string, string> = {
 	"tickets.rate_comment": "هل تود إضافة شيء؟ (اختياري)",
 	"tickets.rate_submit": "إرسال التقييم",
 	"tickets.requester_rating": "تقييم مقدم الطلب",
+	// Dashboard server-status card (DuiServerStatus, §12.11)
+	"server.title": "حالة الخادم",
+	"server.cpu": "المعالج",
+	"server.memory": "الذاكرة",
+	"server.disk": "القرص",
+	"server.uptime": "مدة التشغيل",
+	"server.cores": "{n} أنوية",
+	"server.load": "الحِمل",
+	"server.swap": "الذاكرة الافتراضية",
+	"server.of": "{used} من {total}",
+	"server.unavailable": "غير متاح على هذا الخادم",
+	"server.error": "تعذّرت قراءة حالة الخادم",
+	"server.updated": "آخر تحديث {time}",
 };
 
 const ku: Record<string, string> = {
@@ -541,6 +567,19 @@ const ku: Record<string, string> = {
 	"tickets.rate_comment": "شتێکی تر هەیە زیادی بکەیت؟ (ئارەزوومەندانە)",
 	"tickets.rate_submit": "ناردنی هەڵسەنگاندن",
 	"tickets.requester_rating": "هەڵسەنگاندنی نێرەر",
+	// Dashboard server-status card (DuiServerStatus, §12.11)
+	"server.title": "دۆخی سێرڤەر",
+	"server.cpu": "پرۆسێسەر",
+	"server.memory": "بیرگە",
+	"server.disk": "دیسک",
+	"server.uptime": "ماوەی کارکردن",
+	"server.cores": "{n} ناوک",
+	"server.load": "بار",
+	"server.swap": "بیرگەی گۆڕینەوە",
+	"server.of": "{used} لە {total}",
+	"server.unavailable": "لەم سێرڤەرەدا بەردەست نییە",
+	"server.error": "نەتوانرا دۆخی سێرڤەر بخوێنرێتەوە",
+	"server.updated": "نوێکرایەوە {time}",
 };
 
 export const BUILT_IN_MESSAGES: Record<BuiltInLanguage, Record<string, string>> = { en, ar, ku };

@@ -296,4 +296,14 @@ export interface ColumnAction {
     // Hover text for an icon-only action. Optional: the common row buttons (Eye,
     // Pencil, Trash…) are named by the frontend; send this for anything else.
     tooltip?: string,
+    // Call `link` with this method instead of navigating (§3.3.4): the cell sends the
+    // request, shows the API's message and asks its table to re-fetch. Absent/GET ⇒ a link.
+    method?: "POST" | "PUT" | "PATCH" | "DELETE",
 }
+
+/**
+ * The `emitName` a cell sends up after a `method` action succeeded (§3.3.4), so the
+ * table that holds it re-fetches. Library-internal: BaseTable and DynamicCardGrid
+ * consume it, and it never reaches a host.
+ */
+export const ROW_ACTION_DONE = "duiRowActionDone";

@@ -6,6 +6,7 @@ import TableFilterModal from "../table/TableFilterModal.vue";
 import DynamicDeleteModal from "../table/DynamicDeleteModal.vue";
 import DynamicCard from "./DynamicCard.vue";
 import type { ColumnAction, ITableColumns } from "../../types/SearchableTable";
+import { ROW_ACTION_DONE } from "../../types/SearchableTable";
 import type { TableData } from "../../composables/useTableData";
 import { useDynamicUi } from "../../context";
 
@@ -54,6 +55,11 @@ const handleEmits = (event: ColumnAction) => {
 		isDeleteModalOpen.value = true;
 		return;
 	}
+	// A card's `method` action finished (§3.3.4): re-run the current query.
+	if (event.emitName == ROW_ACTION_DONE) {
+		refetch();
+		return;
+	}
 	emits("dynamicEmit", event);
 };
 
@@ -61,6 +67,10 @@ const handleEmits = (event: ColumnAction) => {
 // reference — same trick BaseTable uses, so no host wiring changes.
 function onDeleted() {
 	isDeleteModalOpen.value = false;
+	refetch();
+}
+
+function refetch() {
 	const filters = localTableData.value?.filters;
 	if (filters) {
 		filters.tableFilters = [...filters.tableFilters];

@@ -7,6 +7,7 @@ import ImageLightbox from "./ImageLightbox.vue";
 import StarRating from "./StarRating.vue";
 import OnlineStatusDot from "./OnlineStatusDot.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
+import { ROW_ACTION_DONE } from "../../types/SearchableTable";
 import type { SelectInputOption } from "../../types/IDynamicForm";
 import { useDynamicUi } from "../../context";
 import { useFormDataConverter } from "../../composables/useFormDataConverter";
@@ -595,12 +596,37 @@ const handleActionClick = (action: ColumnAction) => {
 	if (!action.link) {
 		return;
 	}
+	if (action.method && action.method.toUpperCase() !== "GET") {
+		void runMethodAction(action);
+		return;
+	}
 	if (isExternalLink(action.link)) {
 		window.open(action.link, "_blank", "noopener,noreferrer");
 		return;
 	}
 	navigate(toInternalPath(action.link));
 };
+
+// A `method` action (§3.3.4): call it, say what the API said, and have the table
+// re-fetch — the row it changed (and any row it added, like a retried build) must
+// not keep showing the state from before. One at a time per cell.
+async function runMethodAction(action: ColumnAction) {
+	if (saving.value) {
+		return;
+	}
+	saving.value = true;
+	try {
+		const res: any = await http(action.link, { method: action.method!.toUpperCase() as any });
+		notify.success(res?.message ?? t("ui.done", "Done"));
+		emits("dynamicEmit", { emitName: ROW_ACTION_DONE, link: action.link } as any);
+	}
+	catch (err: any) {
+		notify.error(apiMessage(err));
+	}
+	finally {
+		saving.value = false;
+	}
+}
 
 // A CellActions control was used. A labelled action that navigates is a real <a>,
 // so a new-tab intent (middle/ctrl/⌘-click) is left to the browser exactly as for a

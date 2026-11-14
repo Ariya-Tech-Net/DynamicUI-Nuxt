@@ -83,6 +83,11 @@ export interface DynamicPlatform {
 	 * has a key, and it holds nothing secret. Absent: text on, the rest off.
 	 */
 	encryption?: { text?: boolean; multipart?: boolean; hidePaths?: boolean } | null;
+	/**
+	 * The dashboard's server-status card (§12.11): the endpoint `<DuiServerStatus>` polls
+	 * and how often, in seconds. Present only while the ui-settings switch is on.
+	 */
+	serverStatus?: { url: string; interval?: number } | null;
 }
 
 export interface IDynamicPlatformResponse {
