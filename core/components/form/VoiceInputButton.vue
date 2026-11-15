@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Mic, Square, LoaderCircle, ChevronDown, Check } from 'lucide-vue-next'
 import { useDynamicUi } from '../../context'
 import {
@@ -88,11 +88,69 @@ watch(busy, (value) => emit('active', value))
 
 const menuOpen = ref(false)
 const root = ref<HTMLElement | null>(null)
-const onDocumentClick = (e: MouseEvent) => {
-	if (menuOpen.value && root.value && !root.value.contains(e.target as Node)) menuOpen.value = false
+const chip = ref<HTMLElement | null>(null)
+const menu = ref<HTMLElement | null>(null)
+
+// The menu is teleported to <body> and placed with `position: fixed` from the chip's
+// rect, so no `overflow: hidden` ancestor can clip it and it always lands on screen:
+// below the chip when there is room, above it otherwise, and shifted sideways so it
+// never runs past either edge of the viewport (the chip is often at the very start
+// of a card on a phone, where a menu anchored to its end ran off the screen).
+const menuStyle = ref<Record<string, string>>({})
+const GAP = 4
+const EDGE = 8
+
+function place() {
+	const anchor = chip.value?.getBoundingClientRect()
+	const el = menu.value
+	if (!anchor || !el) return
+	const vw = window.innerWidth
+	const vh = window.innerHeight
+	const width = Math.min(el.offsetWidth, vw - EDGE * 2)
+	const height = el.offsetHeight
+	const below = vh - anchor.bottom - GAP - EDGE
+	const above = anchor.top - GAP - EDGE
+	const openUp = below < height && above > below
+	const rtl = getComputedStyle(chip.value!).direction === 'rtl'
+	// Align with the chip's start edge, then clamp into the viewport.
+	let left = rtl ? anchor.right - width : anchor.left
+	left = Math.max(EDGE, Math.min(left, vw - EDGE - width))
+	const room = Math.max(openUp ? above : below, 120)
+	menuStyle.value = {
+		left: `${left}px`,
+		top: openUp ? `${Math.max(EDGE, anchor.top - GAP - Math.min(height, room))}px` : `${anchor.bottom + GAP}px`,
+		maxWidth: `${vw - EDGE * 2}px`,
+		maxHeight: `${room}px`,
+	}
 }
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
+
+const reposition = () => { if (menuOpen.value) place() }
+
+watch(menuOpen, async (open) => {
+	if (!open) return
+	// First paint off-screen to measure, then place.
+	menuStyle.value = { left: '-9999px', top: '0px' }
+	await nextTick()
+	place()
+})
+
+const onDocumentClick = (e: MouseEvent) => {
+	const target = e.target as Node
+	if (menuOpen.value && !root.value?.contains(target) && !menu.value?.contains(target)) menuOpen.value = false
+}
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') menuOpen.value = false }
+onMounted(() => {
+	document.addEventListener('click', onDocumentClick)
+	document.addEventListener('keydown', onKey)
+	window.addEventListener('resize', reposition)
+	window.addEventListener('scroll', reposition, true)
+})
+onBeforeUnmount(() => {
+	document.removeEventListener('click', onDocumentClick)
+	document.removeEventListener('keydown', onKey)
+	window.removeEventListener('resize', reposition)
+	window.removeEventListener('scroll', reposition, true)
+})
 
 const pick = (code: string) => {
 	voice.setLanguage(code)
@@ -120,6 +178,7 @@ defineExpose({ start: voice.start, stop: voice.stop, cancel: voice.cancel })
     ref="root"
     class="dui-voice relative inline-flex items-center gap-1">
     <button
+      ref="chip"
       type="button"
       class="inline-flex items-center gap-0.5 rounded-full border border-gray-200 font-semibold text-gray-600 transition hover:border-primary hover:text-primary disabled:opacity-50 dark:border-white/10 dark:text-gray-300"
       :class="sizes.chip"
@@ -162,9 +221,12 @@ defineExpose({ start: voice.start, stop: voice.stop, cancel: voice.cancel })
       :class="voice.error.value && !busy ? 'text-red-500' : 'text-gray-500 dark:text-gray-400'"
       aria-live="polite">{{ statusText }}</span>
 
+    <Teleport to="body">
     <ul
       v-if="menuOpen"
-      class="absolute bottom-full end-0 z-30 mb-1 min-w-[10rem] overflow-hidden rounded-xl border border-gray-100 bg-white py-1 text-sm shadow-lg dark:border-white/10 dark:bg-gray-800"
+      ref="menu"
+      class="dui-voice-menu fixed z-[1000] min-w-[10rem] overflow-y-auto rounded-xl border border-gray-100 bg-white py-1 text-sm text-gray-900 shadow-lg dark:border-white/10 dark:bg-gray-800 dark:text-gray-100"
+      :style="menuStyle"
       role="listbox">
       <li
         v-for="option in options"
@@ -184,5 +246,6 @@ defineExpose({ start: voice.start, stop: voice.stop, cancel: voice.cancel })
         </button>
       </li>
     </ul>
+    </Teleport>
   </div>
 </template>

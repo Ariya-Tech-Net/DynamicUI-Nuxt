@@ -12,6 +12,22 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.25.1] — 2026-11-16
+
+Pairs with `ariya-tech/dynamic-ui` v1.25.1.
+
+### Fixed
+
+- **The voice-input language menu stays on screen.** It opened upwards and was pinned to
+  the chip's end edge, so where the chip sits at the start of a card (the ticket form's
+  "Describe your problem by voice") it ran off the leading edge of a phone screen, and an
+  ancestor with `overflow: hidden` could cut it off. It is now teleported to `<body>`
+  and placed with `position: fixed`: below the chip when there is room, above it
+  otherwise, shifted sideways to stay inside the viewport (LTR and RTL), and
+  repositioned on scroll and resize. Escape closes it.
+
+---
+
 ## [1.25.0] — 2026-11-14
 
 Pairs with `ariya-tech/dynamic-ui` v1.25.0.
