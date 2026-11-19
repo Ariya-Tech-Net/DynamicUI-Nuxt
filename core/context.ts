@@ -65,6 +65,14 @@ export interface DynamicUiConfig {
 	 * portal's `meta.voice` overrides this per screen.
 	 */
 	voice?: VoiceSettings;
+	/**
+	 * Where `<CountryFlagIcon>` loads a flag from: a URL template with `{code}`
+	 * (lower-case ISO alpha-2) or `{CODE}`, e.g. `"/flags/{code}.svg"` for
+	 * `flag-icons` files a host serves. Core cannot bundle them itself — a glob into
+	 * the host's node_modules resolves differently per install — and emoji flags
+	 * are not an option (Windows has no glyphs for them). Unset → an ISO-code chip.
+	 */
+	countryFlagUrl?: string;
 }
 
 /**

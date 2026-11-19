@@ -317,3 +317,25 @@ export * from "./types/DynamicSidebar";
 export * from "./types/DynamicPlatform";
 export * from "./types/AvailableLanguage";
 export * from "./types/DynamicTicket";
+
+// --- Shared components (NUXT_INTEGRATION.md §18) — same names, props and server
+// shapes as the Flutter package's, so one API serves both renderers. ---
+export { default as NetImage } from "./components/shared/NetImage.vue";
+export { default as SkeletonBlock } from "./components/shared/SkeletonBlock.vue";
+export { default as EmptyState } from "./components/shared/EmptyState.vue";
+export { default as SectionHeader } from "./components/shared/SectionHeader.vue";
+export { default as PillChip } from "./components/shared/PillChip.vue";
+export { default as SegmentedControl } from "./components/shared/SegmentedControl.vue";
+export { default as PriceTag } from "./components/shared/PriceTag.vue";
+export { default as ReviewsSection } from "./components/shared/ReviewsSection.vue";
+export { default as FavoriteButton } from "./components/shared/FavoriteButton.vue";
+export { default as CountryFlagIcon } from "./components/shared/CountryFlagIcon.vue";
+export { default as CountrySelect } from "./components/shared/CountrySelect.vue";
+export { default as ConversationList } from "./components/shared/ConversationList.vue";
+export { default as ChatThread } from "./components/shared/ChatThread.vue";
+export { default as ChatComposer } from "./components/shared/ChatComposer.vue";
+export { default as LegalDocument } from "./components/shared/LegalDocument.vue";
+export { default as SupportWhatsApp } from "./components/shared/SupportWhatsApp.vue";
+export { default as MaintenanceGate } from "./components/shared/MaintenanceGate.vue";
+export { whatsappLink } from "./components/shared/whatsapp";
+export { chatTime, chatDay, chatWhen } from "./components/shared/chatTime";

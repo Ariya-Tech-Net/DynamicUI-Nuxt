@@ -15,13 +15,21 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ## [Unreleased] — planned as 1.26.0
 
-Pairs with `ariya-tech/dynamic-ui` v1.26.0. Contract: NUXT_INTEGRATION.md §19.
+Pairs with `ariya-tech/dynamic-ui` v1.26.0. Contract: NUXT_INTEGRATION.md §18, §19.
 
 ### Added
 
 - **`dynamicUi.apiVersion`** (`NUXT_PUBLIC_DYNAMIC_UI_API_VERSION`, default `v1`): pins an
   unversioned `platformUrl` / `pageResolveUrl` to the server's versioned path
   (`…/api/platform` → `…/api/v1/platform`). An explicitly versioned URL is used as written.
+- **Shared components** (NUXT_INTEGRATION.md §18), twins of the Flutter package's:
+  `NetImage`, `SkeletonBlock`, `EmptyState`, `SectionHeader`, `PillChip`,
+  `SegmentedControl`, `PriceTag`, `ReviewsSection`, `FavoriteButton`, `CountryFlagIcon`,
+  `CountrySelect`, `ConversationList`, `ChatThread`, `ChatComposer`, `LegalDocument`,
+  `SupportWhatsApp`, `MaintenanceGate`; helpers `whatsappLink`, `chatTime`/`chatDay`/`chatWhen`.
+- **`config.countryFlagUrl`**: where `<CountryFlagIcon>` loads flags (`{code}` template);
+  unset → an ISO-code chip.
+- Built-in messages for them (`app.*`, `reviews.*`, `chat.*`, `favorites.*`, more `ui.*`) in en/ar/ku.
 
 ---
 ## [1.25.1] — 2026-11-16
