@@ -1,3 +1,4 @@
+import { versionedApiUrl } from "@ariyatech/dynamic-ui/utils/apiVersion";
 import { computed, type ComputedRef, type Ref } from "vue";
 import { useNuxtApp, useRuntimeConfig, useState } from "#app";
 import { platformIcon, platformFavicon, platformThemeColor, uiThemeName, withEncryption } from "@ariyatech/dynamic-ui";
@@ -65,7 +66,7 @@ export const usePlatform = (): UsePlatform => {
 	const refresh = async (): Promise<void> => {
 		const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
 		// Unset ⇒ the host has no platform endpoint; nothing to re-request.
-		const url = cfg.platformUrl || "";
+		const url = versionedApiUrl(cfg.platformUrl || "", cfg.apiVersion);
 		if (!url) return;
 		const nuxtApp = useNuxtApp();
 		const hostHttp = (nuxtApp as any).$dynamicUiHttp as

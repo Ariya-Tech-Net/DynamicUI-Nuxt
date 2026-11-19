@@ -1,3 +1,4 @@
+import { versionedApiUrl } from "@ariyatech/dynamic-ui/utils/apiVersion";
 import { computed } from "vue";
 import { defineNuxtPlugin, useHead, useRuntimeConfig, useState } from "#app";
 import {
@@ -84,7 +85,8 @@ export default defineNuxtPlugin({
     const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
     // No fallback endpoint: unset means the host has no §11 endpoint, so nothing is
     // requested — the same outcome as a failed request, without the request.
-    const url = cfg.platformUrl || "";
+    // Pinned to the API version the app was built for (§19).
+    const url = versionedApiUrl(cfg.platformUrl || "", cfg.apiVersion);
 
     // `useState` rather than a module-scope variable: it transfers the payload from
     // server to client, so the first paint in the browser is already branded. The

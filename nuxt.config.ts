@@ -81,6 +81,13 @@ export default defineNuxtConfig({
         /** Base URL prepended to relative request paths by the fallback $fetch adapter. */
         apiBase: process.env.NUXT_PUBLIC_DYNAMIC_UI_API_BASE || "",
         /**
+         * The version of the package's public API this build calls (§19): an
+         * unversioned `platformUrl` / `pageResolveUrl` (`…/api/platform`) is pinned
+         * to it (`…/api/v1/platform`); a url that already names a version is used
+         * as written. `""` sends the urls unchanged.
+         */
+        apiVersion: process.env.NUXT_PUBLIC_DYNAMIC_UI_API_VERSION ?? "v1",
+        /**
          * Where the catch-all route asks "what page is this URL?" (§10). Runtime
          * config rather than a module option because it is an ENDPOINT — it can
          * differ per deploy, while whether the route exists at all is a build-time

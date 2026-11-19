@@ -12,6 +12,18 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+
+## [Unreleased] — planned as 1.26.0
+
+Pairs with `ariya-tech/dynamic-ui` v1.26.0. Contract: NUXT_INTEGRATION.md §19.
+
+### Added
+
+- **`dynamicUi.apiVersion`** (`NUXT_PUBLIC_DYNAMIC_UI_API_VERSION`, default `v1`): pins an
+  unversioned `platformUrl` / `pageResolveUrl` to the server's versioned path
+  (`…/api/platform` → `…/api/v1/platform`). An explicitly versioned URL is used as written.
+
+---
 ## [1.25.1] — 2026-11-16
 
 Pairs with `ariya-tech/dynamic-ui` v1.25.1.

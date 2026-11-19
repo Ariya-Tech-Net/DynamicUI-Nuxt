@@ -28,6 +28,7 @@
  * from `module.ts` (or from a host's own `router.options.ts`) is what keeps it
  * opt-in. See app/dynamic-page/route.ts.
  */
+import { versionedApiUrl } from "@ariyatech/dynamic-ui/utils/apiVersion";
 import { computed, watch } from "vue";
 import {
 	navigateTo,
@@ -48,7 +49,7 @@ const nuxtApp = useNuxtApp();
 const cfg = ((useRuntimeConfig().public as any).dynamicUi ?? {}) as Record<string, string>;
 // No fallback endpoint: unset means "this app has no resolver", so nothing is
 // requested and every URL that reaches this route renders as a plain 404 below.
-const resolveUrl = cfg.pageResolveUrl || "";
+const resolveUrl = versionedApiUrl(cfg.pageResolveUrl || "", cfg.apiVersion);
 
 /**
  * Where the inline error screen's "home"/"sign in" buttons go. Both are

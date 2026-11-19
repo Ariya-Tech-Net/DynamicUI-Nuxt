@@ -77,6 +77,13 @@ const DYNAMIC_UI_ENV_KEYS: DynamicUiEnvKey[] = [
 		effect: "the §10 catch-all resolves nothing — every unmatched URL is a plain 404, and no request is made.",
 	},
 	{
+		env: "NUXT_PUBLIC_DYNAMIC_UI_API_VERSION",
+		key: "apiVersion",
+		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_API_VERSION",
+		fallback: "v1",
+		effect: "platformUrl and pageResolveUrl are pinned to /api/v1/… (an explicitly versioned url is used as written).",
+	},
+	{
 		env: "NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL",
 		key: "platformUrl",
 		runtimeEnv: "NUXT_PUBLIC_DYNAMIC_UI_PLATFORM_URL",
