@@ -188,6 +188,13 @@ export interface IFormFillAction {
   method?: "POST" | "PUT" | "PATCH"; // OMITTED = POST
 }
 
+/** A "Delete" button on an edit form (§2.19). */
+export interface IFormDeleteAction {
+  url: string; // the DELETE endpoint
+  label?: string; // OMITTED ⇒ "Delete"
+  redirectTo?: string; // where to go after; OMITTED ⇒ the form's own redirectTo, else back
+}
+
 export interface IDynamicFormData {
   submitLink: string;
   formTitle: string;
@@ -200,6 +207,8 @@ export interface IDynamicFormData {
   background?: string;
   // "Fill from the server" buttons beside the submit (§2.18); OMITTED when none.
   fillActions?: IFormFillAction[];
+  // "Delete" on an edit form (§2.19); OMITTED when none.
+  deleteAction?: IFormDeleteAction;
   inputs: IDynamicFormInput[];
   /** A conventional bag for extra server data, kept off the root. */
   meta?: Record<string, any>;
@@ -336,4 +345,19 @@ export interface IDynamicFormState {
 
 export function isContainer(element: DynamicFormElement): element is IDynamicFormContainer {
   return 'type' in element && element.type === 'container'
+}
+
+/**
+ * The form's delete action (§2.19), or null. Checked like fill actions: an entry
+ * without a usable string `url` is dropped rather than rendered into a button that
+ * sends DELETE to `undefined`.
+ */
+export function formDeleteAction(form: IDynamicFormData | null | undefined): IFormDeleteAction | null {
+  const a = form?.deleteAction;
+  if (!a || typeof a !== "object" || typeof a.url !== "string" || a.url === "") return null;
+  return {
+    url: a.url,
+    ...(typeof a.label === "string" && a.label !== "" ? { label: a.label } : {}),
+    ...(typeof a.redirectTo === "string" && a.redirectTo !== "" ? { redirectTo: a.redirectTo } : {}),
+  };
 }

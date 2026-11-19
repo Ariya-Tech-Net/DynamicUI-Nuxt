@@ -78,6 +78,9 @@ export interface DynamicPlatform {
 	 */
 	contactEmail?: string | null;
 	contactPhone?: string | null;
+	/** Street / postal address and support hours, from 1.26.0 (§11.12). */
+	contactAddress?: string | null;
+	contactHours?: string | null;
 	/**
 	 * What to encrypt (§17.9), chosen on the settings screen. Sent only while the backend
 	 * has a key, and it holds nothing secret. Absent: text on, the rest off.

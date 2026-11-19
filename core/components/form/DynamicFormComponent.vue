@@ -8,12 +8,13 @@ import TranslatableField from './TranslatableField.vue'
 import { groupTranslations } from '../../utils/translationGroups'
 import BaseButton from './BaseButton.vue'
 import LucideIcon from '../base/LucideIcon.vue'
-import { ArrowLeft } from 'lucide-vue-next'
+import { ArrowLeft, Trash2 } from 'lucide-vue-next'
+import DynamicDeleteModal from '../table/DynamicDeleteModal.vue'
 import RedirectChoiceModal from './RedirectChoiceModal.vue'
 import { useDynamicForm } from '../../composables/useDynamicForm'
 import BaseErrorMessage from '../base/BaseErrorMessage.vue'
 import { useDynamicUi } from '../../context'
-import { fillActions, isContainer, type IFormFillAction } from '../../types/IDynamicForm'
+import { fillActions, formDeleteAction, isContainer, type IFormFillAction } from '../../types/IDynamicForm'
 import { backgroundStyle } from '../../utils/background'
 
 // Lazily imported to break the DynamicFormComponent ↔ DynamicFormTab cycle:
@@ -22,7 +23,7 @@ const DynamicTabbedFormComponent = defineAsyncComponent(
   () => import('./DynamicTabbedFormComponent.vue'),
 )
 
-const { tr: t, navigateBack } = useDynamicUi()
+const { tr: t, navigateBack, navigate } = useDynamicUi()
 
 // ----------------------
 // Props & emits
@@ -60,6 +61,8 @@ const emit = defineEmits<{
 	(e: 'input-change', fieldName: string, value: any): void
 	// Fired after a successful submit (submitForm resolved with a response).
 	(e: 'success', response: any): void
+	// Fired after the edit form's delete action (§2.19) succeeded, before navigating away.
+	(e: 'deleted'): void
 }>()
 
 const formState = computed(() => props.dynamicForm.formState.value)
@@ -167,6 +170,32 @@ const showHeader = computed(() => !props.hideTitle && !!props.dynamicForm.dynami
 
 const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(action)
 
+// "Delete" on an edit form (§2.19): the shared confirm modal sends the DELETE, then
+// we leave the page — the record it edits is gone. Its own redirectTo, else the
+// form's when that is one URL, else back. A full URL on this origin becomes a path
+// so the host router handles it rather than a page load.
+const deleteAction = computed(() => formDeleteAction(props.dynamicForm.dynamicFormData.value))
+const isDeleteOpen = ref(false)
+const toInternal = (link: string): string => {
+	if (typeof window === 'undefined') return link
+	try {
+		const url = new URL(link, window.location.origin)
+		return url.origin === window.location.origin ? url.pathname + url.search + url.hash : link
+	} catch {
+		return link
+	}
+}
+const onDeleted = () => {
+	isDeleteOpen.value = false
+	// Nothing left to lose: don't let the unsaved-changes prompt block leaving.
+	savedSnapshot.value = null
+	emit('deleted')
+	const own = props.dynamicForm.dynamicFormData.value?.redirectTo
+	const to = deleteAction.value?.redirectTo ?? (typeof own === 'string' && own !== '' ? own : null)
+	if (to) navigate(toInternal(to))
+	else navigateBack()
+}
+
 
 </script>
 
@@ -214,6 +243,16 @@ const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(
           v-text="dynamicForm.dynamicFormData.value?.formTitle" />
       </div>
       <div class="ms-auto flex flex-wrap items-center gap-2">
+        <BaseButton
+          v-if="deleteAction"
+          variant="danger"
+          size="sm"
+          type="button"
+          :title="deleteAction.label ?? t('ui.delete', 'Delete')"
+          :disabled="busy"
+          @click="isDeleteOpen = true">
+          <Trash2 class="order-first me-1.5 h-4 w-4" />
+        </BaseButton>
         <BaseButton
           v-for="action in actions"
           :key="action.url"
@@ -327,6 +366,17 @@ const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(
           <span class="h-2 w-2 rounded-full bg-amber-500" />
           {{ t('ui.unsaved_changes', 'Unsaved changes') }}
         </span>
+        <!-- Delete sits first, apart from Save, so it is not hit by mistake. -->
+        <BaseButton
+          v-if="deleteAction"
+          variant="danger"
+          type="button"
+          :class="isDirty ? '' : 'me-auto'"
+          :title="deleteAction.label ?? t('ui.delete', 'Delete')"
+          :disabled="busy"
+          @click="isDeleteOpen = true">
+          <Trash2 class="order-first me-1.5 h-4 w-4" />
+        </BaseButton>
         <BaseButton
           v-if="dynamicForm.dynamicFormData.value.cancelButtonTitle"
           variant="secondary"
@@ -348,6 +398,13 @@ const handleFill = (action: IFormFillAction) => props.dynamicForm.runFillAction(
          form's `redirectTo` is a list of choices rather than one URL. Only ever
          set when the submit ran with `redirectOnSuccess`, so a modal form (which
          submits with redirect:false) never sees it. -->
+    <DynamicDeleteModal
+      v-if="deleteAction && isDeleteOpen"
+      :is-open="isDeleteOpen"
+      :delete-link="deleteAction.url"
+      @deleted="onDeleted"
+      @close="isDeleteOpen = false" />
+
     <RedirectChoiceModal
       v-if="dynamicForm.redirectChoices.value"
       :options="dynamicForm.redirectChoices.value"

@@ -13,12 +13,17 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
-## [Unreleased] — planned as 1.26.0
+## [1.26.0] — 2026-11-20
 
 Pairs with `ariya-tech/dynamic-ui` v1.26.0. Contract: NUXT_INTEGRATION.md §18, §19.
 
 ### Added
 
+- **A "Delete" button on edit forms** (§2.19): a form's `deleteAction` renders a danger button in
+  the title row and the footer. It confirms in the shared delete modal, sends DELETE, emits
+  `deleted`, then navigates to its `redirectTo`, the form's single `redirectTo`, or back.
+- **`usePlatform().contactAddress` / `.contactHours`** (§11.12): the platform's address and
+  support hours from the brand payload, set on the ui-settings General tab. Null when blank.
 - **`dynamicUi.apiVersion`** (`NUXT_PUBLIC_DYNAMIC_UI_API_VERSION`, default `v1`): pins an
   unversioned `platformUrl` / `pageResolveUrl` to the server's versioned path
   (`…/api/platform` → `…/api/v1/platform`). An explicitly versioned URL is used as written.

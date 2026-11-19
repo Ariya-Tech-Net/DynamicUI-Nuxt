@@ -46,6 +46,8 @@ export interface UsePlatform {
 	/** The public contact details (§11.12), or null when none were set. */
 	contactEmail: ComputedRef<string | null>;
 	contactPhone: ComputedRef<string | null>;
+	contactAddress: ComputedRef<string | null>;
+	contactHours: ComputedRef<string | null>;
 	/**
 	 * Re-request the platform endpoint and repaint.
 	 *
@@ -106,5 +108,7 @@ export const usePlatform = (): UsePlatform => {
 		uiTheme: computed(() => uiThemeName(platform.value?.uiTheme)),
 		contactEmail: computed(() => platform.value?.contactEmail?.trim() || null),
 		contactPhone: computed(() => platform.value?.contactPhone?.trim() || null),
+		contactAddress: computed(() => platform.value?.contactAddress?.trim() || null),
+		contactHours: computed(() => platform.value?.contactHours?.trim() || null),
 	};
 };
