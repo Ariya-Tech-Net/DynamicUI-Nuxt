@@ -6,7 +6,7 @@ import StarRating from "../base/StarRating.vue";
 import NetImage from "./NetImage.vue";
 
 // Reviews of anything — a product, a store, a teacher (§18.3). Reads `listUrl`
-// (`{[listKey]: {data, last_page}}` or a bare array), offers "write a review" when
+// (`{[listKey]: {data, last_page}}` or a bare array; `listKey` may be a dotted path), offers "write a review" when
 // `canReview` (or `{can_review: true}` from `eligibilityUrl`), and POSTs
 // `{rating, [bodyKey]}` to `submitUrl`. The same props as the Flutter twin.
 const props = withDefaults(
@@ -33,7 +33,8 @@ const loaded = ref(false);
 const loadingMore = ref(false);
 
 const rowsOf = (res: any) => {
-	const col = res?.[props.listKey] ?? res?.data ?? res;
+	// `listKey` may be a path (`teacher.reviews`) when the reviews ride inside a record.
+	const col = props.listKey.split(".").reduce((o: any, k) => o?.[k], res) ?? res?.data ?? res;
 	return { rows: Array.isArray(col) ? col : (col?.data ?? []), last: Number(col?.last_page ?? 1) };
 };
 const author = (r: any) => r.student ?? r.customer ?? r.author ?? null;
@@ -154,7 +155,7 @@ watch(() => props.listUrl, load);
           <div class="h-8 w-8 shrink-0 overflow-hidden rounded-full">
             <NetImage :src="author(r)?.photo_url ?? author(r)?.avatar_url ?? null" />
           </div>
-          <span class="min-w-0 flex-1 truncate text-sm font-bold text-gray-900 dark:text-white">{{ author(r)?.name ?? r.name ?? t("reviews.anonymous") }}</span>
+          <span class="min-w-0 flex-1 truncate text-sm font-bold text-gray-900 dark:text-white">{{ (typeof author(r) === "string" ? author(r) : author(r)?.name) ?? r.name ?? t("reviews.anonymous") }}</span>
           <StarRating :value="r.rating" />
         </div>
         <p
