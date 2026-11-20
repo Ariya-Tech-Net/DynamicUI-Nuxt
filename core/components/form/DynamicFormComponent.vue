@@ -206,7 +206,8 @@ const onDeleted = () => {
   <DynamicTabbedFormComponent
     v-if="dynamicForm.tabbedFormData.value"
     :tabbed-form="dynamicForm.tabbedFormData.value"
-    :locale="locale">
+    :locale="locale"
+    @input-change="(name: string, value: any) => emit('input-change', name, value)">
     <!-- Keep forwarding the host's #custom slot down the tabbed branch: each tab
          body is its own DynamicFormComponent, so a `custom` field inside a tab
          only renders if the slot survives the whole hop down (§2.13). -->

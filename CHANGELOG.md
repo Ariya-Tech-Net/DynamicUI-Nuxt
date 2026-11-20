@@ -13,6 +13,15 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [Unreleased]
+
+### Fixed
+
+- A tabbed form now forwards `input-change` from every tab (`DynamicFormTab` →
+  `DynamicTabbedFormComponent` → `DynamicFormComponent`). Before, a host listening on
+  the outer form heard nothing when the endpoint returned a TabbedForm (§7), because
+  each tab keeps its own form state.
+
 ## [1.26.0] — 2026-11-20
 
 Pairs with `ariya-tech/dynamic-ui` v1.26.0. Contract: NUXT_INTEGRATION.md §18, §19.
