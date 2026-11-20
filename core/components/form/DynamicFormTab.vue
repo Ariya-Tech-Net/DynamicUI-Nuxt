@@ -16,6 +16,9 @@ const emit = defineEmits<{
   // This tab was saved through its OWN submit button. The parent marks it done
   // so a later "Save all" skips it instead of re-sending an already-stored tab.
   (e: 'saved'): void
+  // A field in this tab changed — forwarded so a host listening on the
+  // OUTER form (a live preview, a dirty flag) hears every tab.
+  (e: 'input-change', fieldName: string, value: any): void
 }>()
 
 // useDynamicForm() runs during this child's setup, so its inject() of the
@@ -59,7 +62,8 @@ defineExpose({ submit, dynamicForm })
     :dynamic-form="dynamicForm"
     :locale="locale ?? 'en'"
     :show-back="false"
-    @success="emit('saved')">
+    @success="emit('saved')"
+    @input-change="(name: string, value: any) => emit('input-change', name, value)">
     <template
         v-if="$slots.custom"
         #custom="slotProps">

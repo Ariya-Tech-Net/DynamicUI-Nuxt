@@ -12,6 +12,16 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 
 ---
 
+## [1.25.2] — 2026-11-20
+
+### Fixed
+
+- A tabbed form now forwards `input-change` from every tab (`DynamicFormTab` →
+  `DynamicTabbedFormComponent` → `DynamicFormComponent`). Before, a host listening on
+  the outer form heard nothing when the endpoint returned a TabbedForm (§7), because
+  each tab keeps its own form state. A maintenance release on the 1.25 line for hosts
+  not yet on 1.26; the same fix is in the next 1.26.x.
+
 ## [1.25.1] — 2026-11-16
 
 Pairs with `ariya-tech/dynamic-ui` v1.25.1.

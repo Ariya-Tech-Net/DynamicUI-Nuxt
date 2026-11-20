@@ -21,6 +21,9 @@ const props = withDefaults(
   { locale: 'en' },
 )
 
+// Any tab's field change, so the outer DynamicFormComponent can re-emit it.
+const emit = defineEmits<{ (e: 'input-change', fieldName: string, value: any): void }>()
+
 // Aliased to `t` like the other form components, so every chrome string here
 // reads the same way as `t('ui.save')` on a plain form's submit button.
 const { navigate, tr: t } = useDynamicUi()
@@ -265,7 +268,8 @@ watch(
         :ref="(el) => setTabHandle(tab.key, el)"
         :form="tab.form"
         :locale="locale"
-        @saved="statuses[tab.key] = 'saved'">
+        @saved="statuses[tab.key] = 'saved'"
+        @input-change="(name: string, value: any) => emit('input-change', name, value)">
         <template
         v-if="$slots.custom"
         #custom="slotProps">
