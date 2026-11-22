@@ -13,14 +13,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
-## [Unreleased]
+## [1.26.1] — 2026-11-22
+
+Pairs with `ariya-tech/dynamic-ui` v1.26.1 and the first tagged Flutter renderer,
+`dynamic_ui` 1.26.1. No contract change.
 
 ### Fixed
 
 - A tabbed form now forwards `input-change` from every tab (`DynamicFormTab` →
   `DynamicTabbedFormComponent` → `DynamicFormComponent`). Before, a host listening on
   the outer form heard nothing when the endpoint returned a TabbedForm (§7), because
-  each tab keeps its own form state.
+  each tab keeps its own form state. The fix shipped on the 1.25.x line as 1.25.2 but
+  missed 1.26.0, so moving from 1.25.2 to 1.26.0 lost it (an admin's live preview of
+  a tabbed settings form stopped updating).
 
 ## [1.26.0] — 2026-11-20
 
