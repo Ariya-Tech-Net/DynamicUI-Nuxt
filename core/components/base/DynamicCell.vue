@@ -5,6 +5,7 @@ import BaseBadge from "./BaseBadge.vue";
 import CellActions from "./CellActions.vue";
 import ImageLightbox from "./ImageLightbox.vue";
 import StarRating from "./StarRating.vue";
+import DateInput from "../form/DateInput.vue";
 import OnlineStatusDot from "./OnlineStatusDot.vue";
 import type { ColumnAction, TableColumn } from "../../types/SearchableTable";
 import { ROW_ACTION_DONE } from "../../types/SearchableTable";
@@ -160,6 +161,11 @@ function dateDraft(value: any): string | null {
  */
 function focusEditor(): void {
 	void nextTick(() => {
+		if (dateEditor.value) {
+			dateEditor.value.focus();
+			dateEditor.value.select();
+			return;
+		}
 		const el = editorEl.value;
 		if (!el) {
 			return;
@@ -245,6 +251,19 @@ function startEdit() {
 	openedWith.value = draft.value;
 	editing.value = true;
 	focusEditor();
+}
+
+/** The date editor (DateInput), focused and selected on open like the plain input. */
+const dateEditor = ref<{ focus: () => void; select: () => void } | null>(null);
+
+/**
+ * A date editor can report "done" more than once for one edit — a day picked from the
+ * calendar, then Enter, then focus leaving — so only the first one commits.
+ */
+function commitDate(): void {
+	if (editing.value) {
+		void commitEdit(draft.value);
+	}
 }
 
 function cancelEdit() {
@@ -721,6 +740,18 @@ const href = () => {
       </select>
       <!-- Enter commits, Escape abandons, blur commits — the "click away = save"
            a spreadsheet trains people to expect. -->
+      <!-- A date reads dd/mm/yyyy like every other date field (DateInput). It commits
+           on Enter and when focus leaves the WHOLE control — not on the hop to its own
+           calendar button — and on a day picked from the calendar. -->
+      <DateInput
+        v-else-if="editorType === 'date'"
+        ref="dateEditor"
+        v-model="draft"
+        :input-class="'ui-input !py-1 !text-sm'"
+        @picked="commitDate"
+        @enter="commitDate"
+        @leave="commitDate"
+        @keydown.esc.prevent="cancelEdit" />
       <input
         v-else
         ref="editorEl"

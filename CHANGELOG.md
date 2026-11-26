@@ -13,6 +13,23 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [Unreleased]
+
+No contract change: a date field still sends and receives `yyyy-mm-dd`
+(`yyyy-mm-ddTHH:mm` for `datetime-local`).
+
+### Changed
+
+- Date and date-time inputs always read **dd/mm/yyyy** (`26/11/2026`,
+  `26/11/2026 14:30`), whatever the browser's language. The native
+  `<input type="date">` prints in the visitor's OS locale — `11/26/2026` on an
+  English-US machine — and no page can change that, so `03/04/2026` meant March to
+  one admin and April to another. The new `DateInput` draws the text itself (typed
+  digits get their separators, impossible dates like `31/02` never reach the model)
+  and keeps the browser's own calendar behind a button (`showPicker()`). Used by
+  `BaseInput` for `date` / `datetime-local` and by an editable table cell's date
+  editor. New built-in string `ui.open_calendar` (en / ar / ckb).
+
 ## [1.26.1] — 2026-11-22
 
 Pairs with `ariya-tech/dynamic-ui` v1.26.1 and the first tagged Flutter renderer,

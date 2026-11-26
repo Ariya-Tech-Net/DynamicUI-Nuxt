@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { Eye, EyeOff } from 'lucide-vue-next'
 import { useDynamicUi } from '../../context'
 import VoiceInputButton from './VoiceInputButton.vue'
+import DateInput from './DateInput.vue'
 import { appendDictation, type DictationResult, type VoiceSettings } from '../../composables/useVoiceInput'
 
 interface Props {
@@ -114,6 +115,14 @@ const onDictated = (result: DictationResult) => {
 	emit('update:modelValue', appendDictation(props.modelValue, result.text))
 }
 
+// `date` and `datetime-local` draw their own dd/mm/yyyy text (DateInput): the native
+// control prints in the visitor's OS locale, which no page can change. Same model.
+const isDate = computed(() => props.type === 'date' || props.type === 'datetime-local')
+const onDateInput = (value: string) => {
+	errorMessageRef.value = null
+	emit('update:modelValue', value)
+}
+
 const handleInput = (event: Event) => {
 	const target = event.target as HTMLInputElement | HTMLTextAreaElement
 	const value = props.type === 'number' ? Number(target.value) : target.value
@@ -151,6 +160,14 @@ const handleInput = (event: Event) => {
         :class="[inputClasses, hasVoice ? 'pb-11' : '']"
         class="dui-autogrow resize-none"
         @input="handleInput" />
+      <DateInput
+        v-else-if="isDate"
+        :model-value="modelValue"
+        :with-time="type === 'datetime-local'"
+        :disabled="disabled"
+        :readonly="readonly"
+        :input-class="inputClasses"
+        @update:model-value="onDateInput" />
       <div
         v-else-if="adorned"
         :class="inputClasses"
