@@ -13,7 +13,9 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
-## [Unreleased]
+## [1.27.0] — 2026-11-27
+
+Pairs with `ariya-tech/dynamic-ui` v1.27.0 (no code changed there; version alignment).
 
 No contract change: a date field still sends and receives `yyyy-mm-dd`
 (`yyyy-mm-ddTHH:mm` for `datetime-local`).
