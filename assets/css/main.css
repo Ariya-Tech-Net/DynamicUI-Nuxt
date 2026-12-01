@@ -422,8 +422,11 @@
 /* A boolean field is one row: label and hint on the start side, the switch on the
    end (BaseToggle). The row borrows the theme's own field box, so it lines up with
    the text inputs beside it in every theme. The whole row is the hit area. */
+/* py-2, not py-2.5: the 24px toggle + 2×8px + the theme's 2px border is exactly the
+   2.75rem (44px) every .ui-input and select is. With py-2.5 a one-line switch row came
+   to 48px and stood taller than the field beside it. A row with a helper line grows. */
 .dui-switch-row {
-  @apply flex min-h-[2.75rem] cursor-pointer select-none items-center justify-between gap-4 px-3.5 py-2.5;
+  @apply flex min-h-[2.75rem] cursor-pointer select-none items-center justify-between gap-4 px-3.5 py-2;
 }
 .dui-switch-row--disabled {
   @apply cursor-not-allowed opacity-60;

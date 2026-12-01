@@ -13,6 +13,18 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.27.1] — 2026-12-01
+
+Pairs with `ariya-tech/dynamic-ui` v1.27.1 (no code changed there; version alignment).
+
+### Fixed
+
+- **A switch row is the same height as the inputs and selects beside it.**
+  `.dui-switch-row` had `py-2.5`: the 24px toggle plus 20px of padding plus the
+  theme's 2px border made a one-line row 48px, while `.ui-input` and the select box
+  are 44px (2.75rem) — so in a two-column form a toggle never lined up with the field
+  next to it. It is `py-2` now: exactly 44px. A row with a helper line still grows.
+
 ## [1.27.0] — 2026-11-27
 
 Pairs with `ariya-tech/dynamic-ui` v1.27.0 (no code changed there; version alignment).
