@@ -20,9 +20,13 @@
 
 /* Raise the OPEN select above the fields that follow it. Every `.multiselect` is
    position:relative, so without this the dropdown (absolutely positioned) is
-   painted behind the next control in the grid and appears to go "under" it. */
+   painted behind the next control in the grid and appears to go "under" it.
+   z-30, not z-20: the form's sticky action footer (.dui-form-footer) is z-20 and
+   comes later in the DOM, so at z-20 it painted OVER an open list near the bottom
+   of a form and hid its first options. z-30 is what CountrySelect's list uses; the
+   sidebar, its backdrop and the dropdown menus (z-40/50) still cover it. */
 .multiselect--active {
-  @apply z-20;
+  @apply z-30;
 }
 
 /* (0,3,0) — out-ranks every theme's (0,2,0) box rule regardless of import order.
@@ -166,6 +170,9 @@
 
 .dark .multiselect__content-wrapper {
   @apply border-gray-700 bg-gray-800;
+  /* A dark native scrollbar: without it the list's scrollbar is the browser's light
+     one — a white strip down the side of a dark panel. */
+  color-scheme: dark;
 }
 
 /* Base (non-highlighted) options only. `:not(--highlight)` is load-bearing: this

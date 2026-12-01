@@ -13,6 +13,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.27.2] — 2026-12-02
+
+Pairs with `ariya-tech/dynamic-ui` v1.27.2 (no code changed there; version alignment).
+
+### Fixed
+
+- **An open select is no longer hidden under the form's footer.** `.multiselect--active`
+  was `z-20`, the same as the sticky action footer (`.dui-form-footer`) that follows it
+  in the DOM — so a select near the bottom of a form opened UNDER the footer and its
+  first options were covered. It is `z-30` now, like CountrySelect's list.
+- **Dark mode: the option list's scrollbar is dark.** It was the browser's light
+  scrollbar — a white strip down a dark panel. `color-scheme: dark` on the panel.
+
 ## [1.27.1] — 2026-12-01
 
 Pairs with `ariya-tech/dynamic-ui` v1.27.1 (no code changed there; version alignment).
