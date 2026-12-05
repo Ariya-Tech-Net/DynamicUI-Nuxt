@@ -158,6 +158,10 @@ export interface DynamicShow {
 	// title when there is none (§6.1).
 	status?: string;
 	status_labels?: Record<string, string>;
+	// Seconds: re-fetch the page on that interval while it is visible (§6.8) — for
+	// a record whose state is still changing (a job running, a post publishing).
+	// The server stops it by sending a page without it.
+	refreshInterval?: number;
 	actions?: ShowAction[];
 	tabs: ShowTab[];
 	/**

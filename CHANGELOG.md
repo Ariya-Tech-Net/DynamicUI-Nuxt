@@ -13,6 +13,18 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.28.0] — 2026-12-05
+
+Pairs with `ariya-tech/dynamic-ui` v1.28.0 (`DynamicShow::refreshInterval()`).
+
+### Added
+
+- **A show page can refresh itself** (`refreshInterval`, §6.8): seconds between
+  re-fetches of the whole page while it is visible — a 5s floor, paused while the tab
+  is hidden, re-fetched when it is shown again, skipped while an action's form modal
+  is open. For a record still changing (a job running, a post publishing); the server
+  stops it by sending the page without the key.
+
 ## [1.27.2] — 2026-12-02
 
 Pairs with `ariya-tech/dynamic-ui` v1.27.2 (no code changed there; version alignment).

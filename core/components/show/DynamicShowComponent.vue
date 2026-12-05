@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, provide, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import type { DynamicShow, ShowAction, ShowCustomSection } from "../../types/DynamicShow";
 import { SHOW_ACTION, SHOW_REFRESH } from "../../composables/useDynamicShow";
 import { initialTabKey, withTabHash, writeTabHash } from "../../utils/tabHash";
@@ -96,6 +96,38 @@ const requestRefresh = () => {
 	emit("refresh");
 	void injectedRefresh?.();
 };
+
+// ---------------------------------------------------------------------------
+// Live refresh (`refreshInterval`, §6.8) — the dashboard's rule: seconds, a 5s
+// floor, paused while the tab is hidden, an immediate refresh when it is shown
+// again. Each refresh returns the NEW descriptor, so the server ends the polling
+// simply by leaving `refreshInterval` out once the record has settled.
+// ---------------------------------------------------------------------------
+const intervalMs = computed(() => {
+	const seconds = Number(props.show?.refreshInterval);
+	return Number.isFinite(seconds) && seconds > 0 ? Math.max(seconds, 5) * 1000 : 0;
+});
+let pollTimer: ReturnType<typeof setInterval> | undefined;
+const pollNow = () => {
+	if (!document.hidden && !formModalOpen.value) requestRefresh();
+};
+const onVisibility = () => {
+	if (!document.hidden) pollNow();
+};
+function stopPolling(): void {
+	if (pollTimer) clearInterval(pollTimer);
+	pollTimer = undefined;
+	if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+}
+function startPolling(): void {
+	stopPolling();
+	if (!intervalMs.value || typeof document === "undefined") return;
+	pollTimer = setInterval(pollNow, intervalMs.value);
+	document.addEventListener("visibilitychange", onVisibility);
+}
+onMounted(startPolling);
+onBeforeUnmount(stopPolling);
+watch(intervalMs, startPolling);
 
 const isExternal = (link: string) =>
 	/^https?:\/\//.test(link) &&
