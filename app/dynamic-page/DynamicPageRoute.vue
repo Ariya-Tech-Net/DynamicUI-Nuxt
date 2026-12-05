@@ -29,7 +29,7 @@
  * opt-in. See app/dynamic-page/route.ts.
  */
 import { versionedApiUrl } from "@ariyatech/dynamic-ui/utils/apiVersion";
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import {
 	navigateTo,
 	setPageLayout,
@@ -118,6 +118,10 @@ const locale = computed(() => (nuxtApp.$i18n as any)?.locale?.value as string | 
 // a fresh answer.
 const preloadedPages = usePreloadedPages();
 let askServer = false;
+// True while reloadPage() runs: the page on screen stays, with no spinner, until
+// the new descriptor replaces it (a show page's live refresh, or the re-fetch after
+// an action). A ref, since the template reads it.
+const refreshing = ref(false);
 
 const { data, refresh, status } = await useAsyncData(
 	computed(() => `dui-page:${path.value}`),
@@ -135,7 +139,13 @@ const { data, refresh, status } = await useAsyncData(
 
 		return preloaded
 			? Promise.resolve(showPage(preloaded, resolveUrl, path.value, query))
-			: nuxtApp.runWithContext(() => resolvePage(resolveUrl, path.value, query));
+			: refreshing.value && (page.value ?? data.value)
+				// A refresh of the page on screen: quiet (no spinner, no bar), and a
+				// failed one keeps that page — `page` is null when the server rendered
+				// it, so the cached `data` is the page shown. A 404 still ends it.
+				? nuxtApp.runWithContext(() => resolvePage(resolveUrl, path.value, query, true))
+					.then((fresh) => fresh ?? (state.value.notFound ? null : (page.value ?? data.value ?? null)))
+				: nuxtApp.runWithContext(() => resolvePage(resolveUrl, path.value, query));
 	},
 );
 
@@ -271,12 +281,14 @@ function onErrorAction(action: "home" | "retry" | "login") {
  */
 async function reloadPage() {
 	askServer = true;
+	refreshing.value = true;
 	try {
 		await nuxtApp.runWithContext(() => refresh());
 		if (!data.value) await nuxtApp.runWithContext(() => reload());
 	}
 	finally {
 		askServer = false;
+		refreshing.value = false;
 	}
 }
 </script>
@@ -295,7 +307,7 @@ async function reloadPage() {
   <DynamicPageComponent
     v-if="page || data || status === 'pending'"
     :page="page ?? data"
-    :loading="status === 'pending'"
+    :loading="status === 'pending' && !refreshing"
     :reload="reloadPage" />
   <DynamicErrorPage
     v-else

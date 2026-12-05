@@ -13,6 +13,23 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.28.2] — 2026-12-05
+
+Pairs with `ariya-tech/dynamic-ui` v1.28.2 (no code changed there; version alignment).
+
+### Fixed
+
+- **A page that refreshes itself no longer shows it.** A show page's live refresh
+  (`refreshInterval`, §6.8) and the re-fetch after a show action lit the top progress
+  bar each time, and the dynamic-page route could fall back to its loading spinner.
+  Now the page stays on screen and the new data replaces it quietly:
+  - `useDynamicPage().reload()` and `useDynamicShow().refresh()` are quiet when a page is
+    shown — no loading state, and a failed refresh keeps the page;
+  - the dynamic-page route treats its reload as quiet even for a server-rendered page;
+  - `utils/loadingBar` gains `apiQuiet`, `apiBusy()` and `quietly()`; the layer's
+    loading-bar plugin follows `apiBusy()`, so quiet requests never start the bar.
+    Hosts keep calling `startApiLoad()` / `endApiLoad()` for every request — no change.
+
 ## [1.28.1] — 2026-12-05
 
 Pairs with `ariya-tech/dynamic-ui` v1.28.1 (no code changed there; version alignment).

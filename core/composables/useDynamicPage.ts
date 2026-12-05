@@ -7,6 +7,7 @@ import type {
 import { isDynamicPage } from "../types/DynamicPage";
 import { useDynamicUi } from "../context";
 import { extractLaravelErrors } from "../utils/extractLaravelErrors";
+import { quietly } from "../utils/loadingBar";
 
 /**
  * Extra query parameters sent alongside the path, so a resolver can answer
@@ -72,20 +73,25 @@ export const useDynamicPage = () => {
 		resolveUrl: string,
 		path: string,
 		query: DynamicPageQuery = {},
+		quiet = false,
 	): Promise<DynamicPageDescriptor | null> => {
 		lastResolveUrl = resolveUrl;
 		lastPath = path;
 		lastQuery = query;
 
-		state.value.isLoading = true;
-		state.value.notFound = false;
-		state.value.error = null;
-		state.value.status = null;
+		// A QUIET resolve (reload() of a page already on screen — a live refresh
+		// every few seconds, or the re-fetch after an action) keeps the page shown
+		// and swaps the new descriptor in when it arrives: no spinner, no flash.
+		if (!quiet) {
+			state.value.isLoading = true;
+			state.value.notFound = false;
+			state.value.error = null;
+			state.value.status = null;
+		}
 
 		try {
-			const response = (await http(resolveUrl, {
-				query: { path, ...query },
-			})) as IDynamicPageResponse;
+			const ask = () => http(resolveUrl, { query: { path, ...query } });
+			const response = (await (quiet ? quietly(ask) : ask())) as IDynamicPageResponse;
 
 			const resolved = response?.page;
 
@@ -109,6 +115,13 @@ export const useDynamicPage = () => {
 				page.value = null;
 				state.value.notFound = true;
 				return null;
+			}
+
+			// A quiet refresh that failed (a dropped connection mid-poll) leaves the
+			// page it had on screen; the next refresh tries again.
+			if (quiet) {
+				console.warn("Dynamic page refresh failed; keeping the page shown:", error);
+				return page.value;
 			}
 
 			const errors = extractLaravelErrors(error);
@@ -146,10 +159,12 @@ export const useDynamicPage = () => {
 	 * shows. This is what gets handed to DynamicShowComponent through SHOW_REFRESH,
 	 * so a show page's own actions refresh the whole descriptor and not just part
 	 * of it: the action may well have changed the page's title or its buttons too.
+	 * With a page on screen it is quiet: no loading state, the page stays until the
+	 * new one replaces it.
 	 */
 	const reload = (): Promise<DynamicPageDescriptor | null> =>
 		lastResolveUrl
-			? resolvePage(lastResolveUrl, lastPath, lastQuery)
+			? resolvePage(lastResolveUrl, lastPath, lastQuery, page.value !== null)
 			: Promise.resolve(null);
 
 	return { page, state, resolvePage, showPage, reload };

@@ -7,6 +7,7 @@ import type {
 } from "../types/DynamicShow";
 import { useDynamicUi } from "../context";
 import { extractLaravelErrors } from "../utils/extractLaravelErrors";
+import { quietly } from "../utils/loadingBar";
 
 /**
  * Provided by DynamicShowComponent so any nested ShowActionButton can dispatch
@@ -43,15 +44,22 @@ export const useDynamicShow = () => {
 	const state = ref<IDynamicShowState>({ isLoading: true, error: null });
 	let lastUrl = "";
 
-	const fetchShowConfig = async (url: string): Promise<DynamicShow | null> => {
+	const fetchShowConfig = async (url: string, quiet = false): Promise<DynamicShow | null> => {
 		lastUrl = url;
-		state.value.isLoading = true;
-		state.value.error = null;
+		// Quiet (refresh() of a page already shown): keep it on screen, no spinner.
+		if (!quiet) {
+			state.value.isLoading = true;
+			state.value.error = null;
+		}
 		try {
-			const response = (await http(url)) as IDynamicShowResponse;
+			const response = (await (quiet ? quietly(() => http(url)) : http(url))) as IDynamicShowResponse;
 			show.value = response.show;
 			return response.show;
 		} catch (error) {
+			if (quiet) {
+				console.warn("Show page refresh failed; keeping the page shown:", error);
+				return show.value;
+			}
 			const errors = extractLaravelErrors(error);
 			state.value.error = errors.general ?? "Failed to load page.";
 			console.error("Error fetching show config:", error);
@@ -61,9 +69,12 @@ export const useDynamicShow = () => {
 		}
 	};
 
-	/** Re-fetch the last loaded page (e.g. after an action mutates the resource). */
+	/**
+	 * Re-fetch the last loaded page (after an action, or a live refresh) — quietly
+	 * when one is on screen: the data is swapped in, the page never blanks.
+	 */
 	const refresh = (): Promise<DynamicShow | null> =>
-		lastUrl ? fetchShowConfig(lastUrl) : Promise.resolve(null);
+		lastUrl ? fetchShowConfig(lastUrl, show.value !== null) : Promise.resolve(null);
 
 	// Hand `refresh` down to the DynamicShowComponent the host renders, so an
 	// action the LIBRARY performs (a method link, an action form) pulls fresh data
