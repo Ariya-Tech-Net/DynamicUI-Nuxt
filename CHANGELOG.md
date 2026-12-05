@@ -13,6 +13,16 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.28.1] — 2026-12-05
+
+Pairs with `ariya-tech/dynamic-ui` v1.28.1 (no code changed there; version alignment).
+
+### Fixed
+
+- **A long link on a show page wraps inside its card.** A URL has no spaces to break
+  at, so a link field showing its address ran past the card's edge.
+  `.dui-show-link` now has `overflow-wrap: anywhere`.
+
 ## [1.28.0] — 2026-12-05
 
 Pairs with `ariya-tech/dynamic-ui` v1.28.0 (`DynamicShow::refreshInterval()`).

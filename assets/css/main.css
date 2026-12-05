@@ -378,7 +378,10 @@
 }
 /* Links (email, phone, link) in ink; the brand colour is the hover, not the resting
    state — a page of pink values reads as a page of buttons. */
+/* `overflow-wrap: anywhere`: a long URL has no space to break at, so without it a
+   link shown as its own address ran out of its card. */
 .dui-show-link {
+  overflow-wrap: anywhere;
   @apply text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors
     hover:text-primary hover:decoration-primary/50
     dark:text-gray-50 dark:decoration-white/20 dark:hover:text-primary-light;
