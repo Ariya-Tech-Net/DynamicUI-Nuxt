@@ -160,10 +160,19 @@ const isFormLink = (link: string) => /\/form(?:[/?#]|$)/.test(link);
 const isDeleteModalOpen = ref(false);
 const deleteLink = ref("");
 
-// After a successful delete, go back to the list. The show route is
-// "…/<id>/show" (admin/driver) — strip that tail to get the resource list path.
+// After a successful delete, go back to the list — but only when the delete
+// removed THIS record, i.e. it was one of the page's own header actions. A
+// delete on a row of a table section (a student taken out of a class, a line
+// removed from an order) leaves the record standing, so the page re-fetches and
+// stays where it is. The show route is "…/<id>/show" (admin/driver) — strip
+// that tail to get the resource list path.
 const onDeleted = () => {
 	isDeleteModalOpen.value = false;
+	const deletedThisRecord = (props.show?.actions ?? []).some((a: ShowAction) => a.link === deleteLink.value);
+	if (!deletedThisRecord) {
+		requestRefresh();
+		return;
+	}
 	emit("deleted");
 	if (typeof window === "undefined") return;
 	const path = window.location.pathname;

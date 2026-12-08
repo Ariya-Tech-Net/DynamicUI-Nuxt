@@ -13,6 +13,18 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.29.0] — 2026-12-07
+
+Pairs with `ariya-tech/dynamic-ui` v1.29.0, which lets a host add its own tabs and
+fields to the ui-settings screen (§11.13; no frontend change needed for that).
+
+### Fixed
+
+- **A delete on a show page's table row no longer leaves the page.** The show page
+  treated every confirmed delete as the record itself being deleted and navigated to
+  the list. Now only a delete from the page's own header actions does; a row delete
+  (a student taken out of a class, say) re-fetches the page and stays on its tab.
+
 ## [1.28.2] — 2026-12-05
 
 Pairs with `ariya-tech/dynamic-ui` v1.28.2 (no code changed there; version alignment).
