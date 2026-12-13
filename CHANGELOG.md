@@ -13,6 +13,11 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.31.0] — 2026-12-13
+
+No code changed; version alignment with `ariya-tech/dynamic-ui` v1.31.0, whose quick
+search now also matches a record's id (no payload change).
+
 ## [1.30.0] — 2026-12-13
 
 Pairs with `ariya-tech/dynamic-ui` v1.30.0, which adds `TableColumn::maxChars()`.
