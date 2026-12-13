@@ -14,13 +14,22 @@ import { Globe, Check, ChevronDown } from "lucide-vue-next";
 //
 // Requires @nuxtjs/i18n in the host. `label` is a plain string rather than an
 // i18n key so the component carries no assumption about the host's message tree.
+//
+// `cookie`: the name the host keeps the language under, when it is not the layer's
+// `i18n_locale` — a host whose API client and own boot plugin already read another
+// cookie (pay4me's `locale`). Writing only `i18n_locale` there switched nothing: the
+// host's plugin runs after the layer's and put the old language straight back.
 const props = withDefaults(
-  defineProps<{ tone?: "panel" | "gold"; label?: string }>(),
-  { tone: "panel", label: "Language" },
+  defineProps<{ tone?: "panel" | "gold"; label?: string; cookie?: string }>(),
+  { tone: "panel", label: "Language", cookie: "i18n_locale" },
 );
 
 const { locale, locales } = useI18n();
-const localeCookie = useCookie<string>("i18n_locale");
+const localeCookie = useCookie<string>(props.cookie, {
+  maxAge: 60 * 60 * 24 * 365,
+  path: "/",
+  sameSite: "lax",
+});
 const open = ref(false);
 
 const available = computed(() =>
@@ -47,7 +56,17 @@ async function select(code: string) {
   // flush before we tear the page down — otherwise the reload can race it and
   // come back in the OLD language.
   await nextTick();
-  if (typeof window !== "undefined") window.location.reload();
+  if (typeof window === "undefined") return;
+  // A `?lang=` in the address would pin the OLD language on reload (hosts let the
+  // URL win over the cookie, so each language has its own crawlable address), so
+  // rewrite it to the new one rather than reloading as-is.
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.set("lang", code);
+    window.location.replace(url.toString());
+    return;
+  }
+  window.location.reload();
 }
 
 const cls = computed(() =>

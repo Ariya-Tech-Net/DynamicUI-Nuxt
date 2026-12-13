@@ -57,33 +57,26 @@ const onRowClick = (event) => {
 </script>
 
 <template>
-  <!-- One row instead of a label floating over a lonely switch: the label (and its
-       hint) on the start side, the switch on the end, inside the theme's field box.
-       `h-full justify-end` drops the row to the bottom of its grid cell, so beside a
-       text input or a file drop box its bottom edge lines up with that field's box.
-       No bottom margin: the grid gap spaces it, and a margin here lifted the row
-       16px above its neighbour's bottom edge. -->
-  <div class="flex h-full flex-col justify-end">
+  <!-- Laid out like every other field: the label ABOVE (`ui-label mb-1`, as
+       BaseInput), then a box exactly the theme's input height (--dui-field-h) holding
+       the switch, then the hint under it, as under a text input. Side by side in a form
+       grid, labels line up with labels and boxes with boxes. The label used to sit
+       INSIDE the box, which made the box taller than its neighbours and left its
+       top edge level with their labels instead. The whole box is the hit area. -->
+  <div class="ui-field">
+    <label
+      v-if="label"
+      :id="labelId"
+      class="ui-label mb-1">
+      {{ label }}
+      <span
+        v-if="required"
+        class="text-red-500">*</span>
+    </label>
     <div
       class="ui-field-box dui-switch-row"
       :class="[error ? 'ui-input--error' : '', disabled || readonly ? 'dui-switch-row--disabled' : '']"
       @click="onRowClick">
-      <span class="min-w-0 flex-1 text-start">
-        <span
-          v-if="label"
-          :id="labelId"
-          class="ui-label">
-          {{ label }}
-          <span
-            v-if="required"
-            class="text-red-500">*</span>
-        </span>
-        <span
-          v-if="helper && !error"
-          class="ui-helper mt-0.5 block">
-          {{ helper }}
-        </span>
-      </span>
       <Toggle
         v-model="value"
         class="brand-toggle shrink-0"
@@ -91,6 +84,12 @@ const onRowClick = (event) => {
         :readonly="readonly"
         :labelledby="label ? labelId : undefined" />
     </div>
+
+    <p
+      v-if="helper && !error"
+      class="ui-helper mt-1">
+      {{ helper }}
+    </p>
 
     <p
       v-if="error"

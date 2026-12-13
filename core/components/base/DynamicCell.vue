@@ -22,6 +22,7 @@ import {
 	isExternalLink,
 	linkTemplate,
 	toInternalPath,
+	clipText,
 } from "../../utils/columnCell";
 
 // One column's value, rendered for one entity, dispatched on `display_type`
@@ -703,6 +704,11 @@ const text = (): string => {
 	return String(v);
 };
 
+// The cell's text cut to the column's `max_chars` (default 50, see clipText), and
+// the full text for its tooltip when it was cut — the record's show page has it whole.
+const shownText = (): string => clipText(text(), props.column.max_chars);
+const fullTitle = (): string | undefined => (shownText() !== text() ? text() : undefined);
+
 const href = () => {
 	const template = linkTemplate(props.column);
 	return template ? buildRowLink(template, props.entity) : null;
@@ -845,6 +851,7 @@ const href = () => {
       <CellActions
         v-if="column.has_action"
         :actions="getActions(entity[column.display_key])"
+        :max-chars="column.max_chars"
         @run="onActionRun" />
 
       <!-- toggle — the same boolean, as a switch you can actually flip -->
@@ -985,21 +992,23 @@ const href = () => {
           <a
             v-if="href()"
             :href="href()"
+            :title="fullTitle()"
             @click="onLinkClick($event, href())">
-            {{ text() }}
+            {{ shownText() }}
           </a>
           <p
             v-else
-            class="text-light">
-            {{ text() }}
+            class="text-light"
+            :title="fullTitle()">
+            {{ shownText() }}
           </p>
         </section>
 
         <!-- `string` and every unmapped display_type fall through to text. -->
         <section v-else>
-          <p>
+          <p :title="fullTitle()">
             <template
-              v-for="(part, i) in brParts(text())"
+              v-for="(part, i) in brParts(shownText())"
               :key="i">
               <br v-if="i">{{ part }}
             </template>

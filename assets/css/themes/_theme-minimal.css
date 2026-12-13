@@ -5,6 +5,11 @@
    Scoped under `:where([data-dui-ui="minimal"])` — see main.css for the contract.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): py-2 + 20px line + 1px borders = 38px. */
+  :where([data-dui-ui="minimal"]) {
+    --dui-field-h: 2.375rem;
+  }
+
   /* ---------- Surfaces ---------- */
   :where([data-dui-ui="minimal"]) .card {
     @apply rounded-md p-4 bg-white border border-gray-200 shadow-none dark:bg-gray-900 dark:border-gray-700;

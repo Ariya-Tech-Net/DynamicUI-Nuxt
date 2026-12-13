@@ -123,3 +123,19 @@ export function buildRowLink(template: string, row: Record<string, any>): string
 export function linkTemplate(column: TableColumn): string | null | undefined {
 	return column.linkAddress ?? column.link_address;
 }
+
+/**
+ * A table/card cell's text cut to the column's `max_chars` (default 50) with "…".
+ * Counted in characters, not UTF-16 units, so Arabic and emoji never split mid-letter.
+ * Returns the text unchanged when it fits, or when the column sets 0 (never cut).
+ */
+export const DEFAULT_MAX_CHARS = 50;
+
+export function clipText(text: string, maxChars?: number | null): string {
+    const max = maxChars ?? DEFAULT_MAX_CHARS;
+    if (!max || !text) {
+        return text;
+    }
+    const chars = Array.from(text);
+    return chars.length > max ? chars.slice(0, max - 1).join("").trimEnd() + "…" : text;
+}

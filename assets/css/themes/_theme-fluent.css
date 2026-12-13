@@ -8,6 +8,11 @@
    Scoped under `:where([data-dui-ui="fluent"])` — see main.css for the contract.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): py-[7px] + 20px line + 1px borders = 36px. */
+  :where([data-dui-ui="fluent"]) {
+    --dui-field-h: 2.25rem;
+  }
+
   /* ---------- Shell (DuiSidebar's dark page + panels, RGB channels) ----------
      Fluent's neutral dark: #1f1f1f page, #292929 panels. */
   :where([data-dui-ui="fluent"]) {

@@ -5,6 +5,11 @@
    Scoped under `:where([data-dui-ui="soft"])` — see main.css for the contract.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): py-2.5 + 20px line + 1px borders = 42px. */
+  :where([data-dui-ui="soft"]) {
+    --dui-field-h: 2.625rem;
+  }
+
   /* ---------- Surfaces ---------- */
   :where([data-dui-ui="soft"]) .card {
     @apply rounded-2xl p-6 bg-white border border-gray-100 shadow-sm ring-1 ring-black/5

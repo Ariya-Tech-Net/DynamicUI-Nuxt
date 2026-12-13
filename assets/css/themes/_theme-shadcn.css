@@ -7,6 +7,11 @@
    Scoped under `:where([data-dui-ui="shadcn"])` — see main.css for the contract.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): py-2 + 20px line + 1px borders = 38px. */
+  :where([data-dui-ui="shadcn"]) {
+    --dui-field-h: 2.375rem;
+  }
+
   /* ---------- Shell (DuiSidebar's dark page + panels, RGB channels) ----------
      zinc-950 page and panels (separated by hairlines), zinc-900 popups. */
   :where([data-dui-ui="shadcn"]) {

@@ -53,6 +53,16 @@
     font-family: "Inter", system-ui, sans-serif;
   }
 
+  /* One height for every single-line control — text input, select, switch row —
+     so they line up side by side in a form grid. Each theme sets its own value to
+     whatever its .ui-input comes to naturally (padding + line + border); the select
+     box and the switch row read it instead of a fixed 2.75rem, which stood 6px taller
+     than a 38px input in the compact themes. `:where(:root)` so it has no
+     specificity: a theme's `:where([data-dui-ui="…"])` value must win. */
+  :where(:root) {
+    --dui-field-h: 2.75rem;
+  }
+
   /* The native date/time picker button is a hard-coded DARK glyph the browser
      paints itself — on a dark input it is a black icon on a near-black field, i.e.
      invisible. It cannot be recoloured (it's a shadow-DOM pseudo-element with no
@@ -422,14 +432,18 @@
   overflow-y: auto;
 }
 
-/* A boolean field is one row: label and hint on the start side, the switch on the
-   end (BaseToggle). The row borrows the theme's own field box, so it lines up with
-   the text inputs beside it in every theme. The whole row is the hit area. */
-/* py-2, not py-2.5: the 24px toggle + 2×8px + the theme's 2px border is exactly the
-   2.75rem (44px) every .ui-input and select is. With py-2.5 a one-line switch row came
-   to 48px and stood taller than the field beside it. A row with a helper line grows. */
+/* A boolean field's box (BaseToggle): the switch inside the theme's own field box,
+   its label above and hint below like any input, so it lines up with the fields
+   beside it in every theme. The whole box is the hit area. Height = --dui-field-h
+   with py-1, so the 20px switch fits even the 36px fluent box. */
 .dui-switch-row {
-  @apply flex min-h-[2.75rem] cursor-pointer select-none items-center justify-between gap-4 px-3.5 py-2;
+  @apply flex cursor-pointer select-none items-center gap-4 px-3 py-1;
+  min-height: var(--dui-field-h);
+}
+/* A single-line input never comes out shorter than the shared height either
+   (an adorned box, a date input), so the row stays level. Textareas grow freely. */
+.ui-input:not(textarea) {
+  min-height: var(--dui-field-h);
 }
 .dui-switch-row--disabled {
   @apply cursor-not-allowed opacity-60;

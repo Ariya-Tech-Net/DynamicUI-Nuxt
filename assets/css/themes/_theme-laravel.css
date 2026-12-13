@@ -7,6 +7,11 @@
    Scoped under `:where([data-dui-ui="laravel"])` — see main.css for the contract.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): py-2 + 20px line + 1px borders = 38px. */
+  :where([data-dui-ui="laravel"]) {
+    --dui-field-h: 2.375rem;
+  }
+
   /* ---------- Surfaces ---------- */
   :where([data-dui-ui="laravel"]) .card {
     @apply p-6 bg-white shadow-sm sm:rounded-lg dark:bg-gray-800;

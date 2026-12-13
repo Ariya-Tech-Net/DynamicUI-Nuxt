@@ -13,6 +13,44 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.30.0] — 2026-12-13
+
+Pairs with `ariya-tech/dynamic-ui` v1.30.0, which adds `TableColumn::maxChars()`.
+
+### Added
+
+- **Long cell text is cut, in every table.** Text and link cells, including a row's
+  name rendered as a link action, show at most `max_chars` characters (default 50)
+  with "…", and the full text as a tooltip. A long product name used to stretch its
+  column until the rest of the row scrolled out of sight. `0` never cuts. Counted in
+  characters, so Arabic and emoji never split mid-letter.
+- **Filters pick "equals" for you on choice columns.** A filter on a select column
+  (static or table-backed) or a boolean column now chooses "equals" and locks the
+  method box: "contains" against an id or a yes/no value means nothing. A column with
+  only one method is locked the same way.
+- **Boolean columns filter with a True / False select**, not a text box. It sends
+  `1` / `0`: the backend validates the filter with Laravel's `boolean` rule, which
+  rejects the strings "true" / "false".
+- **`DuiLangDropdown` takes a `cookie` prop** for hosts that keep the language under
+  their own cookie name. Writing only `i18n_locale` there switched nothing, because the
+  host's boot plugin put the old language straight back. A `?lang=` in the address is
+  rewritten to the new language on the reload instead of pinning the old one.
+
+### Fixed
+
+- **Inputs, selects and switches are one height, per theme.** A new `--dui-field-h`
+  variable, set by each theme to its own input height (38px minimal/laravel/shadcn,
+  42px soft, 36px fluent, 44px vibrant, 48px material). The select box and the switch
+  row used a fixed 44px and stood taller than a 38px text input beside them.
+- **A switch field is laid out like every other field**: label above, a box of the
+  input's height holding the switch, hint below. With the label inside the box, the
+  box was taller than its neighbours and its top lined up with their labels.
+- **Card images from a cards-only column.** A column hidden from the table but given a
+  card slot (`->hideFromTable()->cardImage()`) was skipped with the other hidden
+  columns, so the cards showed no picture.
+- **Card titles wrap to two lines** instead of being cut to one, and drop the table's
+  small avatar when the card already shows the picture.
+
 ## [1.29.0] — 2026-12-07
 
 Pairs with `ariya-tech/dynamic-ui` v1.29.0, which lets a host add its own tabs and

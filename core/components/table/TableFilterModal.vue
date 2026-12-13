@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, ref, unref} from 'vue'
 import BaseModal from '../base/BaseModal.vue'
-import type {ITableColumns, TableColumn} from '../../types/SearchableTable'
+import type {AllowedSearchMethod, ITableColumns, TableColumn} from '../../types/SearchableTable'
 import BaseInput from '../form/BaseInput.vue'
 import {BadgePlusIcon, DeleteIcon} from "lucide-vue-next"
 import BaseButton from '../form/BaseButton.vue'
@@ -54,7 +54,7 @@ const removeFilter = (i: number) => filters.value.splice(i, 1)
 // input left showing the wrong control).
 const setColumn = (filter: ColumnFilter, column: string) => {
 	filter.column = column
-	filter.method = null
+	filter.method = lockedMethod(column) as AllowedSearchMethod
 	filter.value = ''
 	filter.valueLabel = null
 }
@@ -93,6 +93,31 @@ const clearAllFilters = () => {
 
 const getColumn = (searchKey: string) =>
 	filterableColumns.value.find((c) => c.search_key === searchKey)
+
+// A boolean column (`TableColumn::boolean()` / `toggle()`) has two possible values,
+// so its value box is a True / False select rather than free text. The values are
+// "1" / "0": the server validates a boolean filter with Laravel's `boolean` rule,
+// which refuses the strings "true" / "false".
+const isBooleanColumn = (columnKey: string) => getColumn(columnKey)?.type === 'boolean'
+
+const booleanOptions = computed<SelectInputOption[]>(() => [
+	{ text: tr('filters.true', 'True'), value: '1' },
+	{ text: tr('filters.false', 'False'), value: '0' },
+])
+
+// When the value is picked from a list (a select's static or table-backed options,
+// or a boolean's True / False) the only comparison that means anything is
+// "equals" — "contains" or "higher than" against an id is noise. So such a column
+// gets "equals" chosen for it and the method box is locked, saving a pointless
+// click. Same for any column offering just one method. Returns null (pick it
+// yourself) when "equals" is not among the column's methods.
+function lockedMethod(columnKey: string): AllowedSearchMethod | null {
+	const col = getColumn(columnKey)
+	const methods = col?.allowedSearchMethods ?? []
+	if (methods.length === 1) return methods[0]
+	const picked = isBooleanColumn(columnKey) || !!col?.allowed_values?.type
+	return picked && methods.includes('equals') ? 'equals' : null
+}
 
 function getMethodOptions(columnKey: string) {
 	const col = getColumn(columnKey)
@@ -140,6 +165,7 @@ onMounted(()=>{
           v-if="filter.column"
           v-model="filter.method"
           class="min-w-[10rem] flex-1"
+          :disabled="!!lockedMethod(filter.column)"
           :label="tr('filters.method', 'Method')"
           :options="getMethodOptions(filter.column)" />
         <template v-if="filter.method">
@@ -150,6 +176,14 @@ onMounted(()=>{
             :label="tr('filters.value', 'Value')"
             :placeholder="tr('filters.select_value', 'Select value')"
             :options="getColumn(filter.column)?.allowed_values.options"
+            @option-change="(opt) => setFilterLabel(filter, opt)" />
+          <BaseSelect
+            v-else-if="isBooleanColumn(filter.column)"
+            v-model="filter.value"
+            class="min-w-[11rem] flex-1"
+            :label="getColumn(filter.column)?.display_name || tr('filters.value', 'Value')"
+            :placeholder="tr('filters.select_value', 'Select value')"
+            :options="booleanOptions"
             @option-change="(opt) => setFilterLabel(filter, opt)" />
           <BaseSelect
             v-else-if="getColumn(filter.column)?.allowed_values?.type === 'table'"

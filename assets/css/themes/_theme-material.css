@@ -13,6 +13,11 @@
    above the box, in the same small caption style.
    ========================================================================== */
 @layer components {
+  /* Shared control height (main.css --dui-field-h): the filled select box; a floating-label input is 56px and grows past it. */
+  :where([data-dui-ui="material"]) {
+    --dui-field-h: 3rem;
+  }
+
   /* ---------- Surfaces ---------- */
   :where([data-dui-ui="material"]) .card {
     @apply rounded-xl p-6 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.12),0_1px_3px_1px_rgb(0_0_0/0.06)]

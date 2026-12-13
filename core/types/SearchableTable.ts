@@ -20,7 +20,7 @@ export type AllowedSearchMethod =
     | 'starts_with'
     | 'ends_with';
 
-type ColumnType = 'string' | 'number' | 'select' | 'date' | 'image';
+type ColumnType = 'string' | 'number' | 'select' | 'date' | 'image' | 'boolean';
 type ColumnDisplayType =
     | 'string'
     | 'link'
@@ -63,6 +63,9 @@ export interface TableColumn {
     show_in_table: boolean;
     has_action: boolean;
     image_key: string;
+    // Most characters a text/link cell shows before "…" (full text in its tooltip).
+    // Absent ⇒ 50 (DEFAULT_MAX_CHARS); 0 ⇒ never cut.
+    max_chars?: number;
     // The `image_key` thumbnail beside the value is an upload target (§3.6): clicking
     // it POSTs `{ id, column: image_key, value: <file> }` to `editableUrl`. Separate
     // from `editable`, which is the VALUE's editor.
@@ -254,7 +257,11 @@ export class TableColumns implements ITableColumns {
                 slots.actions ??= column;
                 continue;
             }
-            if (!column.show_in_table || column.card_slot === 'hidden')
+            // Hidden from the TABLE is not hidden from the CARD when the column names
+            // a card slot: `->hideFromTable()->cardImage()` is how a server gives the
+            // card a hero picture the table shows only as the name's avatar. Skipping
+            // every hidden column dropped that picture, and the cards came up blank.
+            if (column.card_slot === 'hidden' || (!column.show_in_table && !column.card_slot))
             {
                 continue;
             }

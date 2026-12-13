@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import DynamicCell from "../base/DynamicCell.vue";
 import type { CardSlots } from "../../types/SearchableTable";
 import { badgeStyle, buildRowLink, linkTemplate } from "../../utils/columnCell";
@@ -25,6 +26,14 @@ const imageSrc = () => {
 	}
 	return props.entity[column.image_key] ?? props.entity[column.display_key] ?? null;
 };
+
+// The title without its avatar when the card already shows a picture: the table's
+// 32px thumbnail beside the name only repeated the hero image and took width from
+// the name.
+const titleColumn = computed(() => {
+	const column = props.cardSlots.title;
+	return column && props.cardSlots.image && imageSrc() ? { ...column, image_key: '' } : column;
+});
 
 // The whole card is clickable when its title column carries a link template.
 const cardHref = () => {
@@ -62,12 +71,14 @@ const onCardClick = (event: MouseEvent) => {
 
     <header class="flex items-start justify-between gap-2">
       <div class="min-w-0 flex-1">
+        <!-- Two lines, not `truncate`: product names run long ("Canva Pro — 1 Month")
+             and one line cut off the part that tells the cards apart. -->
         <h3
           v-if="cardSlots.title"
-          class="truncate font-semibold text-gray-900 dark:text-white">
+          class="line-clamp-2 break-words font-semibold text-gray-900 dark:text-white">
           <DynamicCell
             :entity="entity"
-            :column="cardSlots.title"
+            :column="titleColumn"
             @dynamic-emit="emits('dynamicEmit', $event)" />
         </h3>
         <div

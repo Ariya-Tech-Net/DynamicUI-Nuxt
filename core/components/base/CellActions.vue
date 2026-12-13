@@ -5,6 +5,7 @@ import LucideIcon from "./LucideIcon.vue";
 import type { ColumnAction } from "../../types/SearchableTable";
 import { useDynamicUi } from "../../context";
 import { actionClasses } from "../../utils/actionClasses";
+import { clipText } from "../../utils/columnCell";
 
 // The controls of a `has_action` cell (§3.3), split by what they ARE:
 //
@@ -21,7 +22,12 @@ import { actionClasses } from "../../utils/actionClasses";
 // sends unless told otherwise) carries no intent, so it is held back until hover. A
 // colour the backend chose on purpose — `TextDanger` on delete, a green "approve" —
 // is a statement, and is shown at rest.
-const props = defineProps<{ actions: ColumnAction[] }>();
+// `maxChars`: the column's `max_chars` — a labelled action (a row's name as a link)
+// is cut like any text cell, with the full label as its tooltip.
+const props = defineProps<{ actions: ColumnAction[]; maxChars?: number | null }>();
+const shownLabel = (action: ColumnAction) => clipText(String(action.label ?? ""), props.maxChars);
+const labelTitle = (action: ColumnAction) =>
+	shownLabel(action) !== String(action.label ?? "") ? String(action.label) : undefined;
 
 const emit = defineEmits<{
 	/** Run this action. The parent owns emit-vs-navigate (and new-tab intents). */
@@ -148,7 +154,9 @@ function runFromMenu(action: ColumnAction, event: MouseEvent) {
         isNumericLabel(action) ? 'tabular-nums' : '',
       ]"
       @click="emit('run', action, $event)">
-      <span class="truncate">{{ action.label }}</span>
+      <span
+        class="truncate"
+        :title="labelTitle(action)">{{ shownLabel(action) }}</span>
       <LucideIcon
         v-if="action.iconName"
         :name="action.iconName"

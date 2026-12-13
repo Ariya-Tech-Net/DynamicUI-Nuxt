@@ -10,12 +10,22 @@
    ========================================================================== */
 
 .multiselect {
-  @apply min-h-[2.75rem] text-sm;
+  @apply text-sm;
+  min-height: var(--dui-field-h);
 }
 
 /* The visible control box — layout only; the theme supplies the look. */
+/* Height from --dui-field-h (main.css), the same as the theme's text input; py-1
+   leaves a 24px line plus border inside even the 36px fluent box. */
 .multiselect__tags {
-  @apply flex min-h-[2.75rem] flex-wrap items-center gap-1 py-1.5 ps-3 pe-10;
+  @apply flex flex-wrap items-center gap-1 py-1 ps-3 pe-10;
+  min-height: var(--dui-field-h);
+}
+
+/* The arrow is a fixed 38px box in the vendor CSS; fill the control instead so it
+   stays centred whatever the theme's height. */
+.multiselect__select {
+  @apply top-0 h-full;
 }
 
 /* Raise the OPEN select above the fields that follow it. Every `.multiselect` is
