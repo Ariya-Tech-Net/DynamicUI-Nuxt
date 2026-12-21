@@ -105,19 +105,54 @@ const gridTemplate = computed(() =>
 		.join(" "),
 );
 
-const tree = computed(() => buildTree(props.rows, props.schema.idKey, props.schema.parentKey));
+// The tree draws from its OWN copy of the rows, so a drop can be shown at once
+// (optimistic) instead of waiting for the save and the refetch — without it the node
+// sat in its old place until the reload landed. Every new `rows` from the host
+// (the refetch, a delete, a search) replaces the copy, so the server stays the truth:
+// a refused move is undone by that same refetch.
+const localRows = ref<Record<string, any>[]>(props.rows ?? []);
+watch(
+	() => props.rows,
+	(rows) => {
+		localRows.value = rows ?? [];
+	},
+);
+
+const tree = computed(() => buildTree(localRows.value, props.schema.idKey, props.schema.parentKey));
 
 const result = computed(() => searchTree(tree.value, query.value, props.schema.columns));
 const visible = computed(() => result.value.nodes);
 const matched = computed(() => result.value.matched);
 
-// Seed the open nodes from the schema whenever the tree itself changes (first load,
-// or a refetch after a move). Re-deriving on every render would fight the user's
-// clicks, so this only runs when the set of node ids actually changes.
+// Seed the open nodes from the schema on the first load. After that a refetch only
+// PRUNES ids that no longer exist (a delete) and opens nodes that are new — it never
+// re-seeds: a reorder used to change the watched key (it hashed the roots in order),
+// which shut every branch the user had opened on each drag.
+const allIds = computed(() =>
+	localRows.value
+		.map((row) => row?.[props.schema.idKey ?? "id"])
+		.filter((id) => id !== null && id !== undefined)
+		.map(String)
+		.sort()
+		.join(","),
+);
+let seeded = false;
 watch(
-	() => tree.value.map((n) => n.id).join(",") + ":" + props.rows.length,
-	() => {
-		expanded.value = idsToDepth(tree.value, props.schema.defaultExpandDepth ?? 1);
+	allIds,
+	(now, before) => {
+		const seed = idsToDepth(tree.value, props.schema.defaultExpandDepth ?? 1);
+		if (!seeded || !before) {
+			seeded = localRows.value.length > 0;
+			expanded.value = seed;
+			return;
+		}
+		const present = new Set(now ? now.split(",") : []);
+		const old = new Set(before.split(","));
+		const next = new Set<string>();
+		expanded.value.forEach((id) => present.has(String(id)) && next.add(id));
+		// A node that just appeared opens the way the schema would have opened it.
+		seed.forEach((id) => !old.has(String(id)) && next.add(id));
+		expanded.value = next;
 	},
 	{ immediate: true },
 );
@@ -162,14 +197,18 @@ function resolveMove(dragId: string, targetId: string, position: string): TreeMo
 		return null;
 	}
 
+	// `position` is the index among the NEW siblings (§8.6), so the dragged node must not
+	// count itself: with it in, a move DOWN under the same parent landed one place low.
+	const withoutDragged = <T extends { id: any }>(nodes: T[]) => nodes.filter((n) => String(n.id) !== String(dragId));
+
 	if (position === "inside") {
 		// Dropped ON a node → becomes its last child.
-		return { id: dragId, parent_id: target.id, position: target.children.length };
+		return { id: dragId, parent_id: target.id, position: withoutDragged(target.children).length };
 	}
 
 	// Dropped BETWEEN nodes → same parent as the target, beside it.
 	const parent = target.parentId === null ? null : findNode(tree.value, target.parentId);
-	const siblings = parent ? parent.children : tree.value;
+	const siblings = withoutDragged(parent ? parent.children : tree.value);
 	const index = siblings.findIndex((n) => String(n.id) === String(target.id));
 
 	return {
@@ -191,6 +230,7 @@ async function onDrop(event: DragEvent) {
 	}
 
 	emits("move", move);
+	applyLocally(dropped.id, dropped.target.id, dropped.target.position, move.parent_id);
 
 	// With a reorderUrl the tree persists the move itself — same principle as
 	// DynamicDeleteModal owning its DELETE — so a host gets working drag-and-drop
@@ -209,6 +249,44 @@ async function onDrop(event: DragEvent) {
 		// The move did NOT persist, so the local tree must not keep showing it.
 		emits("refresh");
 	}
+}
+
+/**
+ * Show a drop at once: re-parent the dragged row and place it in the flat list next
+ * to its target. buildTree keeps siblings in list order, so the list position IS the
+ * sibling position. "inside" goes after the target's last descendant (its last child).
+ */
+function applyLocally(dragId: string, targetId: string, position: string, parentId: unknown): void {
+	const idKey = props.schema.idKey ?? "id";
+	const parentKey = props.schema.parentKey ?? "parent_id";
+	const rows = [...localRows.value];
+	const from = rows.findIndex((r) => String(r?.[idKey]) === String(dragId));
+	if (from < 0) {
+		return;
+	}
+	const [moved] = rows.splice(from, 1);
+	const updated = { ...moved, [parentKey]: parentId ?? null };
+
+	let at = rows.findIndex((r) => String(r?.[idKey]) === String(targetId));
+	if (at < 0) {
+		return;
+	}
+	if (position === "after") {
+		at += 1;
+	}
+	else if (position === "inside") {
+		// After the target's last child already in the list (or right after the target).
+		let last = at;
+		rows.forEach((r, i) => {
+			if (String(r?.[parentKey]) === String(targetId)) {
+				last = Math.max(last, i);
+			}
+		});
+		at = last + 1;
+		expanded.value = new Set(expanded.value).add(String(targetId));
+	}
+	rows.splice(at, 0, updated);
+	localRows.value = rows;
 }
 
 // --- Node actions --------------------------------------------------------------

@@ -29,6 +29,14 @@ Pairs with `ariya-tech/dynamic-ui` v1.31.1 (no code change there; version alignm
   blanking it on every drag made it flash. The first load still shows the loading state.
   Hosts that render `DynamicTreeComponent` themselves still own the listener.
 
+- **A dropped node moves at once.** The tree draws from its own copy of the rows and
+  applies the move on drop; the refetch then replaces it, which also undoes a move the
+  server refused.
+- **A reorder no longer shuts the branches the user opened.** Expansion is seeded once;
+  a later refetch only drops ids that are gone and opens new ones per the schema.
+- **Dragging a node DOWN under the same parent landed one place too low.** `position` is
+  the index among the NEW siblings (§8.6) but the dragged node was counting itself.
+
 ## [1.31.0] — 2026-12-13
 
 No code changed; version alignment with `ariya-tech/dynamic-ui` v1.31.0, whose quick
