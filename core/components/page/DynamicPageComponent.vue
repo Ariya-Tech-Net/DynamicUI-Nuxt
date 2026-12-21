@@ -117,7 +117,12 @@ async function resolveSchema(page: DynamicTablePage | DynamicTreePage): Promise<
 	return response?.table_data ?? response?.tree_data ?? response?.data ?? response;
 }
 
-async function fetchRows(): Promise<void> {
+/**
+ * @param options.quiet reload in the background: the rows on screen stay until the new
+ *   ones arrive, with no loading state. Used after a tree move/delete — the tree already
+ *   shows the result, and swapping it for "Loading…" on every drag made it flash.
+ */
+async function fetchRows(options?: { quiet?: boolean } | null): Promise<void> {
 	const page = props.page;
 	if (!page) return;
 	if (page.type !== "table" && page.type !== "cards" && page.type !== "tree") return;
@@ -125,7 +130,9 @@ async function fetchRows(): Promise<void> {
 	const source = page as DynamicTablePage | DynamicTreePage;
 	if (!source.dataUrl) return;
 
-	rowsLoading.value = true;
+	// Quiet only when there is something on screen to keep showing.
+	const quiet = !!options?.quiet && rows.value.length > 0;
+	if (!quiet) rowsLoading.value = true;
 	rowsError.value = undefined;
 
 	try {
@@ -359,7 +366,7 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
           :schema="rowSchema"
           :rows="rows"
           :loading="rowsLoading"
-          @refresh="fetchRows" />
+          @refresh="fetchRows({ quiet: true })" />
       </div>
 
       <!-- table / cards -->

@@ -24,7 +24,10 @@ Pairs with `ariya-tech/dynamic-ui` v1.31.1 (no code change there; version alignm
   says "then refetch" — but `DynamicPageComponent` rendered the tree without listening, so
   the change was saved and the tree kept showing the old order and the deleted node until
   a full reload. It now refetches the rows on `refresh`, the same `fetchRows()` the page
-  loads with. Hosts that render `DynamicTreeComponent` themselves still own the listener.
+  loads with, but QUIETLY (`fetchRows({ quiet: true })`): the tree on screen stays until
+  the new rows arrive, with no "Loading…" swap — the tree already shows the move, and
+  blanking it on every drag made it flash. The first load still shows the loading state.
+  Hosts that render `DynamicTreeComponent` themselves still own the listener.
 
 ## [1.31.0] — 2026-12-13
 
