@@ -358,7 +358,8 @@ function onDynamicEmit(action: ColumnAction | ShowAction): void {
           v-if="rowSchema"
           :schema="rowSchema"
           :rows="rows"
-          :loading="rowsLoading" />
+          :loading="rowsLoading"
+          @refresh="fetchRows" />
       </div>
 
       <!-- table / cards -->

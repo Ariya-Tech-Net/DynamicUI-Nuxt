@@ -13,6 +13,19 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.31.1] — 2026-12-21
+
+Pairs with `ariya-tech/dynamic-ui` v1.31.1 (no code change there; version alignment).
+
+### Fixed
+
+- **A tree page reloads after a move or a delete.** `DynamicTreeComponent` emits
+  `refresh` once it has persisted a drag (`reorderUrl`) or a node was deleted — §8.6 step 5
+  says "then refetch" — but `DynamicPageComponent` rendered the tree without listening, so
+  the change was saved and the tree kept showing the old order and the deleted node until
+  a full reload. It now refetches the rows on `refresh`, the same `fetchRows()` the page
+  loads with. Hosts that render `DynamicTreeComponent` themselves still own the listener.
+
 ## [1.31.0] — 2026-12-13
 
 No code changed; version alignment with `ariya-tech/dynamic-ui` v1.31.0, whose quick
