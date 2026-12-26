@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 //
 // Consumers install the package, then extend its `/nuxt` subpath:
 //
-//   pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
+//   pnpm add "github:Ariya-Tech-Net/DynamicUI-Nuxt#1.0.0"
 //
 //   export default defineNuxtConfig({
 //     extends: ["@ariyatech/dynamic-ui/nuxt"],  // or "./dynamic-ui" when vendored

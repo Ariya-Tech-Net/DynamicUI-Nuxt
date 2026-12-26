@@ -1,5 +1,7 @@
 # @ariyatech/dynamic-ui
 
+> **Free for non-commercial use.** © Ariya Tech — see [LICENSE](LICENSE). No selling, and no changing the Ariya Tech or DynamicUI name or logo, without written permission. For a commercial licence: https://ariya-tech.net
+
 Schema-driven **forms**, server-driven **tables** and **show** pages for Vue 3,
 delivered as a ready-made **Nuxt layer** — a collapsible panel shell (sidebar,
 language dropdown, dark-mode toggle), a notifications bell, maps, and the base
@@ -75,7 +77,7 @@ firebase       # optional — required only for NotificationsBell push (FCM)
 Add the package over SSH and **pin a tag** so upgrades are deliberate:
 
 ```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.0.0"
+pnpm add "github:Ariya-Tech-Net/DynamicUI-Nuxt#1.0.0"
 ```
 
 > **Why SSH, not `extends: ["gitlab:…"]`?** The giget shorthand downloads a
@@ -1555,7 +1557,7 @@ Tags are **unprefixed** and match `package.json` → `version` exactly (`1.0.0`,
 **Upgrade a consumer** — move the pinned ref and re-prepare:
 
 ```bash
-pnpm add "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git#1.1.0"
+pnpm add "github:Ariya-Tech-Net/DynamicUI-Nuxt#1.1.0"
 pnpm nuxt prepare
 ```
 

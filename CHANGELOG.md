@@ -13,6 +13,12 @@ version number — and its tags **are** `v`-prefixed. The JSON contract they sha
 ---
 
 
+## [1.31.2] — 2026-12-26
+
+Public release on GitHub (github.com/Ariya-Tech-Net/DynamicUI-Nuxt), free for
+non-commercial use under the Ariya Tech Non-Commercial License (see `LICENSE`).
+No code changed; links point to GitHub. Pairs with `ariya-tech/dynamic-ui` v1.31.2.
+
 ## [1.31.1] — 2026-12-21
 
 Pairs with `ariya-tech/dynamic-ui` v1.31.1 (no code change there; version alignment).

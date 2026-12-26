@@ -1,14 +1,14 @@
 {
   "name": "@ariyatech/dynamic-ui",
-  "version": "1.31.1",
+  "version": "1.31.2",
   "packageManager": "pnpm@11.18.0",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Schema-driven forms, server-driven tables and show pages, plus the Nuxt panel shell (sidebar, language dropdown, dark-mode toggle).",
   "type": "module",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@gitlab.com/ariya-projects/dynamicui/nuxt.git"
+    "url": "git+https://github.com/Ariya-Tech-Net/DynamicUI-Nuxt.git"
   },
   "main": "./nuxt.config.ts",
   "exports": {
